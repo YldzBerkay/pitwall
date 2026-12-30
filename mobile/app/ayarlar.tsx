@@ -96,7 +96,7 @@ function Settings() {
             </Pressable>
           ))}
           <T v="h3" style={{ marginTop: 14, marginBottom: 9 }}>Ekran yönü</T>
-          <Seg items={[{ key: 'auto', label: 'Telefonla döner' }, { key: 'tall', label: 'Dikey' }, { key: 'wide', label: 'Yatay' }]} value={settings.turn} onChange={(turn) => set({ turn })} />
+          <Seg items={[{ key: 'auto', label: 'Otomatik' }, { key: 'tall', label: 'Dikey' }, { key: 'wide', label: 'Yatay' }]} value={settings.turn} onChange={(turn) => set({ turn })} />
         </Part>
         <Part title="Hesabın">
           <T v="h3">{home?.profile.nickname}</T>

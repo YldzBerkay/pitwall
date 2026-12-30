@@ -66,7 +66,7 @@ function Shop() {
               <Tap key={p.sku} feel="light" disabled={!!busy} accessibilityLabel={`${p.jeton} jeton, ${prices[p.sku] ?? p.tl}`} onPress={() => void pay(p.sku)} style={{ width: w, alignItems: 'center', paddingBottom: 14 }}>
                 <CoinStack n={[2, 7, 14, 27][i]} width={page.wide ? Math.min(w * 0.92, (page.height - 176) / 3.1) : w * 0.92} />
                 <T c="#FFFFFF" style={{ fontFamily: F.wideBold, fontSize: 20.5, lineHeight: 24, marginTop: 9 }}>{num(p.jeton)}</T>
-                <View style={{ alignSelf: 'stretch', height: 44, borderRadius: 6, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginTop: 8 }}><T tab numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.tightBold, fontSize: 19 }}>{busy === p.sku ? 'Bekle' : prices[p.sku] ?? p.tl}</T></View>
+                <View style={{ alignSelf: 'stretch', height: 44, borderRadius: 6, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginTop: 8, paddingHorizontal: 6 }}><T tab numberOfLines={1} adjustsFontSizeToFit maxFontSizeMultiplier={1.05} style={{ fontFamily: F.tightBold, fontSize: 18 }}>{busy === p.sku ? 'Bekle' : prices[p.sku] ?? p.tl}</T></View>
               </Tap>
             ))}
           </View>
@@ -97,7 +97,7 @@ function Shop() {
         <T c={C.ink2}>Her garaja bir takım girer, her takım ayrı bir ligde yarışır. Şu an {home.leagues.length} takımın var, en çok {home.maxSlots} olabilir.</T>
         <Btn label={home.slots >= home.maxSlots ? 'Hepsi açık' : 'Yeni garaj aç'} note={home.slots >= home.maxSlots ? ' ' : `${home.prices.slot} jeton`} kind="quiet" style={{ marginTop: 14 }} disabled={!!busy || home.slots >= home.maxSlots || jeton < home.prices.slot} onPress={() => void slot()} />
       </Band>
-      <T c={C.ink2} style={{ paddingHorizontal: S.edge, paddingTop: 18 }}>Jeton silinmez ve arabanı hızlandırmaz: yalnız zaman ve yer kazandırır. Sezon sonu, lider primi ve yedi günlük seri de jeton getirir.</T>
+      <T c={C.ink2} style={{ paddingHorizontal: S.edge, paddingTop: 18 }}>Jeton arabanı hızlandırmaz. Bekleme kısaltır, garaj ve lig açar. Hiç silinmez.</T>
     </Page>
   );
 }

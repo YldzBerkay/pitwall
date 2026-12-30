@@ -249,7 +249,7 @@ export const RULE_TEXT: Record<RuleKey, { label: string; text: string }> = {
   practice: { label: 'Uzun antrenman', text: 'Her seans üçte bir daha çok bilgi verir.' },
   youth: { label: 'Gençlik programı', text: '23 yaş ve altı sürücüler yüzde kırk hızlı gelişir.' },
   pitPrize: { label: 'Pit ödülü', text: 'Yarışın en hızlı pit durağı 1 M kazandırır.' },
-  proven: { label: 'Uzun denetim', text: 'Yeni parçalar güvenini yarı yarıya az kaybeder.' },
+  proven: { label: 'Uzun denetim', text: 'Yeni parçalar sağlamlığını yarı yarıya az kaybeder.' },
 };
 export const ruleOn = (l: Pick<League, 'rule' | 'now'>, key: RuleKey): boolean => l.rule?.key === key && l.now + 1 <= l.rule.until;
 /** The rounds in which the teams vote, and for how many races a rule stands. */

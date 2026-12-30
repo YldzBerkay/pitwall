@@ -1,5 +1,5 @@
 /** Eight places on the car, and the brands that want them. An offer is seen on the bodywork before it is signed. */
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Lock } from 'lucide-react-native';
@@ -28,8 +28,13 @@ function Places({ zone, onZone }: { zone: ZoneKey; onZone: (z: ZoneKey) => void 
   const v = useView();
   const t = useTheme();
   const open = openZones(v.me.facilities.marketing);
+  const row = useRef<ScrollView>(null);
+  const at = useRef<Partial<Record<ZoneKey, number>>>({});
+  // The chosen place is never outside the row.
+  const show = (x: number) => row.current?.scrollTo({ x: Math.max(0, x - 70), animated: true });
+  useEffect(() => { const x = at.current[zone]; if (x !== undefined) show(x); }, [zone]);
   return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: S.edge, gap: 8 }}>
+    <ScrollView ref={row} horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={{ flexGrow: 0 }} contentContainerStyle={{ paddingHorizontal: S.edge, gap: 8 }}>
       {ZONES.map((z) => {
         const on = z === zone;
         const d = v.me.sponsors[z];
@@ -37,10 +42,10 @@ function Places({ zone, onZone }: { zone: ZoneKey; onZone: (z: ZoneKey) => void 
         const n = v.me.offers.filter((o) => o.zone === z).length;
         const sub = d ? brandOf(d.brand).name : shut ? 'kapalı' : n ? `${n} teklif` : 'boş';
         return (
-          <Tap key={z} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${ZONE[z].label}, ${sub}`} onPress={() => onZone(z)} style={{ minHeight: 54, paddingHorizontal: 13, justifyContent: 'center', borderRadius: 6, backgroundColor: on ? t.nav : C.card, borderWidth: 1, borderColor: on ? t.nav : C.line }}>
+          <View key={z} onLayout={(e) => { at.current[z] = e.nativeEvent.layout.x; if (z === zone) show(e.nativeEvent.layout.x); }}><Tap accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${ZONE[z].label}, ${sub}`} onPress={() => onZone(z)} style={{ minHeight: 54, paddingHorizontal: 13, justifyContent: 'center', borderRadius: 6, backgroundColor: on ? t.nav : C.card, borderWidth: 1, borderColor: on ? t.nav : C.line }}>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 5 }}>{shut && <Lock size={14} color={on ? '#FFFFFF' : C.ink3} />}<T c={on ? '#FFFFFF' : shut ? C.ink3 : C.ink} style={{ fontFamily: F.big, fontSize: 18.5, lineHeight: 22 }}>{ZONE[z].label}</T></View>
             <T c={on ? '#FFFFFF' : d ? C.good : C.ink2} style={{ fontFamily: F.lean, fontSize: 16, lineHeight: 19 }}>{sub}</T>
-          </Tap>
+          </Tap></View>
         );
       })}
     </ScrollView>

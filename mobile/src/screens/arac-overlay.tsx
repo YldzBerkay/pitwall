@@ -45,8 +45,8 @@ export function CarOverlay({ height }: { height: number }) {
       <View style={{ position: 'absolute', right: S.edge, top: top + 4, alignItems: 'flex-end', gap: 2, pointerEvents: 'box-none' }}>
         <T tab c={t.on} style={{ fontFamily: F.tightBold, fontSize: 22.5, lineHeight: 44 }}>{money(v.me.money)}</T>
         <Tap accessibilityLabel="Arabanı boya" onPress={() => router.push('/boya')} style={{ height: 40, paddingHorizontal: 11, borderRadius: 4, backgroundColor: t.tab, flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 6 }}><PaintRoller size={18} color={t.onTab} strokeWidth={2.4} /><T c={t.onTab} style={{ fontFamily: F.big, fontSize: 18, lineHeight: 22 }}>Boya</T></Tap>
-        {part === 'rearWing' || part === 'frontWing' ? <Tap accessibilityLabel={aero === 'corner' ? 'Kanadı yatır' : 'Kanadı kaldır'} onPress={() => show({ aero: aero === 'corner' ? 'straight' : 'corner' })} style={{ minHeight: 40, paddingHorizontal: 12, borderRadius: 4, backgroundColor: '#FFFFFF', justifyContent: 'center' }}><T v="small">{aero === 'corner' ? 'Kanadı yatır' : 'Kanadı kaldır'}</T></Tap> : null}
       </View>
+      {part === 'rearWing' || part === 'frontWing' ? <View style={{ position: 'absolute', right: S.edge, bottom: ROW + 10 }}><Tap accessibilityLabel={aero === 'corner' ? 'Kanadı yatır' : 'Kanadı kaldır'} onPress={() => show({ aero: aero === 'corner' ? 'straight' : 'corner' })} style={{ height: 40, paddingHorizontal: 12, borderRadius: 4, backgroundColor: '#FFFFFF', justifyContent: 'center' }}><T v="small">{aero === 'corner' ? 'Kanadı yatır' : 'Kanadı kaldır'}</T></Tap></View> : null}
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: ROW, backgroundColor: t.deep, flexDirection: 'row' }} accessibilityRole="tablist">
         {PARTS.map((p) => {
           const on = p === part;
@@ -57,8 +57,8 @@ export function CarOverlay({ height }: { height: number }) {
               <Tap accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${PART_LABEL[p]}, ${v.me.car[p].level}. seviye${busy ? ', üstünde çalışılıyor' : ''}`} onPress={() => show({ focus: p })} style={{ height: ROW, alignItems: 'center', paddingTop: 10 }}>
                 {on && <View style={{ position: 'absolute', left: 2, right: 2, top: 0, bottom: 12 }}><Paint color="#FFFFFF" full /></View>}
                 {busy && <View style={{ position: 'absolute', top: 9, right: w * 0.18, width: 7, height: 7, borderRadius: 4, backgroundColor: '#FFFFFF' }} />}
-                <T c={ink} style={{ fontFamily: F.wideBold, fontSize: 23, lineHeight: 27 }}>{v.me.car[p].level}</T>
-                <T c={ink} numberOfLines={1} style={{ fontFamily: on ? F.tightBold : F.tight, fontSize: PART_LABEL[p].length > 10 ? 11.5 : 13, letterSpacing: PART_LABEL[p].length > 10 ? -0.3 : 0, lineHeight: 18, maxWidth: w - 6 }}>{PART_LABEL[p]}</T>
+                <T c={ink} maxFontSizeMultiplier={1.05} style={{ fontFamily: F.wideBold, fontSize: 23, lineHeight: 27 }}>{v.me.car[p].level}</T>
+                <T c={ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1} style={{ fontFamily: on ? F.tightBold : F.tight, fontSize: 13.5, letterSpacing: PART_LABEL[p].length > 10 ? -0.4 : 0, lineHeight: 18, maxWidth: w - 9 }}>{PART_LABEL[p]}</T>
               </Tap>
             </View>
           );

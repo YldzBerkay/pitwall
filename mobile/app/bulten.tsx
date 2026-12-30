@@ -3,7 +3,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import * as Speech from 'expo-speech';
 import { Volume2, VolumeX } from 'lucide-react-native';
-import { PRESENTERS } from '@pitwall/shared';
+import { PRESENTERS, WHO } from '@pitwall/shared';
 import type { News } from '@pitwall/shared';
 import { LiveDesk } from '@/scene/cast';
 import { useLeague, useView } from '@/store/league';
@@ -51,7 +51,7 @@ function Bulletin() {
         </Head>}>
         <View style={{ paddingHorizontal: S.edge, paddingTop: 20 }}>
           <T v="hero" accessibilityRole="header">{main.title}</T>
-          <T v="small" c={C.ink2} style={{ marginTop: 6 }}>{by ? `${by.name}, ` : ''}{ago(main.at)}</T>
+          <T v="small" c={C.ink2} style={{ marginTop: 6 }}>{by ? `${by.name}, ${WHO[by.face]}. ` : ''}{ago(main.at)}</T>
           <View style={{ gap: 12, marginTop: 14 }}>{main.body.map((p, i) => <T key={i} style={{ fontSize: i === 0 ? 17.5 : 16, lineHeight: i === 0 ? 25.5 : 23.5 }}>{p}</T>)}</View>
           {stories.length > 1 && (
             <Part title="Öteki haberler">

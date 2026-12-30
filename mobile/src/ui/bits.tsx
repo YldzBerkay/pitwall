@@ -53,8 +53,8 @@ export function TyreStrip({ stints, height = 28, names = true }: { stints: Stint
     <View accessible accessibilityLabel={stints.map((s) => `${COMPOUND_LABEL[s.compound]} ${s.laps} tur`).join(', ')} style={{ flexDirection: 'row', height, gap: 3 }}>
       {stints.map((s, i) => (
         <View key={i} style={{ flex: s.laps, flexBasis: 0, backgroundColor: s.compound === 'hard' ? '#FFFFFF' : TYRE[s.compound].c, borderWidth: s.compound === 'hard' ? 2 : 0, borderColor: C.ink, flexDirection: 'row', alignItems: 'center', justifyContent: names && s.laps / all > 0.22 ? 'space-between' : 'center', paddingHorizontal: 7 }}>
-          {names && s.laps / all > 0.22 ? <T c={TYRE[s.compound].on} numberOfLines={1} style={{ fontFamily: F.tightBold, fontSize: 16.5, lineHeight: 19 }}>{COMPOUND_LABEL[s.compound]}</T> : null}
-          <T tab c={TYRE[s.compound].on} style={{ fontFamily: F.tightBold, fontSize: 16.5, lineHeight: 19 }}>{s.laps}</T>
+          {names && s.laps / all > 0.22 ? <T c={TYRE[s.compound].on} numberOfLines={1} maxFontSizeMultiplier={1.05} style={{ flexShrink: 1, marginRight: 5, fontFamily: F.tightBold, fontSize: 16.5, lineHeight: 19 }}>{COMPOUND_LABEL[s.compound]}</T> : null}
+          <T tab c={TYRE[s.compound].on} maxFontSizeMultiplier={1.05} style={{ fontFamily: F.tightBold, fontSize: 16.5, lineHeight: 19 }}>{s.laps}</T>
         </View>
       ))}
     </View>
@@ -87,7 +87,7 @@ export function Seg<K extends string>({ items, value, onChange, on, style }: { i
         return (
           <View key={x.key} style={{ flex: 1 }}>
             <Tap accessibilityRole="tab" accessibilityState={{ selected: me }} onPress={() => onChange(x.key)} style={{ minHeight: 44, borderRadius: 4, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, backgroundColor: bg }}>
-              <T c={ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: me ? F.bold : F.medium, fontSize: 15, lineHeight: 20 }}>{x.label}</T>
+              <T c={ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.15} style={{ fontFamily: me ? F.say : F.big, fontSize: 18, lineHeight: 22 }}>{x.label}</T>
             </Tap>
           </View>
         );
@@ -104,7 +104,7 @@ export function PaintTabs<K extends string>({ items, value, onChange, up }: { it
       {items.map((x) => (
         <Tap key={x.key} accessibilityRole="tab" accessibilityState={{ selected: x.key === value }} onPress={() => onChange(x.key)} style={{ height: up ? 46 : 48, paddingHorizontal: up ? 16 : items.length > 3 ? 13 : 22, justifyContent: 'center' }}>
           {x.key === value && <Paint color={t.on} full />}
-          <T c={t.on} style={{ fontFamily: x.key === value ? F.bold : F.medium, fontSize: 16, lineHeight: 21 }}>{x.label}</T>
+          <T c={t.on} maxFontSizeMultiplier={1.1} style={{ fontFamily: x.key === value ? F.say : F.big, fontSize: 19, lineHeight: 23 }}>{x.label}</T>
         </Tap>
       ))}
     </View>

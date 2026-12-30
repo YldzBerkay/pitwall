@@ -49,7 +49,7 @@ export function Engines({ tone = 'white' }: { tone?: 'white' | 'sheet' }) {
           );
         })}
       </View>
-      <T v="small" c={C.ink2} style={{ marginTop: 14, fontSize: 14 }}>Motor her yarış eskir, uzun düzlükte daha çok. Rafta motor kalmadan takılan her yeni motor {ENGINE_DROP} sıra cezadır{here.passing > 0.6 ? `; ${here.name} geçişin kolay olduğu bir pist, ceza burada ucuz` : ''}.</T>
+      <T v="small" c={C.ink2} style={{ marginTop: 14, fontSize: 14 }}>Raf boşken takılan motor {ENGINE_DROP} sıra ceza getirir{here.passing > 0.6 ? '. Bu pistte geçiş kolay, ceza ucuz' : ''}.</T>
     </Band>
   );
 }

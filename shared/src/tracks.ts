@@ -165,6 +165,10 @@ export function outlineOf(track: Track, steps = 240): Outline {
 }
 
 /** Where a car is on the sheet, `u` laps after the start line. */
+/** For places too narrow for the whole name. */
+const SHORT_COUNTRY: Record<string, string> = { 'Birleşik Arap Emirlikleri': 'BAE', 'Suudi Arabistan': 'S. Arabistan' };
+export const countryShort = (track: Track): string => SHORT_COUNTRY[track.country] ?? track.country;
+
 export function pointAt(track: Track, u: number): [number, number] {
   const { points } = outlineOf(track);
   const n = points.length;

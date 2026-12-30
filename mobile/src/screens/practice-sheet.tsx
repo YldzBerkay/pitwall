@@ -10,9 +10,9 @@ import { T } from '@/ui/text';
 import { say } from '@/ui/toast';
 
 export const PROGRAM: { key: Program; label: string; text: string }[] = [
-  { key: 'setup', label: 'Ayar turu', text: 'Mühendis doğru ayarı daha dar bir bantta söyler.' },
-  { key: 'long', label: 'Uzun sürüş', text: 'Lastiği öğrenirsin: yarışta daha geç biter, strateji hesabı tutar.' },
-  { key: 'parts', label: 'Parça denemesi', text: 'Yeni parçalar yolda denenir: hepsinin güveni artar, biri de gelişir.' },
+  { key: 'setup', label: 'Ayar turu', text: 'Selin doğru ayarı daha net gösterir.' },
+  { key: 'long', label: 'Uzun sürüş', text: 'Lastiğin yarışta daha uzun dayanır.' },
+  { key: 'parts', label: 'Parça denemesi', text: 'Yeni parçalar sağlamlaşır, biri gelişir.' },
 ];
 
 export function PracticeSheet({ session, onClose }: { session: 0 | 1 | 2 | null; onClose: () => void }) {
@@ -20,7 +20,7 @@ export function PracticeSheet({ session, onClose }: { session: 0 | 1 | 2 | null;
   const act = useLeague((s) => s.act);
   const busy = v.me.jobs.find((j) => j.kind === 'part')?.part ?? PARTS.slice().sort((a, b) => v.me.car[a].level - v.me.car[b].level)[0];
   return (
-      <Sheet open={session !== null} onClose={onClose} title={`${(session ?? 0) + 1}. antrenman`} note="Ne için sürelim? Her seansta bir program.">
+      <Sheet open={session !== null} onClose={onClose} title={`${(session ?? 0) + 1}. antrenman`} note="On dakika pisttesin. Ne deneyelim?">
         <View style={{ marginHorizontal: -S.edge }}>
           {PROGRAM.map((p) => (
             <Tap key={p.key} feel="light" accessibilityLabel={`${p.label}. ${p.text}`} onPress={() => { const s = session!; onClose(); void act({ do: 'practice', session: s, program: p.key }).then((ok) => ok && say('Araçlar pistte.', 'good')); }} style={{ paddingHorizontal: S.edge, paddingVertical: 15, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: C.line }}>

@@ -473,10 +473,10 @@ export function actPaid(l: League, key: TeamKey, c: PaidCommand, now: number): A
 /** Today's small list. All of it done pays a little money once, and keeps the streak of the account. */
 export const TASKS = [
   { key: 'read', label: 'Bülteni oku' },
-  { key: 'choice', label: 'Günün kararını ver' },
+  { key: 'choice', label: 'Garajdaki soruyu cevapla' },
   { key: 'parts', label: 'İki parça işi başlat' },
-  { key: 'train', label: 'Bir antrenman yaptır' },
-  { key: 'practice', label: 'Bir seansa çık' },
+  { key: 'train', label: 'Sürücünü çalıştır' },
+  { key: 'practice', label: 'Antrenmana çık' },
   { key: 'plan', label: 'Yarış planını onayla' },
 ] as const;
 export const DAILY_MONEY = 0.8;

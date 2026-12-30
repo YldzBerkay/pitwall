@@ -80,7 +80,7 @@ export default function Squad() {
       </View>
       <View style={{ backgroundColor: t.second, height: 66, flexDirection: 'row', alignItems: 'center', paddingHorizontal: S.edge, gap: 8 }}>
         <View style={{ flex: 1 }}><T c={t.onSecond} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18 }}>{a.name.split(' ')[0]}, {a.age}</T><T c={t.onSecond} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: F.wideBold, fontSize: 20, lineHeight: 23 }}>{lastName(a.name)}</T></View>
-        <T c={t.onSecond} style={{ fontFamily: F.wide, fontSize: 41, lineHeight: 48}}>{overall(a)}</T><T c={t.onSecond} style={{ fontFamily: F.wide, fontSize: 41, lineHeight: 48}}>{overall(b)}</T>
+        <T c={t.onSecond} style={{ fontFamily: F.wide, fontSize: 41, lineHeight: 48}}>{overall(a)}</T><View style={{ width: 2, height: 28, marginHorizontal: 8, opacity: 0.35, backgroundColor: t.onSecond }} /><T c={t.onSecond} style={{ fontFamily: F.wide, fontSize: 41, lineHeight: 48}}>{overall(b)}</T>
         <View style={{ flex: 1, alignItems: 'flex-end' }}><T c={t.onSecond} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18 }}>{b.name.split(' ')[0]}, {b.age}</T><T c={t.onSecond} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: F.wideBold, fontSize: 20, lineHeight: 23 }}>{lastName(b.name)}</T></View>
       </View>
       </>}>
@@ -121,7 +121,7 @@ export default function Squad() {
       <Band>
         <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
           <Board text={`${num(stopTime(v.me.crew), 2)} sn`} size={34} />
-          <View style={{ flex: 1, gap: 8 }}><T v="h2">Pit ekibi</T>{crewJob ? <JobLine job={crewJob} note="" /> : <Btn label="Çalıştır" note={`${CREW_HOURS} sa, ${money(crewCost(v.me.crew))}`} kind="quiet" size="s" disabled={busy || v.phase !== 'racing' || v.me.money < crewCost(v.me.crew)} onPress={() => void act({ do: 'crew' })} />}</View>
+          <View style={{ flex: 1, gap: 8 }}><T v="h2">Pit ekibi</T>{crewJob ? <JobLine job={crewJob} note="" /> : <Btn label="Çalıştır" note={width < 300 ? money(crewCost(v.me.crew)) : `${CREW_HOURS} sa, ${money(crewCost(v.me.crew))}`} kind="quiet" size="s" disabled={busy || v.phase !== 'racing' || v.me.money < crewCost(v.me.crew)} onPress={() => void act({ do: 'crew' })} />}</View>
         </View>
       </Band>
       <DriverSheet d={v.me.drivers.find((d) => d.id === open) ?? null} onClose={() => setOpen(null)} />

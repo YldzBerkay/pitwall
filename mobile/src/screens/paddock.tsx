@@ -4,7 +4,7 @@ import { Image, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Check } from 'lucide-react-native';
-import { BID_HOURS, DUEL_ASKED, DUEL_PRIZE, LINES, RULE_TEXT, SAY_PER_ROUND, answerText, driverValue, h2hOf, lineText, money, overall, questionOf, ruleSpan, teamInfo } from '@pitwall/shared';
+import { BID_HOURS, DUEL_ASKED, DUEL_PRIZE, LINES, RULE_TEXT, SAY_PER_ROUND, WHO, answerText, askerOf, signsOf, driverValue, h2hOf, lineText, money, overall, questionOf, ruleSpan, teamInfo } from '@pitwall/shared';
 import type { Bid, Driver, DuelResult, LineGroup, Wire } from '@pitwall/shared';
 import { CAR_TOP } from '@/scene/assets';
 import { Bust, Face } from '@/scene/portrait';
@@ -17,7 +17,7 @@ import { Paint } from '@/ui/marks';
 import { Band } from '@/ui/screen';
 import { Sheet } from '@/ui/sheet';
 import { Btn, Tap } from '@/ui/tap';
-import { T } from '@/ui/text';
+import { EVEN, T } from '@/ui/text';
 import { span } from '@/ui/time';
 import { say } from '@/ui/toast';
 
@@ -35,25 +35,28 @@ export function ChoiceCard() {
   const c = v.me.choice;
   const q = c && questionOf(c.key);
   if (!c || !q || v.phase !== 'racing' || c.round !== v.round) return null;
-  const d = v.me.drivers.find((x) => x.id === c.driverId);
-  const name = d?.name.split(' ')[0] ?? 'Sürücün';
-  const fill = (s: string) => s.replaceAll('{d}', name);
-  const face = d?.face ?? 'e1';
+  const name = v.me.drivers.find((x) => x.id === c.driverId)?.name.split(' ')[0] ?? 'Sürücün';
+  const fill = (x: string) => x.replaceAll('{d}', name);
+  const by = askerOf(v.me);
   const done = c.pick !== null;
+  const narrow = width < 330;
   return (
-    <View style={{ backgroundColor: t.second, paddingTop: 18, paddingBottom: 18, ...edges, overflow: 'hidden' }}>
-      <Bust alive id={face} team={v.me.key} width={118} height={112} style={{ position: 'absolute', right: 2 - edges.marginRight, top: 8 }} />
-      <View style={{ paddingRight: 116, minHeight: 100 }}>
-        <T c={t.onSecond} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18 }}>Günün kararı</T>
-        <T c={t.onSecond} accessibilityRole="header" style={{ fontFamily: F.wideBold, fontSize: 23, lineHeight: 27, paddingTop: 3 }}>{fill(q.title)}</T>
-        <T c={t.onSecond} style={{ paddingTop: 5 }}>{done ? answerText(c, name) : fill(q.text)}</T>
+    <View style={{ backgroundColor: t.second, paddingTop: 14, paddingBottom: 18, ...edges, overflow: 'hidden' }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+        <Bust alive id={by.face} team={by.role === WHO.p1 ? null : v.me.key} width={104} height={108} style={{ marginLeft: -8, marginBottom: -2 }} />
+        <View style={{ flex: 1, paddingBottom: 12 }}>
+          <T c={t.onSecond} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 21 }}><T c={t.onSecond} style={{ fontFamily: F.big, fontSize: 17 }}>{by.name}</T>, {by.role}</T>
+          <T c={t.onSecond} accessibilityRole="header" {...EVEN} style={{ fontFamily: F.say, fontSize: 24, lineHeight: 27, paddingTop: 2 }}>{done ? answerText(c, name) : fill(q.title)}</T>
+          {!done && <T c={t.onSecond} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 20.5, paddingTop: 3 }}>{fill(q.text)}</T>}
+        </View>
       </View>
       {!done && (
-        <View style={{ flexDirection: width < 330 ? 'column' : 'row', gap: 10, marginTop: 14 }}>
+        <View style={{ flexDirection: narrow ? 'column' : 'row', gap: 10 }}>
           {q.answers.map((a, i) => (
-            <View key={i} style={{ flex: width < 330 ? undefined : 1 }}>
-              <Tap feel="light" disabled={busy} accessibilityLabel={`${a.label}: ${a.hint}`} onPress={() => void act({ do: 'choose', pick: i as 0 | 1 })} style={{ minHeight: 62, paddingHorizontal: 12, paddingVertical: 9, borderRadius: S.r, backgroundColor: C.card, justifyContent: 'center' }}>
-                <T v="h3" numberOfLines={1}>{a.label}</T><T c={C.ink2} numberOfLines={2} style={{ fontFamily: F.tight, fontSize: 16, lineHeight: 19 }}>{a.hint}</T>
+            <View key={i} style={{ flex: narrow ? undefined : 1 }}>
+              <Tap feel="light" disabled={busy} accessibilityLabel={`${a.label}: ${a.hint}`} onPress={() => void act({ do: 'choose', pick: i as 0 | 1 })} style={{ minHeight: 84, paddingHorizontal: 13, paddingVertical: 10, borderRadius: S.r, backgroundColor: C.card }}>
+                <T numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.say, fontSize: 21, lineHeight: 25 }}>{a.label}</T>
+                <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 10 }}>{signsOf(a).map((x) => <T key={x.text} c={x.good ? C.good : C.bad} style={{ fontFamily: F.big, fontSize: 17, lineHeight: 21 }}>{x.text}</T>)}</View>
               </Tap>
             </View>
           ))}
@@ -110,14 +113,14 @@ export function DuelCard({ quiet }: { /** only when there is something to answer
           <View style={{ gap: 14 }}>
             {asked.map((d) => (
               <View key={d.a} style={{ gap: 12 }}>
-                <Versus a={me} b={d.a} note="sana soruyor" />
+                <Versus a={me} b={d.a} note="meydan okuyor" />
                 <View style={{ flexDirection: 'row', gap: 10 }}><Btn label="Kabul" kind="light" size="s" wide={false} style={{ flex: 1 }} disabled={busy} onPress={() => void act({ do: 'duelAnswer', from: d.a, yes: true }).then((ok) => ok && say('Anlaştık. Pistte görüşürüz.', 'good'))} /><Tap accessibilityLabel="Bugün olmaz" disabled={busy} onPress={() => void act({ do: 'duelAnswer', from: d.a, yes: false })} style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' }}><T v="strong" c="#FFFFFF">Bugün olmaz</T></Tap></View>
               </View>
             ))}
           </View>
         ) : (
           <>
-            <T c={C.asphaltInk2}>{mine ? `${short(mine.b)} takımına sordun, cevap bekleniyor.` : 'Birine meydan oku: iyi aracı önde bitiren kazanır. Para ligden gelir, kaybeden bir şey ödemez. Kimseye sormazsan sıralamada birini padok seçer.'}</T>
+            <T c={C.asphaltInk2}>{mine ? `${short(mine.b)} takımına sordun, cevap bekleniyor.` : 'İyi aracı önde bitiren ödülü alır. Kaybeden ödemez.'}</T>
             {!mine && v.step === 0 && <Btn label="Meydan oku" kind="light" style={{ marginTop: 14 }} onPress={() => setPick(true)} />}
           </>
         )}
@@ -222,7 +225,7 @@ export function OfferSheet({ team, driver, onClose }: { team: string; driver: Dr
         <View style={{ gap: 9 }}>
           <T v="h3">Ne kadar cömertsin?</T>
           <Seg items={steps.map((r) => ({ key: String(r), label: `%${Math.round(r * 100)}` }))} value={String(steps.includes(ratio) ? ratio : steps[2])} onChange={(k) => setRatio(Number(k))} />
-          <T c={C.ink2}>{x.human ? `${x.manager} cevap verene kadar ${BID_HOURS} saat bekler. İki patron arasında fiyat değere yakın olmak zorunda ve sezonda bir kez alışveriş yapabilirsiniz.` : 'Bot, koltuğunu dolduramayacaksa daha çok ister. Takas işini kolaylaştırır.'}</T>
+          <T c={C.ink2}>{x.human ? `${x.manager}, ${short(x.key)} patronu. ${BID_HOURS} saat içinde cevaplar. Aranızda sezonda tek alışveriş.` : 'Bot takım. Takas işini kolaylaştırır.'}</T>
         </View>
       </View>
     </Sheet>
@@ -243,7 +246,7 @@ export function Ballot() {
   const { options, mine, voted, closesAt } = v.vote;
   return (
     <Band title="Kural oylaması" right={`${span(closesAt - v.now)} kaldı`}>
-      <T c={C.ink2} style={{ marginBottom: 12 }}>Kazanan kural {ruleSpan(v.rounds.length)} yarış geçerli olur. Senin oyun iki, botunki bir sayılır. {voted.length} takım oyunu verdi.</T>
+      <T c={C.ink2} style={{ marginBottom: 12 }}>Kazanan kural {ruleSpan(v.rounds.length)} yarış sürer. {voted.length} takım oy verdi.</T>
       <View style={{ gap: 10 }}>
         {options.map((k) => {
           const on = mine === k;
@@ -273,7 +276,7 @@ export function WireRow({ w, dark }: { w: Wire; dark?: boolean }) {
       <TeamMark team={w.from} size={26} />
       <View style={{ maxWidth: '78%', backgroundColor: me ? t.main : dark ? '#FFFFFF1F' : C.sheet, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}>
         <T c={me ? t.on : dark ? C.nightInk : C.ink} style={{ fontSize: 15, lineHeight: 20 }}>{lineText(w.key, w.to ? short(w.to) : undefined)}</T>
-        <T c={me ? t.on : dark ? C.nightInk2 : C.ink2} style={{ fontFamily: F.tight, fontSize: 14, lineHeight: 16 }}>{boss ?? short(w.from)}{m > 60_000 ? `, ${span(m)} önce` : ''}</T>
+        <T c={me ? t.on : dark ? C.nightInk2 : C.ink2} style={{ fontFamily: F.tight, fontSize: 14, lineHeight: 16 }}>{boss ? `${boss}, ${short(w.from)}` : short(w.from)}{m > 60_000 ? `, ${span(m)} önce` : ''}</T>
       </View>
     </Animated.View>
   );

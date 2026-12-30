@@ -13,7 +13,7 @@ import type { JobResult } from '@pitwall/shared';
 import { haptic } from '@/lib/haptics';
 import { ENGINEER_NAME } from '@/lib/next';
 import { sfx } from '@/lib/sfx';
-import { TEAM_PART } from '@/scene/assets';
+import { partStill } from '@/scene/part-still';
 import { Person } from '@/scene/portrait';
 import { useView } from '@/store/league';
 import { useSession } from '@/store/session';
@@ -37,7 +37,7 @@ export function verdict(r: JobResult): string {
   const more = r.gain! - r.expected!;
   const ratio = r.gain! / Math.max(1, r.expected!);
   const lean = r.lean ? ` Karakteri ${SIDE_LABEL[r.part!][r.lean > 0 ? 1 : 0].toLocaleLowerCase('tr')} yönüne kaydı.` : '';
-  if (r.trust && r.trust[1] < 60) return `${more >= 0 ? 'İyi iş' : 'İdare eder'}, ama yolda denenmedi: güveni ${r.trust[1]}. Bir deneme seansı toparlar.`;
+  if (r.trust && r.trust[1] < 60) return `${more >= 0 ? 'İyi iş' : 'İdare eder'}, ama yolda denenmedi: sağlamlığı ${r.trust[1]}. Antrenmanda dene.`;
   if (r.approach === 'grey') return 'Kuralın kenarındayız. Üç yarış boyunca denetçiler bakabilir.';
   if (ratio >= 1.08) return `${more} puan fazla çıktı. Kimseye söyleme.${lean}`;
   if (ratio < 0.9) return `${-more} puan eksik. Olur böyle, sıradakine bakalım.`;
@@ -81,7 +81,7 @@ export function Reveal({ r, step, of, last, onNext, onAll }: { r: JobResult; ste
   const slat = doorH / SLATS;
   const door = useAnimatedStyle(() => ({ transform: [{ translateY: -up.value * (doorH - 10) }] }));
   const bar = useAnimatedStyle(() => ({ width: `${Math.max(2, Math.min(1, fill.value) * 100)}%` }));
-  const still = TEAM_PART[`${part}_${v.me.key}`];
+  const still = partStill(v.me, part);
   const digits = [...String(r.gain)];
   const pw = 56 * k;
   const fresh = phaseOf(r.to!) > phaseOf(r.from!);
@@ -102,8 +102,8 @@ export function Reveal({ r, step, of, last, onNext, onAll }: { r: JobResult; ste
         <View accessible accessibilityLabel={`${PART_LABEL[part]}, beklenen ${r.expected} gelişim puanı${open ? `, gelen ${r.gain}. ${grown ? `${r.to}. seviyeye çıktı` : `${r.to}. seviye`}` : ''}`} style={{ position: 'absolute', left: (wide ? l.left + (W - bw) / 2 : (W - bw) / 2) - 3 * k, top: boardTop, width: 340 * k, height: 172 * k, overflow: 'visible' }}>
           <View style={{ height: 172 * k, overflow: 'hidden' }}><Thing name="tabela" color={t.board} width={340 * k} height={275.6 * k} style={{ position: 'absolute', left: 0, bottom: 0 }} /></View>
           <View style={{ position: 'absolute', left: 24 * k, right: 22 * k, top: 11 * k, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}>
-            <T c={CREAM} numberOfLines={1} style={{ fontFamily: F.sign, fontSize: 21 * k, lineHeight: 23 * k }}>{PART_LABEL[part].toLocaleUpperCase('tr')}</T>
-            <T c={CREAM} style={{ fontFamily: F.big, fontSize: 17 * k, lineHeight: 22 * k, textDecorationLine: open ? 'line-through' : 'none' }}>beklenen {r.expected}</T>
+            <T maxFontSizeMultiplier={1} c={CREAM} numberOfLines={1} style={{ fontFamily: F.sign, fontSize: 21 * k, lineHeight: 23 * k }}>{PART_LABEL[part].toLocaleUpperCase('tr')}</T>
+            <T maxFontSizeMultiplier={1} c={CREAM} style={{ fontFamily: F.big, fontSize: 17 * k, lineHeight: 22 * k, textDecorationLine: open ? 'line-through' : 'none' }}>beklenen {r.expected}</T>
           </View>
           <View style={{ position: 'absolute', left: 21 * k, right: 12 * k, top: 36 * k, height: 78 * k, flexDirection: 'row', alignItems: 'center', gap: 3 * k, overflow: 'hidden' }}>
             {open && digits.map((d, i) => (
@@ -111,11 +111,11 @@ export function Reveal({ r, step, of, last, onNext, onAll }: { r: JobResult; ste
                 <Thing name="plaka" color={t.tab} width={pw} height={pw * 1.385}><T c={t.onTab} maxFontSizeMultiplier={1} style={{ position: 'absolute', left: 0, right: 0, top: pw * 0.06, textAlign: 'center', fontFamily: F.wide, fontSize: pw * 1.29, lineHeight: pw * 1.4 }}>{d}</T></Thing>
               </Animated.View>
             ))}
-            <T c={CREAM} style={{ fontFamily: F.big, fontSize: 18 * k, lineHeight: 20 * k, marginLeft: 6 * k, alignSelf: 'flex-end', marginBottom: 6 * k }}>{open ? 'gelişim\npuanı' : ''}</T>
+            <T maxFontSizeMultiplier={1} c={CREAM} style={{ fontFamily: F.big, fontSize: 18 * k, lineHeight: 20 * k, marginLeft: 6 * k, alignSelf: 'flex-end', marginBottom: 6 * k }}>{open ? 'gelişim\npuanı' : ''}</T>
           </View>
           <View style={{ position: 'absolute', left: 22 * k, right: 22 * k, top: 127 * k }}>
             <View style={{ height: 11 * k, borderRadius: 6 * k, backgroundColor: 'rgba(0,0,0,0.45)', overflow: 'hidden' }}><Animated.View style={[{ height: 11 * k, backgroundColor: t.tab, borderRadius: 6 * k }, bar]} /></View>
-            <T c={CREAM} style={{ fontFamily: F.big, fontSize: 16 * k, lineHeight: 19 * k, marginTop: 3 * k }}>{open ? `${r.to}. seviye${v.me.car[part].level === r.to ? `, sıradakine ${Math.max(0, Math.ceil(need(r.to!) - xp))}` : ''}` : `${r.from}. seviye`}</T>
+            <T maxFontSizeMultiplier={1} c={CREAM} style={{ fontFamily: F.big, fontSize: 16 * k, lineHeight: 19 * k, marginTop: 3 * k }}>{open ? `${r.to}. seviye${v.me.car[part].level === r.to ? `, sıradakine ${Math.max(0, Math.ceil(need(r.to!) - xp))}` : ''}` : `${r.from}. seviye`}</T>
           </View>
           {open && grown ? <Animated.View entering={calm ? undefined : ZoomIn.duration(260).delay(1900)} style={{ position: 'absolute', right: -4 * k, top: 122 * k }}><Done text={`+${r.to! - r.from!} SEVİYE`} width={126 * k} style={{ transform: [{ rotate: '-4deg' }] }} /></Animated.View> : null}
         </View>

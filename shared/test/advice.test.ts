@@ -37,6 +37,6 @@ it('ana düğme çıkmaza girmez: her önerdiği hamle kabul edilir ve gün sonu
       }
       advance(l, r.endAt + 60_000);
     }
-    assert.ok([...seen].some((x) => x === 'N. aracı onar') && seen.has('Yarış planına bak') && seen.has('N. seansa çık'), [...seen].join());
+    assert.ok([...seen].some((x) => x === 'N. aracı onar') && seen.has('Yarış planına bak') && seen.has('N. antrenmana çık'), [...seen].join());
   }
 });

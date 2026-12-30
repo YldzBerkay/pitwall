@@ -8,7 +8,7 @@ import { StatusBar } from 'expo-status-bar';
 import { Volume2, VolumeX } from 'lucide-react-native';
 import Animated, { FadeIn, FadeInDown, FadeOut, SlideInDown } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
-import { PRESENTERS, axesOf, lastName, num, placeAfterStop, teamInfo, trackOf, wallAsk } from '@pitwall/shared';
+import { PRESENTERS, WHO, axesOf, lastName, num, placeAfterStop, teamInfo, trackOf, wallAsk } from '@pitwall/shared';
 import type { Compound, Flag, LapFrame, Line, LiveView, PaceMode, WallCar } from '@pitwall/shared';
 import { get, post } from '@/api/client';
 import type { LeagueBody, LiveBody } from '@/api/types';
@@ -182,7 +182,7 @@ function Live() {
         <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 30, paddingBottom: wide ? 40 : 90, gap: 14 }}>
           <Bust alive id="p1" team={null} width={120} height={wide ? 96 : 120} style={{ marginLeft: -14 }} />
           <T v="h1" c={WHITE}>{justOver ? 'Sonuç geliyor' : over ? 'Şu an yayın yok' : 'Yayına bağlanıyoruz'}</T>
-          {over && !justOver ? <><T c={C.nightInk2}>{ENGINEER_NAME} yarıştan beş dakika önce haber verir.</T><Btn label="Son yarışın sonucu" kind="light" onPress={() => void finish()} style={{ maxWidth: 420 }} /></> : null}
+          {over && !justOver ? <><T c={C.nightInk2}>{ENGINEER_NAME}, {WHO.e1}, yarıştan 5 dakika önce çağırır.</T><Btn label="Son yarışın sonucu" kind="light" onPress={() => void finish()} style={{ maxWidth: 420 }} /></> : null}
         </View>
       </View>
     );

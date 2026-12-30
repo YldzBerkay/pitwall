@@ -78,10 +78,10 @@ function Market() {
               <Tap key={x.id} accessibilityLabel={`${x.person.name}, gücü ${power}, ${money(x.price)}, ${g.text}`} onPress={() => setOpen(x.id)} style={{ height: 106, flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line }}>
                 <Bust id={x.person.face} team={x.seller} width={102} height={100} style={{ alignSelf: 'flex-end' }} />
                 <View style={{ flex: 1, paddingTop: 13 }}>
-                  <T v="h3" numberOfLines={1}>{x.person.name}</T>
+                  <T v="h3" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{x.person.name}</T>
                   <T v="small" c={C.ink2} numberOfLines={1} style={{ fontSize: 14 }}>{d ? `${d.age} yaşında${x.seller ? `, ${teamInfo(x.seller).short}` : ''}` : ROLE_LABEL[(x.person as { role: 'coach' }).role]}</T>
                   <View style={{ height: 12, backgroundColor: '#E4E5DF', marginTop: 9, width: 150 }}><View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: share(reach), backgroundColor: t.pale }} /><View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: share(power), backgroundColor: t.ink }} /></View>
-                  <View style={{ width: 150, height: 20, marginTop: 1 }}><T tab style={{ position: 'absolute', left: share(power), marginLeft: -18, fontFamily: F.tightBold, fontSize: 17 }}>{power}</T>{reach > power + 5 && <T tab c={C.ink2} style={{ position: 'absolute', left: share(reach), marginLeft: -18, fontFamily: F.tight, fontSize: 17 }}>{reach}</T>}</View>
+                  <View style={{ width: 150, height: 20, marginTop: 1 }}><T tab style={{ position: 'absolute', left: share(power), marginLeft: -18, fontFamily: F.tightBold, fontSize: 17 }}>{power}</T>{reach > power + 8 && <T tab c={C.ink2} style={{ position: 'absolute', left: share(reach), marginLeft: -18, fontFamily: F.tight, fontSize: 17 }}>{reach}</T>}</View>
                 </View>
                 <View style={{ alignItems: 'flex-end', paddingTop: 13, paddingRight: S.edge }}><T style={{ fontFamily: F.wideBold, fontSize: 20.5, lineHeight: 24 }}>{money(x.price)}</T><T v="strong" c={g.c} style={{ fontSize: 14 }}>{g.text}</T></View>
               </Tap>
@@ -89,7 +89,7 @@ function Market() {
           })}
         </View>
         {list.length === 0 && <View style={{ paddingHorizontal: S.edge }}><Empty title="Bugün kimse yok" text="Pazar her yarıştan sonra yenilenir. Yarın sabah uğra." /></View>}
-        <T c={C.ink2} style={{ padding: S.edge }}>{tab === 'driver' ? 'Koyu şerit bugünkü gücü, açık şerit varabileceği yer. ' : ''}Pazar her yarıştan sonra yenilenir. İlk alan kapar, öteki takımlar da bakıyor.</T>
+        <T c={C.ink2} style={{ padding: S.edge }}>{tab === 'driver' ? 'Koyu şerit bugün, açık şerit en fazlası. ' : ''}İlk alan kapar. Her yarıştan sonra yenilenir.</T>
       </Page>
       <Sheet open={!!m} onClose={() => setOpen(null)} title={p?.name} note={p ? (p.kind === 'driver' ? `${p.age} yaş, ${mood((p as Driver).form)}` : `${ROLE_LABEL[p.role]}, ${p.age} yaş`) : ''} foot={m && p ? <><Btn label={full && p.kind === 'driver' ? 'Kadroda yer yok' : 'Satın al'} note={money(m.price)} disabled={busy || v.me.money < m.price || (full && p.kind === 'driver') || v.phase !== 'racing'} onPress={() => void buy()} />{v.me.money < m.price ? <T v="small" c={C.bad}>Bütçen {money(m.price - v.me.money)} eksik.</T> : null}</> : null}>
         {p && m && (

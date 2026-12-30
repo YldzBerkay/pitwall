@@ -24,10 +24,10 @@ export const SKILL_WEIGHT: Record<SkillKey, number> = { pace: 0.42, craft: 0.17,
 export const overall = (d: Pick<Driver, 'skills'>): number => Math.round(SKILLS.reduce((s, k) => s + d.skills[k] * SKILL_WEIGHT[k], 0));
 const exact = (d: Pick<Driver, 'skills'>): number => SKILLS.reduce((s, k) => s + d.skills[k] * SKILL_WEIGHT[k], 0);
 
-export const ROLE_LABEL: Record<StaffRole, string> = { designer: 'Tasarım şefi', engineer: 'Yarış mühendisi', coach: 'Sürücü koçu', chief: 'Baş mekanik' };
+export const ROLE_LABEL: Record<StaffRole, string> = { designer: 'Tasarım şefi', engineer: 'Strateji şefi', coach: 'Sürücü koçu', chief: 'Baş mekanik' };
 export const ROLE_TEXT: Record<StaffRole, string> = {
-  designer: 'Her parça işinden daha çok gelişim puanı.',
-  engineer: 'Antrenmandan daha çok bilgi, yarışta daha doğru kararlar.',
+  designer: 'Parça işleri daha çok geliştirir.',
+  engineer: 'Antrenman daha çok öğretir, yarış kararları tutar.',
   coach: 'Sürücüler daha hızlı gelişir.',
   chief: 'Daha hızlı pit durağı ve onarım.',
 };
@@ -49,7 +49,7 @@ export const staffWage = (s: Staff): number => round2(0.03 + staffValue(s) * 0.0
 export const MAX_FACILITY = 5;
 export const FACILITY_LABEL: Record<FacilityKey, string> = { tunnel: 'Rüzgâr tüneli', factory: 'Atölye', simulator: 'Simülatör', pitHall: 'Pit garajı', marketing: 'Pazarlama' };
 export const FACILITY_TEXT: Record<FacilityKey, string> = {
-  tunnel: 'Parça işleri seviye başına %6 daha çok puan getirir.',
+  tunnel: 'Parça işleri seviye başına %6 daha çok geliştirir.',
   factory: 'Parça işleri seviye başına %6 daha kısa sürer. 2. seviyede sırada iki iş bekler, 4. seviyede üçüncü tezgâh açılır.',
   simulator: 'Sürücü antrenmanı seviye başına %10 daha verimli. Antrenman seansları daha çok bilgi verir.',
   pitHall: 'Pit ekibi daha hızlı gelişir, onarım daha kısa sürer.',
@@ -77,10 +77,10 @@ export const copyShare = (behind: number): number => 1 + clamp(behind * 0.03, 0,
  * once, an ordinary shift, and a long one for people who look in once a day.
  */
 export const APPROACH: Record<Approach, { label: string; text: string; time: number; cost: number; lo: number; hi: number }> = {
-  bold: { label: 'Cesur', text: 'Çabuk biter. Ya büyük sıçrama ya hayal kırıklığı.', time: 0.66, cost: 0.9, lo: 0.2, hi: 1.66 },
-  normal: { label: 'Dengeli', text: 'Beklediğini aşağı yukarı alırsın.', time: 1, cost: 1, lo: 0.78, hi: 1.24 },
-  grey: { label: 'Gri alan', text: 'Kuralın kenarında bir çözüm. Çok getirir, ama üç yarış boyunca denetçiler ve rakipler bakabilir.', time: 1, cost: 1, lo: 1.35, hi: 1.65 },
-  safe: { label: 'Uzun mesai', text: 'İki kattan uzun sürer, neredeyse iki kat getirir. Uyurken çalışsınlar.', time: 2.3, cost: 1.85, lo: 1.72, hi: 1.98 },
+  bold: { label: 'Cesur', text: 'Çabuk biter. Ya sıçrar ya boşa gider.', time: 0.66, cost: 0.9, lo: 0.2, hi: 1.66 },
+  normal: { label: 'Dengeli', text: 'Beklediğini alırsın.', time: 1, cost: 1, lo: 0.78, hi: 1.24 },
+  grey: { label: 'Gri alan', text: 'Kuralın kenarında. Çok getirir, üç yarış yakalanabilirsin.', time: 1, cost: 1, lo: 1.35, hi: 1.65 },
+  safe: { label: 'Uzun mesai', text: 'Uzun sürer, iki kat getirir. Gece için.', time: 2.3, cost: 1.85, lo: 1.72, hi: 1.98 },
 };
 
 export const PART_XP = 140;

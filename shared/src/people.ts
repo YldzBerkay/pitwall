@@ -104,6 +104,9 @@ export const PRESENTERS = {
 } as const;
 export const ENGINEER = p('e1', 'Selin Duru', 'TUR', 'f', 32);
 
+/** What stands beside a name, so that nobody has to guess who is speaking. */
+export const WHO: Record<string, string> = { p1: 'spiker', p2: 'yorumcu', e1: 'yarış mühendisin' };
+
 export const lastName = (name: string): string => {
   const parts = name.split(' ');
   return name === 'Baek Jin-ho' ? 'Baek' : parts[parts.length - 1];

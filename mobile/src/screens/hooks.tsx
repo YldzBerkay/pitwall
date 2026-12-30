@@ -8,7 +8,7 @@ import { useRouter } from 'expo-router';
 import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withRepeat, withSequence, withTiming } from 'react-native-reanimated';
 import { PART_LABEL, benchPart, partSlots } from '@pitwall/shared';
 import type { Job, JobResult, LeagueView, PartKey } from '@pitwall/shared';
-import { TEAM_PART } from '@/scene/assets';
+import { partStill } from '@/scene/part-still';
 import { useStage } from '@/scene/stage';
 import { useView } from '@/store/league';
 import { useSession } from '@/store/session';
@@ -22,9 +22,9 @@ import { span, useNow } from '@/ui/time';
 import { useDesk } from './desk-store';
 import { parcelTitle } from './parcels';
 
-export const RAIL_H = 134;
+export const RAIL_H = 138;
 const WHITE = '#FFFFFF';
-const WORD: Partial<Record<Job['kind'], string>> = { train: 'ANTRENMAN', crew: 'PİT EKİBİ', build: 'İNŞAAT', spy: 'CASUS', repair: 'ONARIM', future: 'ÇİZİM', test: 'PİSTTE', practice: 'PİSTTE', engine: 'MOTOR', paint: 'BOYA' };
+const WORD: Partial<Record<Job['kind'], string>> = { train: 'SÜRÜCÜ', crew: 'PİT EKİBİ', build: 'İNŞAAT', spy: 'CASUS', repair: 'ONARIM', future: 'ÇİZİM', test: 'PİSTTE', practice: 'PİSTTE', engine: 'MOTOR', paint: 'BOYA' };
 
 /** To the car page, on a part that can be worked on right away. */
 export function toBench(router: ReturnType<typeof useRouter>, me: LeagueView['me']) {
@@ -49,7 +49,7 @@ function Swing({ children }: { children: React.ReactNode }) {
 
 function Hung({ part, word, w }: { part?: PartKey; word?: string; w: number }) {
   const v = useView();
-  const still = part ? TEAM_PART[`${part}_${v.me.key}`] : undefined;
+  const still = part ? partStill(v.me, part) : undefined;
   return (
     <>
       <Hook style={{ left: w / 2 - 14 }} />
@@ -58,7 +58,7 @@ function Hung({ part, word, w }: { part?: PartKey; word?: string; w: number }) {
     </>
   );
 }
-const Name = ({ top = 100, children }: { top?: number; children: string }) => <T c={WHITE} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ position: 'absolute', left: 6, right: 6, top, textAlign: 'center', fontFamily: F.say, fontSize: 17.5, lineHeight: 20 }}>{children}</T>;
+const Name = ({ top = 100, children }: { top?: number; children: string }) => <T c={WHITE} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1} style={{ position: 'absolute', left: 6, right: 6, top, textAlign: 'center', fontFamily: F.say, fontSize: 17.5, lineHeight: 20 }}>{children}</T>;
 
 function Finished({ r, w, onOpen }: { r: JobResult; w: number; onOpen: () => void }) {
   return (
@@ -80,8 +80,8 @@ function Running({ job, w }: { job: Job; w: number }) {
       <Tap accessibilityLabel={`${jobTitle(job, v)}, ${left > 0 ? `${span(left)} kaldı` : 'bitmek üzere'}. Hızlandırma seçenekleri`} onPress={() => setOpen(true)} style={{ width: w, height: RAIL_H }}>
         <Hung part={job.kind === 'part' ? job.part : undefined} word={WORD[job.kind]} w={w} />
         <View style={{ position: 'absolute', left: w / 2 - 43, width: 86, top: 89, height: 6, borderRadius: 3, backgroundColor: 'rgba(0,0,0,0.45)', overflow: 'hidden' }}><View style={{ width: `${Math.max(3, share * 100)}%`, height: 6, backgroundColor: t.tab }} /></View>
-        <Name top={98}>{job.kind === 'part' ? PART_LABEL[job.part!] : jobTitle(job, v)}</Name>
-        <T c={WHITE} style={{ position: 'absolute', left: 0, right: 0, top: 115, textAlign: 'center', fontFamily: F.lean, fontSize: 16, lineHeight: 18 }}>{left > 0 ? span(left) : 'bitti'}</T>
+        <Name top={96}>{job.kind === 'part' ? PART_LABEL[job.part!] : jobTitle(job, v)}</Name>
+        <T c={WHITE} maxFontSizeMultiplier={1} style={{ position: 'absolute', left: 0, right: 0, top: 116, textAlign: 'center', fontFamily: F.lean, fontSize: 16, lineHeight: 18 }}>{left > 0 ? span(left) : 'bitti'}</T>
       </Tap>
       <SkipSheet job={job} open={open} onClose={() => setOpen(false)} />
     </>
@@ -107,7 +107,7 @@ export function Hooks() {
         {Array.from({ length: free }, (_, i) => (
           <Tap key={i} accessibilityLabel="Boş tezgâh, parça yaptır" onPress={() => toBench(router, v.me)} style={{ width: w, height: RAIL_H }}>
             <Hook style={{ left: w / 2 - 14 }} />
-            <View style={{ position: 'absolute', left: w / 2 - 54, width: 108, top: 51, height: 40, borderRadius: 4, backgroundColor: WHITE, alignItems: 'center', justifyContent: 'center' }}><T c="#171D20" style={{ fontFamily: F.say, fontSize: 18.5, lineHeight: 23 }}>Parça yaptır</T></View>
+            <View style={{ position: 'absolute', left: w / 2 - 54, width: 108, top: 51, height: 40, borderRadius: 4, backgroundColor: WHITE, alignItems: 'center', justifyContent: 'center' }}><T c="#171D20" maxFontSizeMultiplier={1} style={{ fontFamily: F.say, fontSize: 18.5, lineHeight: 23 }}>Parça yaptır</T></View>
             <Name>Boş tezgâh</Name>
           </Tap>
         ))}

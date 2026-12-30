@@ -647,6 +647,8 @@ export function join(l: League, key: TeamKey, userId: string, manager: string, a
   if (!t || t.userId || teamList(l).some((x) => x.userId === userId) || l.phase === 'closed') return false;
   Object.assign(t, { userId, manager, seenAt: at, joinedRound: l.now, activeRounds: 0, activeNow: false, results: t.results.map((x) => ({ ...x, seen: true })), tasks: [], started: 0, raceAd: 0 });
   t.plan.own = false;
+  // The bot has answered today's question; whoever sits down now answers it anew.
+  if (t.choice) t.choice = { ...t.choice, pick: null };
   newsOf.join(l, t, at);
   return true;
 }

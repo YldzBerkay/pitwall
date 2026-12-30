@@ -48,7 +48,7 @@ function Row({ bay, title, text, note, waits, end, label, onPress }: { bay: Reac
     <Tap accessibilityLabel={label} onPress={onPress} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingVertical: 9 }}>
       {bay}
       <View style={{ flex: 1 }}>
-        <T c={WHITE} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: F.say, fontSize: 23, lineHeight: 26 }}>{title}</T>
+        <T c={WHITE} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.15} style={{ fontFamily: F.say, fontSize: 23, lineHeight: 26 }}>{title}</T>
         <T c={C.laneInk2} numberOfLines={2} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 20 }}>{text}</T>
         {typeof note === 'string' ? <T c={waits ? C.wait : C.laneInk3} numberOfLines={1} style={{ fontFamily: F.big, fontSize: 17, lineHeight: 21 }}>{note}</T> : note}
       </View>

@@ -59,7 +59,7 @@ function Lane({ stops, at, onGo, width }: { stops: Stop[]; at: number; onGo: (i:
         return (
           <Tap key={s.garage.key} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${s.label}, ${s.sub}`} onPress={() => onGo(i)} style={{ width: cell, height: 58 }}>
             <View style={{ height: 11, justifyContent: 'center', marginRight: 4 }}><View style={{ height: on ? 8 : 3, backgroundColor: c }} /></View>
-            <T c={on ? WHITE : C.laneInk3} numberOfLines={1} style={{ fontFamily: F.big, fontSize: 18.5, lineHeight: 23 }}>{s.label}</T>
+            <T c={on ? WHITE : C.laneInk3} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.1} style={{ fontFamily: F.big, fontSize: 18.5, lineHeight: 23, marginRight: 5 }}>{s.label}</T>
             <T c={s.waits ? C.wait : on ? WHITE : C.laneInk3} numberOfLines={1} style={{ fontFamily: F.lean, fontSize: 15.5, lineHeight: 18 }}>{s.sub}</T>
           </Tap>
         );
@@ -76,7 +76,7 @@ function Parts({ value, count, onChange }: { value: Part; count: string; onChang
     return (
       <Tap accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={more ? `${label}, ${more}` : label} onPress={() => onChange(p)} style={{ height: 46, justifyContent: 'center' }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 6 }}>
-          <T c={on ? WHITE : C.laneInk3} style={{ fontFamily: F.say, fontSize: 23, lineHeight: 27 }}>{label}</T>
+          <T c={on ? WHITE : C.laneInk3} maxFontSizeMultiplier={1.1} style={{ fontFamily: F.say, fontSize: 23, lineHeight: 27 }}>{label}</T>
           {more ? <T c={on ? C.laneInk2 : C.laneInk3} style={{ fontFamily: F.big, fontSize: 17, lineHeight: 22 }}>{more}</T> : null}
         </View>
         <View style={{ height: 4, marginTop: 3, backgroundColor: on ? WHITE : 'transparent' }} />
@@ -182,6 +182,8 @@ export default function Lobby() {
   const edge = 20;
   const side = l.wide ? Math.round(Math.min(330, l.width * 0.4)) : 0;
   const width = l.wide ? side + 18 : l.width;
+  // The smallest phones held sideways: the words give way before they meet the tabs.
+  const low = l.wide && l.height < 388;
   const top = Math.max(l.top, l.wide ? 10 : 20);
   // The ways into a league one already knows belong to the search for a team, and stand only there.
   const ways = part === 'new' && free > 0;
@@ -197,8 +199,8 @@ export default function Lobby() {
       <View style={{ position: 'absolute', left: l.left + edge, right: l.wide ? l.right : 0, top, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10, pointerEvents: 'box-none' }}>
         {home ? (
           <Tap accessibilityLabel={`${home.profile.nicknameBase}, ${home.rank.rank.name}. Kariyerini aç`} onPress={() => router.push('/kariyer')} style={{ minHeight: 46, justifyContent: 'center', maxWidth: l.wide ? side : l.width * 0.56 }}>
-            <T c={WHITE} numberOfLines={1} style={{ fontFamily: F.say, fontSize: 20.5, lineHeight: 23 }}>{home.profile.nicknameBase}</T>
-            <T c={C.laneInk2} numberOfLines={1} style={{ fontFamily: F.lean, fontSize: 16, lineHeight: 19 }}>{home.rank.rank.name}</T>
+            <T c={WHITE} numberOfLines={1} maxFontSizeMultiplier={1.05} style={{ fontFamily: F.say, fontSize: 20.5, lineHeight: 23 }}>{home.profile.nicknameBase}</T>
+            <T c={C.laneInk2} numberOfLines={1} maxFontSizeMultiplier={1.05} style={{ fontFamily: F.lean, fontSize: 16, lineHeight: 19 }}>{home.rank.rank.name}</T>
           </Tap>
         ) : <T c={WHITE} accessibilityRole="header" style={{ fontFamily: F.say, fontSize: 25, lineHeight: 30 }}>İlk takımını seç</T>}
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>
@@ -215,10 +217,10 @@ export default function Lobby() {
               <View style={{ pointerEvents: 'none', minHeight: l.wide ? 0 : 108, justifyContent: 'flex-end' }}>
                 {dropped && at === 0 && !mine.length && <T c={C.wait} style={{ fontFamily: F.big, fontSize: 17, lineHeight: 22, marginBottom: 6 }}>Dört gün uğramadın, koltuğuna bot oturdu. Kariyerin duruyor.</T>}
                 {s.who ? <T c={C.laneInk2} numberOfLines={1} style={{ fontFamily: F.big, fontSize: 18, lineHeight: 23, marginBottom: 2 }}>{s.who}</T> : null}
-                <T c={WHITE} {...EVEN} accessibilityRole="header" style={{ fontFamily: F.say, fontSize: 26, lineHeight: 29, maxWidth: 340 }}>{s.say}</T>
-                <T c={C.laneInk2} {...EVEN} style={{ marginTop: 7, fontFamily: F.lean, fontSize: 18.5, lineHeight: 23.5, maxWidth: 350 }}>{s.facts}</T>
+                <T c={WHITE} {...EVEN} accessibilityRole="header" style={{ fontFamily: F.say, fontSize: low ? 22 : 26, lineHeight: low ? 25 : 29, maxWidth: 340 }}>{s.say}</T>
+                <T c={C.laneInk2} {...EVEN} style={{ marginTop: low ? 4 : 7, fontFamily: F.lean, fontSize: low ? 16.5 : 18.5, lineHeight: low ? 20 : 23.5, maxWidth: 350 }}>{s.facts}</T>
               </View>
-              <Tap feel="light" accessibilityLabel={`${s.label}: ${s.button}`} onPress={s.go} style={{ alignSelf: 'flex-start', marginTop: 13, marginBottom: 13, height: 50, paddingHorizontal: 24, borderRadius: 4, backgroundColor: WHITE, justifyContent: 'center' }}><T c="#171D20" style={{ fontFamily: F.say, fontSize: 21, lineHeight: 26 }}>{s.button}</T></Tap>
+              <Tap feel="light" accessibilityLabel={`${s.label}: ${s.button}`} onPress={s.go} style={{ alignSelf: 'flex-start', marginTop: low ? 8 : 13, marginBottom: low ? 8 : 13, height: low ? 44 : 50, paddingHorizontal: 24, borderRadius: 4, backgroundColor: WHITE, justifyContent: 'center' }}><T c="#171D20" style={{ fontFamily: F.say, fontSize: 21, lineHeight: 26 }}>{s.button}</T></Tap>
             </Animated.View>
             <Lane stops={stops} at={at} width={width} onGo={(i) => setHere(stops[i].garage.key)} />
             {!l.wide && ways && <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, marginBottom: 4 }}><View style={{ flex: 1 }}>{code6}</View><View style={{ flex: 1 }}>{all}</View></View>}

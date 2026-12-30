@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useLayout, usePage } from '@/ui/layout';
-import { SETUP, lapTime, lastName, outlineOf, raceTarget, seatDrivers, teamInfo, trackOf } from '@pitwall/shared';
+import { SETUP, WHO, lapTime, lastName, outlineOf, raceTarget, seatDrivers, teamInfo, trackOf } from '@pitwall/shared';
 import type { DriverPlan, QualiRisk, SetupKey } from '@pitwall/shared';
 import { ENGINEER_NAME } from '@/lib/next';
 import { Bust } from '@/scene/portrait';
@@ -24,7 +24,7 @@ import { hhmm, long, span, useNow } from '@/ui/time';
 import { say } from '@/ui/toast';
 
 const DIAL: Record<SetupKey, { label: string; ends: [string, string] }> = { wing: { label: 'Kanat açısı', ends: ['Düzlük hızı', 'Viraj tutuşu'] }, ride: { label: 'Yükseklik', ends: ['Bordürde rahat', 'Yere yakın'] }, gear: { label: 'Vites oranı', ends: ['Son hız', 'Kalkış'] } };
-const WORD = { bilinmiyor: 'Bu bir tahmin. İlk seanstan sonra doğrusunu söylerim.', kusursuz: 'Araba kusursuz. Bir daha dokunma.', iyi: 'Ayar iyi, küçük bir pay kaldı.', 'idare eder': 'İdare eder. Bir seans daha bandı daraltır.', uzak: 'Araba piste oturmadı, ayar turu şart.' };
+const WORD = { bilinmiyor: 'Tahmin bu. Antrenmana çık, netleşsin.', kusursuz: 'Araba kusursuz. Bir daha dokunma.', iyi: 'Ayar iyi, küçük bir pay kaldı.', 'idare eder': 'İdare eder. Bir antrenman daha netleştirir.', uzak: 'Araba piste oturmadı, ayar turu şart.' };
 
 /** The circuit painted on the team's wall, and below it what it asks for, each share as wide as it weighs. */
 function Hero() {
@@ -76,7 +76,7 @@ function Weather() {
         <Svg width={34} height={34} viewBox="0 0 24 24">{wet ? <Path d="M12 2.5c4 5.2 6.6 8.6 6.6 12a6.6 6.6 0 0 1-13.2 0c0-3.4 2.6-6.8 6.6-12z" fill={c} /> : <><Circle cx={12} cy={12} r={5.2} fill={c} /><Path d="M12 1.5v3.4M12 19.1v3.4M1.5 12h3.4M19.1 12h3.4M4.6 4.6L7 7M17 17l2.4 2.4M4.6 19.4L7 17M17 7l2.4-2.4" stroke={c} strokeWidth={2.4} /></>}</Svg>
         <T c={c} style={{ fontFamily: F.wide, fontSize: 43.5, lineHeight: 51}}>%{rain}</T>
       </View>
-      <T style={{ flex: 1 }}>{wet ? 'Yarışta yağmur ihtimali.' : 'Yağmur ihtimali, kuru görünüyor.'} Pist {wear}, {pass}. Bu yarıştan beklenen: bir araç ilk {raceTarget(v.me.goal)}.</T>
+      <T style={{ flex: 1 }}>{wet ? 'yağmur ihtimali' : 'yağmur, kuru görünüyor'}. Pist {wear}, {pass}. <T v="strong">Hedefin: bir aracın ilk {raceTarget(v.me.goal)}.</T></T>
     </Band>
   );
 }
@@ -96,9 +96,9 @@ function Practice() {
           const can = now >= round.practice[i] && !run && !out;
           return (
             <View key={i} style={{ flex: 1 }}>
-              <Tap disabled={!can} accessibilityLabel={`${i + 1}. antrenman, ${run ? 'yapıldı' : out ? 'araçlar pistte' : can ? 'açık, seansa çık' : `${hhmm(round.practice[i])} açılıyor`}`} onPress={() => setOpen(i)} style={{ height: 96, paddingTop: 15, paddingHorizontal: 12 }}>
+              <Tap disabled={!can} accessibilityLabel={`${i + 1}. antrenman, ${run ? 'yapıldı' : out ? 'araçlar pistte' : can ? 'açık, piste çık' : `${hhmm(round.practice[i])} açılıyor`}`} onPress={() => setOpen(i)} style={{ height: 96, paddingTop: 15, paddingHorizontal: 12 }}>
                 <Paint color={can ? '#FFFFFF' : '#85888F'} full={can} w={can ? 4 : 3} />
-                <T c="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.bold, fontSize: 15, lineHeight: 19 }}>{run ? PROGRAM.find((p) => p.key === run.program)!.label : out ? 'Pistte' : can ? 'Seansa çık' : hhmm(round.practice[i])}</T>
+                <T c="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.bold, fontSize: 15, lineHeight: 19 }}>{run ? PROGRAM.find((p) => p.key === run.program)!.label : out ? 'Pistte' : can ? 'Piste çık' : hhmm(round.practice[i])}</T>
                 <T v="small" c={C.asphaltInk2} numberOfLines={1}>{run && !run.own ? 'asistan yaptı' : `${i + 1}. seans${can ? ' açık' : ''}`}</T>
                 <View style={{ paddingTop: 9 }}>{run ? <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M4 12.5l5.2 5.2L20 6.5" fill="none" stroke="#5BD493" strokeWidth={3.4} /></Svg> : can ? <Go color="#FFFFFF" size={22} /> : out ? <View style={{ width: 11, height: 11, borderRadius: 6, marginTop: 5, backgroundColor: C.up }} /> : <T v="cell" c={C.asphaltInk2}>{span(round.practice[i] - now)}</T>}</View>
               </Tap>
@@ -106,7 +106,7 @@ function Practice() {
           );
         })}
       </View>
-      {v.me.jobs.filter((j) => j.kind === 'practice').map((j) => <LiveRun key={j.id} dark job={j} track={round.track} title={`${j.session! + 1}. antrenman, ${PROGRAM.find((p) => p.key === j.program)!.label.toLocaleLowerCase('tr')}`} />)}
+      {v.me.jobs.filter((j) => j.kind === 'practice').map((j) => <LiveRun key={j.id} dark job={j} track={round.track} title={PROGRAM.find((p) => p.key === j.program)!.label} />)}
       <View style={{ flexDirection: 'row', gap: 16, marginTop: 12 }}>
         {[{ l: 'Ayar bilgisi', x: k.setup }, { l: 'Lastik bilgisi', x: k.tyre }].map((q) => <View key={q.l} style={{ flex: 1, gap: 6 }}><View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T v="small" c={C.asphaltInk2}>{q.l}</T><T v="cell" c="#FFFFFF">%{q.x}</T></View><Kerb value={q.x / 100} height={8} dark /></View>)}
       </View>
@@ -126,7 +126,7 @@ function Setup() {
   useEffect(() => setMine(JSON.parse(key) as Record<SetupKey, number>), [key]);
   return (
     <Band title="Ayar" right={v.me.plan.hand ? <Tap accessibilityLabel="Ayarı mühendise bırak" onPress={() => void act({ do: 'advice' })} style={{ minHeight: 32, justifyContent: 'center' }}><T v="strong" c={t.ink}>{`${ENGINEER_NAME}'e bırak`}</T></Tap> : undefined}>
-      <T style={{ fontSize: 16, lineHeight: 22, marginTop: -4 }}><T style={{ fontFamily: F.bold, fontSize: 16 }}>{ENGINEER_NAME}: </T>{WORD[word]}</T>
+      <T style={{ fontSize: 16, lineHeight: 22, marginTop: -4 }}><T style={{ fontFamily: F.bold, fontSize: 16 }}>{ENGINEER_NAME}, {WHO.e1}: </T>{WORD[word]}</T>
       <View style={{ gap: 18, marginTop: 18 }}>{SETUP.map((s) => <Slider key={s} label={DIAL[s].label} ends={DIAL[s].ends} value={mine[s]} band={v.me.knowledge.bands[s]} onChange={(n) => setMine((m) => ({ ...m, [s]: n }))} onDone={(n) => void act({ do: 'setup', setup: { ...mine, [s]: n } })} />)}</View>
     </Band>
   );

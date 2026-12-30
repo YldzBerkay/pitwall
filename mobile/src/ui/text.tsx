@@ -1,4 +1,4 @@
-import { Text } from 'react-native';
+import { Platform, Text } from 'react-native';
 import type { TextProps, TextStyle } from 'react-native';
 import { C, F } from '@/theme';
 
@@ -27,7 +27,9 @@ export interface TProps extends TextProps {
   tab?: boolean;
 }
 export function T({ v = 'body', c = C.ink, center, right, tab, style, ...rest }: TProps) {
-  return <Text maxFontSizeMultiplier={1.25} {...rest} style={[V[v], { color: c }, center && { textAlign: 'center' }, right && { textAlign: 'right' }, (tab || v === 'cell' || v === 'row') && { fontVariant: ['tabular-nums'] }, style]} />;
+  // A browser neither shrinks a line to fit nor enlarges text; the marks tell the measuring tool what a phone will do.
+  const mark = Platform.OS === 'web' && __DEV__ && (rest.adjustsFontSizeToFit || rest.maxFontSizeMultiplier) ? { dataSet: { ...(rest as { dataSet?: object }).dataSet, ...(rest.adjustsFontSizeToFit ? { sigar: String(rest.minimumFontScale ?? 0.5) } : {}), ...(rest.maxFontSizeMultiplier ? { azami: String(rest.maxFontSizeMultiplier) } : {}) } } : null;
+  return <Text maxFontSizeMultiplier={1.25} {...rest} {...mark} style={[V[v], { color: c }, center && { textAlign: 'center' }, right && { textAlign: 'right' }, (tab || v === 'cell' || v === 'row') && { fontVariant: ['tabular-nums'] }, style]} />;
 }
 
 /** Two lines of about the same length instead of one long line and a single word under it. */

@@ -4,7 +4,7 @@ import { describe, it } from 'node:test';
 import {
   BID_LOW, DUEL_ASKED, LEAN_STEP, PARTS, QUESTIONS, RULES, SAY_PER_ROUND, act, addXp, advance, answerQuestion, axesOf, botLikes, carAt, closeVote, createLeague, driverValue, duelOf, futureLevels, h2hOf, join, leanGain, openVote, overall,
   TRIAL, beginTrial, pairUp, roundNow, ruleOn, trialView, standings, teamList, trustRisk, upgrade, viewOf, voteRounds,
- ENGINE_HOURS, HOUR,
+ ENGINE_HOURS, HOUR, askerOf, signsOf,
 } from '../src/index';
 import type { Command, League, LiveOrder, RuleKey, TeamState } from '../src/index';
 import { CONFIG, START, league } from '../sim/season';
@@ -401,4 +401,22 @@ it('deneme yarışı: doğru anda çağıran podyumu görür, bekleyen geriye d�
   const first = trialView(t, [], START + 1);
   assert.equal(first.lap, t.from);
   assert.ok(first.rows === null && first.frames.length >= 3);
+});
+
+describe('garajdaki soru', () => {
+  it('her sorunun bir soranı var, her cevap ne yapacağını kısa işaretlerle söyler', () => {
+    const [l, t] = two();
+    for (const q of QUESTIONS) {
+      t.choice = { key: q.key, round: 1, pick: null, at: START, ...(q.who ? { driverId: t.drivers[0].id } : {}) };
+      const by = askerOf(t);
+      assert.ok(by.name.includes(' ') && by.role && by.face, q.key);
+      if (q.who && !q.by) assert.equal(by.name, t.drivers[0].name);
+      for (const a of q.answers) {
+        const signs = signsOf(a);
+        assert.ok(signs.length >= 1 && signs.length <= 4 && signs.every((s) => s.text.split(' ').length <= 3), `${q.key} ${signs.map((s) => s.text).join()}`);
+        assert.equal(signs.some((s) => s.text.startsWith('%')), !!a.risk);
+      }
+    }
+    assert.ok(l);
+  });
 });

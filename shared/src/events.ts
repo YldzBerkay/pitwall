@@ -4,7 +4,8 @@
  * pays tomorrow, the other the other way round. Unanswered it goes away.
  */
 import { addXp, prove } from './car';
-import { pay } from './economy';
+import { money, pay } from './economy';
+import { ENGINEER, PRESENTERS, WHO } from './people';
 import { clamp, mix, rng, round1 } from './rng';
 import { PARTS } from './types';
 import type { Driver, League, TeamState } from './types';
@@ -25,7 +26,8 @@ export interface Effect {
   part?: number;
 }
 export interface Answer { label: string; hint: string; effect: Effect; done: string; /** What may go wrong, and how often. */ risk?: { p: number; effect: Effect; done: string } }
-export interface Question { key: string; who?: 'any' | 'young' | 'tired'; title: string; text: string; answers: [Answer, Answer] }
+/** `by`: who brings it. The driver it is about, a presenter, the chief mechanic, or the engineer when nothing is said. */
+export interface Question { key: string; by?: 'p1' | 'chief'; who?: 'any' | 'young' | 'tired'; title: string; text: string; answers: [Answer, Answer] }
 
 /** `{d}` is the first name of the driver it is about. */
 export const QUESTIONS: readonly Question[] = [
@@ -34,38 +36,58 @@ export const QUESTIONS: readonly Question[] = [
   { key: 'aile', who: 'tired', title: '{d} eve gitmek istiyor', text: 'Bir günlüğüne ailesini görmek istiyor. Simülatör programı boş kalır.', answers: [
     { label: 'İzin ver', hint: 'enerji ve moral artar', effect: { energy: 14, form: 5 }, done: '{d} gülerek döndü.' }, { label: 'Önce simülatör', hint: 'lastik bilgisi artar, morali düşer', effect: { tyre: 20, form: -5 }, done: 'Veriler güzel. {d} ise pek konuşmuyor.' }] },
   { key: 'delege', title: 'Teknik delege tabana baktı', text: 'İkinci kez ölçtüler. Kural çizgisine çok yakınız.', answers: [
-    { label: 'Payı büyüt', hint: 'güven artar', effect: { trust: 8 }, done: 'İki milim yukarı aldık. Kimse bir şey diyemez.' }, { label: 'Savun', hint: 'tutarsa 0,70 M, tutmazsa ceza', effect: { money: 0.7 }, done: 'Haklı çıktık, itiraz parası bize kaldı.', risk: { p: 0.4, effect: { money: -0.7 }, done: 'Delege ikna olmadı: 0,70 M ceza.' } }] },
+    { label: 'Payı büyüt', hint: 'sağlamlık artar', effect: { trust: 8 }, done: 'İki milim yukarı aldık. Kimse bir şey diyemez.' }, { label: 'Savun', hint: 'tutarsa 0,70 M, tutmazsa ceza', effect: { money: 0.7 }, done: 'Haklı çıktık, itiraz parası bize kaldı.', risk: { p: 0.4, effect: { money: -0.7 }, done: 'Delege ikna olmadı: 0,70 M ceza.' } }] },
   { key: 'lastikci', title: 'Lastikçi veri takası öneriyor', text: 'Kendi ölçümlerini verirler, bizimkileri isterler.', answers: [
     { label: 'Takas et', hint: 'lastik bilgisi artar, 0,20 M', effect: { tyre: 32, money: -0.2 }, done: 'Hangi hamur kaç tur yaşar, artık biliyoruz.' }, { label: 'Bize yeter', hint: 'ayar bilgisi artar', effect: { setup: 9 }, done: 'Kendi verimize gömüldük, bir şey bulduk.' }] },
-  { key: 'gece', title: 'Ekip bir gece daha çalışmak istiyor', text: 'En zayıf parçada ucu görünen bir fikir var.', answers: [
-    { label: 'Çalışsınlar', hint: '+60 gelişim, ekip yorulur', effect: { part: 60, crew: -1.2, trust: -4 }, done: 'Sabah altıda çizim bitti, kahve de.' }, { label: 'Herkes eve', hint: 'pit ekibi ve güven artar', effect: { crew: 1, trust: 6 }, done: 'Dinlenmiş eller daha az hata yapar.' }] },
-  { key: 'yayin', title: 'Yayın ekibi garajda çekim istiyor', text: 'Bir gün boyunca kablolar, kameralar, sorular.', answers: [
+  { key: 'gece', by: 'chief', title: 'Ekip bir gece daha çalışmak istiyor', text: 'En zayıf parçada ucu görünen bir fikir var.', answers: [
+    { label: 'Çalışsınlar', hint: '+60 gelişim, ekip yorulur', effect: { part: 60, crew: -1.2, trust: -4 }, done: 'Sabah altıda çizim bitti, kahve de.' }, { label: 'Herkes eve', hint: 'pit ekibi ve sağlamlık artar', effect: { crew: 1, trust: 6 }, done: 'Dinlenmiş eller daha az hata yapar.' }] },
+  { key: 'yayin', by: 'p1', title: 'Yayın ekibi garajda çekim istiyor', text: 'Bir gün boyunca kablolar, kameralar, sorular.', answers: [
     { label: 'Buyursunlar', hint: '+0,50 M, işler aksar', effect: { money: 0.5, trust: -7 }, done: 'Güzel bir belgesel oldu. Bir kablo bir sensörü kopardı.' }, { label: 'Kapıyı kapat', hint: 'iki sürücünün morali artar', effect: { spirit: 3 }, done: 'Sessiz bir garaj, iyi bir garajdır.' }] },
   { key: 'karting', who: 'any', title: 'Çocuklar {d} ile yarışmak istiyor', text: 'Şehrin karting pisti dolu, herkes imza bekliyor.', answers: [
     { label: 'Gidelim', hint: 'morali çok artar', effect: { form: 8, energy: -5 }, done: '{d} iki tur geride kaldı ve buna bayıldı.' }, { label: 'Başka zaman', hint: 'enerjisi artar', effect: { energy: 6 }, done: 'İmzalı şapkalar gönderdik.' }] },
   { key: 'karbon', title: 'Karbon fiyatı yükseldi', text: 'Tedarikçi zam yaptı. Ucuz olanı da var, ama tanımıyoruz.', answers: [
-    { label: 'İyisini al', hint: '−0,45 M, güven artar', effect: { money: -0.45, trust: 13 }, done: 'Parçalar pırıl pırıl.' }, { label: 'Ucuzunu dene', hint: 'güven düşebilir', effect: { trust: 2 }, done: 'Şaşırtıcı: ucuzu da iyiymiş.', risk: { p: 0.55, effect: { trust: -15 }, done: 'Presten çatlak ses geldi. Parçalara dikkat.' } }] },
-  { key: 'soylenti', who: 'any', title: '{d} gidiyor mu?', text: 'Padokta dedikodu var: başka takımla yemek yemiş.', answers: [
+    { label: 'İyisini al', hint: '−0,45 M, sağlamlık artar', effect: { money: -0.45, trust: 13 }, done: 'Parçalar pırıl pırıl.' }, { label: 'Ucuzunu dene', hint: 'sağlamlık düşebilir', effect: { trust: 2 }, done: 'Şaşırtıcı: ucuzu da iyiymiş.', risk: { p: 0.55, effect: { trust: -15 }, done: 'Presten çatlak ses geldi. Parçalara dikkat.' } }] },
+  { key: 'soylenti', by: 'p1', who: 'any', title: '{d} gidiyor mu?', text: 'Padokta dedikodu var: başka takımla yemek yemiş.', answers: [
     { label: 'Yanında dur', hint: '−0,15 M, morali artar', effect: { form: 7, money: -0.15 }, done: 'Basının önünde omzuna elini koydun. Konu kapandı.' }, { label: 'Sus, geçer', hint: 'belki geçer', effect: { form: 3 }, done: 'Üç gün sonra kimse hatırlamadı.', risk: { p: 0.5, effect: { form: -8 }, done: '{d} sessizliğini sessizlikle ödüyor.' } }] },
   { key: 'bulut', title: 'Yerel balıkçı havayı biliyor', text: 'Kırk yıldır yanılmamış. Raporu ucuz.', answers: [
     { label: 'Raporu al', hint: '−0,15 M, ayar bilgisi', effect: { money: -0.15, setup: 15 }, done: 'Rüzgâr öğleden sonra dönecekmiş. Kanadı ona göre kurduk.' }, { label: 'Bulutlara bakarız', hint: 'lastik bilgisi', effect: { tyre: 8 }, done: 'Pisti yürüdük, asfaltı elle yokladık.' }] },
   { key: 'zarf', title: 'İmzasız bir zarf geldi', text: 'İçinde bir çizim var. Kimin olduğu belli değil.', answers: [
-    { label: 'Bak', hint: '+80 gelişim, ceza ihtimali', effect: { part: 80 }, done: 'Çizim işe yaradı. Zarfı yaktık.', risk: { p: 0.28, effect: { part: 80, money: -0.8 }, done: 'Çizim işe yaradı ama biri konuştu: 0,80 M ceza.' } }, { label: 'Geri yolla', hint: 'güven ve moral', effect: { trust: 6, spirit: 3 }, done: 'Ekip bununla gurur duydu.' }] },
-  { key: 'klima', title: 'Fabrikanın kliması bozuldu', text: 'Reçine fırınının yanı kırk derece.', answers: [
+    { label: 'Bak', hint: '+80 gelişim, ceza ihtimali', effect: { part: 80 }, done: 'Çizim işe yaradı. Zarfı yaktık.', risk: { p: 0.28, effect: { part: 80, money: -0.8 }, done: 'Çizim işe yaradı ama biri konuştu: 0,80 M ceza.' } }, { label: 'Geri yolla', hint: 'sağlamlık ve moral', effect: { trust: 6, spirit: 3 }, done: 'Ekip bununla gurur duydu.' }] },
+  { key: 'klima', by: 'chief', title: 'Fabrikanın kliması bozuldu', text: 'Reçine fırınının yanı kırk derece.', answers: [
     { label: 'Hemen tamir', hint: '−0,30 M', effect: { money: -0.3, trust: 5 }, done: 'Bir saatte serinledik.' }, { label: 'Pencereleri aç', hint: 'ekip yorulur', effect: { crew: -1.3, trust: -3 }, done: 'Herkes tişörtle çalıştı, kimse mutlu değildi.' }] },
   { key: 'taraftar', title: 'Taraftarlar kapıda', text: 'Yüz kişi, davullar, bir pasta.', answers: [
     { label: 'İçeri al', hint: 'moral artar, iş aksar', effect: { spirit: 6, part: -18 }, done: 'Pasta güzeldi. Akşama kadar kimse çalışmadı.' }, { label: 'El salla', hint: 'biraz moral', effect: { spirit: 2 }, done: 'Bir şarkı söyleyip gittiler.' }] },
   { key: 'maraton', who: 'any', title: '{d} simülatörden çıkmıyor', text: 'Gece on bir. "Bir tur daha" diyor.', answers: [
     { label: 'Bırak sürsün', hint: 'ayar bilgisi artar, yorulur', effect: { setup: 18, energy: -12 }, done: 'Sabaha karşı ikide aradığı ayarı buldu.' }, { label: 'Fişi çek', hint: 'enerjisi artar', effect: { energy: 9 }, done: '{d} homurdandı ve uyudu.' }] },
-  { key: 'iddia', title: 'Pit ekibi iddiaya girdi', text: 'İki saniyenin altı. Bijon tabancaları ısındı.', answers: [
+  { key: 'iddia', by: 'chief', title: 'Pit ekibi iddiaya girdi', text: 'İki saniyenin altı. Bijon tabancaları ısındı.', answers: [
     { label: 'Yapın', hint: 'ekip gelişir, parça hırpalanabilir', effect: { crew: 2 }, done: 'Bir virgül doksan dokuz! Bağırış karşı garajdan duyuldu.', risk: { p: 0.3, effect: { crew: 1.4, trust: -10 }, done: 'Süre geldi, bir jant gitti.' } }, { label: 'Kitaba göre', hint: 'ekip biraz gelişir', effect: { crew: 0.7 }, done: 'Elli tekrar, sıfır hata.' }] },
   { key: 'kasa', title: 'Kanat kasası yanlış ülkede', text: 'Yedek kanatlar başka havalimanına inmiş.', answers: [
-    { label: 'Özel uçak', hint: '−0,55 M', effect: { money: -0.55, trust: 8 }, done: 'Kasa gece yarısı geldi.' }, { label: 'Eskisiyle idare', hint: 'güven düşer', effect: { trust: -9 }, done: 'Eski kanadı parlattık. Umarız tutar.' }] },
+    { label: 'Özel uçak', hint: '−0,55 M', effect: { money: -0.55, trust: 8 }, done: 'Kasa gece yarısı geldi.' }, { label: 'Eskisiyle idare', hint: 'sağlamlık düşer', effect: { trust: -9 }, done: 'Eski kanadı parlattık. Umarız tutar.' }] },
   { key: 'akademi', who: 'young', title: '{d} için bir koç geldi', text: 'Eski bir şampiyon, bir günlüğüne boş.', answers: [
     { label: 'Tut', hint: '−0,30 M, form artar', effect: { money: -0.3, form: 9 }, done: 'Fren noktalarını konuştular. {d} not aldı.' }, { label: 'Teşekkür et', hint: 'enerjisi artar', effect: { energy: 5 }, done: '{d} kendi yolunu arıyor.' }] },
 ];
 const BY = new Map(QUESTIONS.map((q) => [q.key, q]));
 export const questionOf = (key: string): Question | null => BY.get(key) ?? null;
+
+/** Who stands at the desk with this question: the face, the name and what they do here. */
+export function askerOf(t: Pick<TeamState, 'choice' | 'drivers' | 'seats' | 'staff'>): { face: string; name: string; role: string } {
+  const q = t.choice && questionOf(t.choice.key);
+  if (q?.by === 'p1') return { face: PRESENTERS.p1.face, name: PRESENTERS.p1.name, role: WHO.p1 };
+  const chief = q?.by === 'chief' ? t.staff.chief : undefined;
+  if (chief) return { face: chief.face, name: chief.name, role: 'baş mekaniğin' };
+  const d = q?.who ? t.drivers.find((x) => x.id === t.choice!.driverId) : undefined;
+  return d ? { face: d.face, name: d.name, role: t.seats.includes(d.id) ? 'sürücün' : 'yedek sürücün' } : { face: ENGINEER.face, name: ENGINEER.name, role: WHO.e1 };
+}
+
+const SIGN: [keyof Effect, string][] = [['part', 'gelişim'], ['trust', 'sağlamlık'], ['form', 'moral'], ['spirit', 'moral'], ['energy', 'enerji'], ['crew', 'pit ekibi'], ['setup', 'ayar bilgisi'], ['tyre', 'lastik bilgisi']];
+/** What an answer does, as short signs instead of a sentence: money first, then what goes up or down, then the odds of trouble. */
+export function signsOf(a: Answer): { text: string; good: boolean }[] {
+  const e = a.effect;
+  const out = e.money ? [{ text: `${e.money > 0 ? '+' : ''}${money(e.money)}`, good: e.money > 0 }] : [];
+  for (const [k, word] of SIGN) if (e[k]) out.push({ text: k === 'part' ? `${e.part! > 0 ? '+' : '−'}${Math.abs(e.part!)} ${word}` : `${e[k]! > 0 ? '▲' : '▼'} ${word}`, good: e[k]! > 0 });
+  if (a.risk) out.push({ text: `%${Math.round(a.risk.p * 100)} ters tepebilir`, good: false });
+  return out;
+}
 
 /** Lays a new question on the desk; not one of the last days again. */
 export function askQuestion(l: League, t: TeamState, round: number, at: number): void {

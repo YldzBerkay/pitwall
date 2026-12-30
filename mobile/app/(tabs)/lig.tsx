@@ -2,7 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Share, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronsUpDown } from 'lucide-react-native';
-import { trackOf } from '@pitwall/shared';
+import { countryShort, trackOf } from '@pitwall/shared';
 import { useDesk } from '@/screens/desk-store';
 import { DriverLanes, TeamLanes } from '@/screens/lanes';
 import { Ballot, DuelCard, Duels, WireBand } from '@/screens/paddock';
@@ -23,7 +23,7 @@ function Calendar() {
   const v = useView();
   const t = useTheme();
   const page = usePage(true, SHARE);
-  const cols = page.wide ? 2 : 1;
+  const cols = page.wide && page.body >= 620 ? 2 : 1;
   const today = Math.floor((serverNow() + v.config.utcOffset * 60_000) / DAY);
   return (
     <View style={{ backgroundColor: C.card, ...useBleed(0), flexDirection: page.wide ? 'row' : 'column', flexWrap: 'wrap' }}>
@@ -37,7 +37,7 @@ function Calendar() {
           <View key={r.n} style={{ width: `${100 / cols}%`, flexDirection: 'row', alignItems: 'center', gap: page.wide ? 9 : 13, height: page.wide ? 58 : 68, paddingHorizontal: page.wide ? 12 : S.edge, backgroundColor: now ? t.main : C.card, borderTopWidth: i >= cols ? 1 : 0, borderTopColor: C.line }}>
             <T c={ink} style={{ width: page.wide ? 20 : 28, fontFamily: F.wideBold, fontSize: 18 }}>{r.n}</T>
             <TrackLine track={r.track} size={46} width={5.5} color={ink} start={false} />
-            <View style={{ flex: 1 }}><T v="h3" c={ink} numberOfLines={1}>{x.name}</T><T v="small" c={now ? t.on : C.ink2} numberOfLines={1} style={{ fontSize: 14 }}>{done ? `${done.podium[0]} kazandı` : `${x.country}, ${x.laps} tur`}</T></View>
+            <View style={{ flex: 1 }}><T v="h3" c={ink} numberOfLines={1}>{x.name}</T><T v="small" c={now ? t.on : C.ink2} numberOfLines={1} style={{ fontSize: 14 }}>{done ? `${done.podium[0]} kazandı` : `${countryShort(x)}, ${x.laps} tur`}</T></View>
             {done ? <TeamMark team={done.teams[0]} size={28} /> : <T v="strong" c={now ? t.on : C.ink2}>{day <= 0 ? 'Bugün' : day === 1 ? 'Yarın' : `${day} gün`}</T>}
           </View>
         );
@@ -68,7 +68,7 @@ function Road() {
               <View key={r.n} style={{ width: w, height: 66, alignItems: 'center', paddingTop: 12, opacity: r.n > today ? 0.62 : 1 }}>
                 {now && <Paint color={t.on} full />}
                 <T c={t.on} style={{ fontFamily: F.wideBold, fontSize: now ? 15 : 20, lineHeight: 25 }}>{now ? word : h ? `${Math.min(...h.pos)}.` : r.n > today ? '·' : '-'}</T>
-                <T c={t.on} numberOfLines={1} style={{ fontFamily: F.tight, fontSize: 15.5, lineHeight: 18, maxWidth: w - 8 }}>{trackOf(r.track).country}</T>
+                <T c={t.on} numberOfLines={1} maxFontSizeMultiplier={1} style={{ fontFamily: F.tight, fontSize: 15, lineHeight: 18, maxWidth: w - 6 }}>{countryShort(trackOf(r.track))}</T>
               </View>
             );
           })}
@@ -114,7 +114,7 @@ export default function LeagueScreen() {
     }>
       {tab === 'teams' ? <TeamLanes onOpen={(key) => router.push(`/takim/${key}`)} /> : tab === 'paddock' ? <><DuelCard /><Ballot /><WireBand /><Duels /></> : tab === 'drivers' ? <DriverLanes /> : <Calendar />}
       <View style={{ padding: S.edge, gap: 16 }}>
-        {tab === 'teams' && <T c={C.ink2}>Sezon sonunda hedefi tutturmak 40, beklentinin üstündeki her sıra 12 jeton getirir.</T>}
+        {tab === 'teams' && <T c={C.ink2}>Sezon ödülü: hedefi tuttur 40 jeton, fazladan her sıra 12.</T>}
         {!page.wide && invite}
       </View>
     </Page>

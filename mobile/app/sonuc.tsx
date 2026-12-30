@@ -5,7 +5,7 @@ import Animated, { SlideInUp } from 'react-native-reanimated';
 import { X } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { PRESENTERS, brandOf, lapTime, lastName, teamInfo, millions, money, num, numEk, racePointsXp, raceTarget, rankOf, trackOf } from '@pitwall/shared';
+import { PRESENTERS, WHO, brandOf, lapTime, lastName, teamInfo, millions, money, num, numEk, racePointsXp, raceTarget, rankOf, trackOf } from '@pitwall/shared';
 import type { RaceResultRow } from '@pitwall/shared';
 import { watchAd } from '@/lib/ads';
 import { CAR_TOP } from '@/scene/assets';
@@ -149,7 +149,7 @@ function Result() {
       </Band>
       <Band tone="second" style={{ paddingTop: 0, paddingBottom: bottom + 20 }}>
         <View style={{ height: 196, justifyContent: 'center', paddingRight: 150 }}>
-          <T c={t.onSecond} style={{ fontFamily: F.medium, fontSize: 14 }}>{by.name}</T><T c={t.onSecond} numberOfLines={3} style={{ fontFamily: F.wideBold, fontSize: 25, lineHeight: 29, paddingTop: 4 }}>{report?.title ?? 'Yarışın hikâyesi'}</T>
+          <T c={t.onSecond} style={{ fontFamily: F.medium, fontSize: 14 }}>{by.name}, {WHO[by.face]}</T><T c={t.onSecond} numberOfLines={3} style={{ fontFamily: F.wideBold, fontSize: 25, lineHeight: 29, paddingTop: 4 }}>{report?.title ?? 'Yarışın hikâyesi'}</T>
           <Bust alive id={by.face} team={null} width={170} height={190} style={{ position: 'absolute', right: -14, bottom: 0 }} />
         </View>
         <Btn label="Bülteni oku" onPress={() => router.replace('/bulten')} />

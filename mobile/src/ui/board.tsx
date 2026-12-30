@@ -53,7 +53,7 @@ const SHORT: Record<string, string> = { gün: 'gün', saat: 'sa', dakika: 'dk', 
 
 export const BOARD_BODY = 171;
 /** The board over the car. It drops in on its two wires, swings, and comes to rest. */
-export function HangingBoard({ title, note, left, line, width, wire = 24, onPress, label }: { title: string; note?: string; /** time to count down */ left: number; line: string; width: number; /** how much of the wires is seen */ wire?: number; onPress?: () => void; label: string }) {
+export function HangingBoard({ title, note, left, by, line, width, wire = 24, onPress, label }: { title: string; note?: string; /** time to count down */ left: number; /** who says it, and what they do here */ by: string; line: string; width: number; /** how much of the wires is seen */ wire?: number; onPress?: () => void; label: string }) {
   const t = useTheme();
   const calm = useSession((s) => s.settings.calm);
   const k = width / 334;
@@ -73,18 +73,21 @@ export function HangingBoard({ title, note, left, line, width, wire = 24, onPres
       <View style={{ position: 'absolute', left: 0, right: 0, top: 0, bottom: -k, overflow: 'hidden' }}><Thing name="tabela" color={t.board} width={340 * k} height={275.6 * k} style={{ position: 'absolute', left: 0, bottom: 0 }} /></View>
       <Tap accessibilityLabel={label} disabled={!onPress} onPress={onPress} style={{ position: 'absolute', left: 3 * k, top: wire * k, width, height: BOARD_BODY * k }}>
         <View style={{ position: 'absolute', left: 21 * k, right: 21 * k, top: 11 * k, height: 23 * k, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 10 }}>
-          <T c={CREAM} numberOfLines={1} style={{ fontFamily: F.sign, fontSize: 21 * k, lineHeight: 23 * k }}>{title.toLocaleUpperCase('tr')}</T>
-          {note ? <T c={CREAM} numberOfLines={1} style={{ fontFamily: F.big, fontSize: 17 * k, lineHeight: 22 * k }}>{note}</T> : null}
+          <T maxFontSizeMultiplier={1} c={CREAM} numberOfLines={1} style={{ fontFamily: F.sign, fontSize: 21 * k, lineHeight: 23 * k }}>{title.toLocaleUpperCase('tr')}</T>
+          {note ? <T maxFontSizeMultiplier={1} c={CREAM} numberOfLines={1} style={{ fontFamily: F.big, fontSize: 17 * k, lineHeight: 22 * k }}>{note}</T> : null}
         </View>
         <View style={{ position: 'absolute', left: 20 * k, right: 12 * k, top: 36 * k, height: 77 * k, flexDirection: 'row', alignItems: 'center', gap: 3 * k, overflow: 'hidden' }}>
           {parts.map(([digits, word], i) => (
             <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3 * k, marginRight: 9 * k }}>
               {[...digits].map((ch, n) => <Plate key={`${n}${ch}`} ch={ch} w={w} push={left > 3_600_000 && i === parts.length - 1 && n === digits.length - 1 /* seconds pass too quickly to be pushed in */} />)}
-              <T c={CREAM} style={{ fontFamily: F.big, fontSize: 22 * k, lineHeight: 25 * k, marginLeft: 3 * k }}>{many ? SHORT[word] : word}</T>
+              <T maxFontSizeMultiplier={1} c={CREAM} style={{ fontFamily: F.big, fontSize: 22 * k, lineHeight: 25 * k, marginLeft: 3 * k }}>{many ? SHORT[word] : word}</T>
             </View>
           ))}
         </View>
-        <T c={CREAM} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ position: 'absolute', left: 21 * k, right: 17 * k, top: 130 * k, fontFamily: F.big, fontSize: 18.5 * k, lineHeight: 23 * k }}>{line}</T>
+        <View style={{ position: 'absolute', left: 21 * k, right: 17 * k, top: 121 * k }}>
+          <T maxFontSizeMultiplier={1} c={CREAM} numberOfLines={1} style={{ fontFamily: F.lean, fontSize: 14.5 * k, lineHeight: 16 * k, opacity: 0.82 }}>{by}</T>
+          <T maxFontSizeMultiplier={1} c={CREAM} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.big, fontSize: 19.5 * k, lineHeight: 23 * k }}>{line}</T>
+        </View>
       </Tap>
     </Animated.View>
   );

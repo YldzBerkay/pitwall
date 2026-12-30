@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { FACILITIES, PRESENTERS, TASKS, drivenOr, lastName, money, openZones, repairCost, repairHours } from '@pitwall/shared';
+import { FACILITIES, PRESENTERS, TASKS, WHO, drivenOr, lastName, money, openZones, repairCost, repairHours } from '@pitwall/shared';
 import { askForNotices } from '@/lib/notices';
 import { Bust } from '@/scene/portrait';
 import { Ballot, ChoiceCard, DuelCard, Offers } from '@/screens/paddock';
@@ -38,7 +38,7 @@ function Desk() {
 }
 
 const Tick = ({ size = 16, color = C.good }: { size?: number; color?: string }) => <Svg width={size} height={size} viewBox="0 0 24 24"><Path d="M4 12.5l5.2 5.2L20 6.5" fill="none" stroke={color} strokeWidth={3.4} /></Svg>;
-const DONE: Record<string, string> = { choice: 'günün kararı', read: 'bülten', parts: 'parça işleri', train: 'antrenman', practice: 'seans', plan: 'yarış planı' };
+const DONE: Record<string, string> = { choice: 'soru', read: 'bülten', parts: 'parça işleri', train: 'sürücü', practice: 'antrenman', plan: 'yarış planı' };
 
 function Today() {
   const v = useView();
@@ -59,7 +59,7 @@ function Today() {
   const words = done.map((x) => DONE[x.key]);
   const text = words.length > 1 ? `${words.slice(0, -1).join(', ')} ve ${words[words.length - 1]}` : words[0] ?? '';
   return (
-    <Band tone="sheet" title="Bugün" right={open.length ? `Hepsi bitince ${money(pay)}` : `${money(pay)} kazandın`}>
+    <Band tone="sheet" title="Bugün" right={open.length ? `Hepsini bitir: +${money(pay)}` : `${money(pay)} kazandın`}>
       <Kerb value={done.length / TASKS.length} />
       <View style={{ marginTop: 14, marginBottom: -12 }}>
         {open.filter((x) => x.key !== 'choice').map((x) => (
@@ -148,7 +148,7 @@ export default function Garage() {
       <Today />
       {news && (
         <Tap accessibilityLabel={`Bülteni oku: ${news.title}`} onPress={() => router.push('/bulten')} style={{ height: 150, backgroundColor: t.second, overflow: 'hidden' }}>
-          <View style={{ position: 'absolute', left: S.edge, top: 0, bottom: 0, right: 142, justifyContent: 'center' }}><T v="small" style={{ fontSize: 14 }} c={t.onSecond}>{by.name}</T><T c={t.onSecond} numberOfLines={3} style={{ fontFamily: F.wideBold, fontSize: 24, lineHeight: 28, paddingTop: 4 }}>{news.title}</T></View>
+          <View style={{ position: 'absolute', left: S.edge, top: 0, bottom: 0, right: 142, justifyContent: 'center' }}><T v="small" style={{ fontSize: 14 }} c={t.onSecond}>{by.name}, {WHO[by.face]}</T><T c={t.onSecond} numberOfLines={3} style={{ fontFamily: F.wideBold, fontSize: 24, lineHeight: 28, paddingTop: 4 }}>{news.title}</T></View>
           <Bust alive id={by.face} team={null} width={150} height={138} style={{ position: 'absolute', right: 2, bottom: 0 }} />
         </Tap>
       )}
@@ -159,9 +159,9 @@ export default function Garage() {
       </Band>
       <View style={{ backgroundColor: C.lane, ...night, paddingTop: 22, paddingBottom: 10 }}>
         <T v="h2" c="#FFFFFF" accessibilityRole="header" style={{ marginBottom: 8 }}>Sen</T>
-        <Door night first title="Takımların" note={`${teams} takım${empty ? `, ${empty} boş garaj` : ''}. Geç ya da yenisini al`} go={() => useDesk.setState({ teams: true })} />
-        <Door night title="Kariyerin" note="Kupa dolabı, rütbe ve sıralama" to="/kariyer" />
-        <Door night title="Nasıl oynanır" note="Sekiz kart ve bir dakikalık deneme yarışı" to="/nasil" />
+        <Door night first title="Takımların" note={`${teams} takım${empty ? `, ${empty} boş garaj` : ''}`} go={() => useDesk.setState({ teams: true })} />
+        <Door night title="Kariyerin" note="Kupaların ve rütben" to="/kariyer" />
+        <Door night title="Nasıl oynanır" note="Bir dakikalık deneme yarışı" to="/nasil" />
       </View>
     </StagePage>
   );
