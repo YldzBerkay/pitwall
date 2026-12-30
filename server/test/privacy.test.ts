@@ -70,6 +70,22 @@ describe('privacy contract: client IP never reaches a log', () => {
   });
 });
 
+describe('privacy contract: the brake keeps a mark, not an address', () => {
+  it('only clientIp.ts and limit.ts read the address, and the mark does not give it back', async () => {
+    const readers = SRC_FILES.filter((f) => /x-forwarded-for/i.test(readFileSync(f, 'utf8'))).map(relSrc).sort();
+    assert.deepEqual(readers, ['http/clientIp.ts', 'http/limit.ts']);
+    const { limiter, markOf } = await import('../src/http/limit.ts');
+    const from = (ip: string, forwarded?: string) => ({ headers: forwarded ? { 'x-forwarded-for': forwarded } : {}, socket: { remoteAddress: ip } }) as never;
+    assert.equal(markOf(from('203.0.113.7')), markOf(from('203.0.113.7')));
+    assert.notEqual(markOf(from('203.0.113.7')), markOf(from('203.0.113.8')));
+    assert.ok(!markOf(from('203.0.113.7')).includes('203'));
+    // What a caller writes in front changes nothing.
+    assert.equal(markOf(from('10.0.0.1', '1.2.3.4, 203.0.113.7')), markOf(from('10.0.0.1', '9.9.9.9, 203.0.113.7')));
+    const go = limiter(2, 1000);
+    assert.deepEqual([go('a', 0), go('a', 1), go('a', 2), go('b', 2), go('a', 1500)], [true, true, false, true, true]);
+  });
+});
+
 describe('privacy contract: schema cannot hold a raw address or raw email', () => {
   const migrationFiles = readdirSync(MIGRATIONS_DIR)
     .filter((f) => f.endsWith('.sql'))

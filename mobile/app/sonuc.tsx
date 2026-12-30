@@ -3,8 +3,8 @@ import { useState } from 'react';
 import { Image, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { PRESENTERS, brandOf, lapTime, money, num, numEk, racePointsXp, raceTarget, rankOf, reasons, trackOf } from '@pitwall/shared';
-import type { League, RaceResultRow } from '@pitwall/shared';
+import { PRESENTERS, brandOf, lapTime, money, num, numEk, racePointsXp, raceTarget, rankOf, trackOf } from '@pitwall/shared';
+import type { RaceResultRow } from '@pitwall/shared';
 import { watchAd } from '@/lib/ads';
 import { CAR_TOP } from '@/scene/assets';
 import { Podium } from '@/scene/podium';
@@ -58,7 +58,7 @@ function Result() {
   const mine = s.rows.filter((r) => r.team === v.me.key).sort((a, b) => a.pos - b.pos);
   const target = raceTarget(v.me.goal);
   const met = mine[0].pos <= target;
-  const why = reasons(s, { teams: Object.fromEntries(v.teams.map((x) => [x.key, { key: x.key, car: x.parts, expected: x.expected }])) } as unknown as League, v.me.key);
+  const { why } = v;
   const of = (k: string) => v.me.finance.filter((f) => f.round === s.round && f.kind === k);
   const sum = (k: string) => of(k).reduce((a, f) => a + f.amount, 0);
   const book = [

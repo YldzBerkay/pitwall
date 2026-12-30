@@ -8,18 +8,19 @@ import { StatusBar } from 'expo-status-bar';
 import { Volume2, VolumeX } from 'lucide-react-native';
 import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
-import { COMPOUNDS, COMPOUND_LABEL, PRESENTERS, code, lastName, num, trackOf } from '@pitwall/shared';
+import { COMPOUNDS, COMPOUND_LABEL, PRESENTERS, code, lastName, num, teamInfo, trackOf } from '@pitwall/shared';
 import type { Compound, Flag, LapFrame, Line, LiveView, PaceMode } from '@pitwall/shared';
 import { get, post } from '@/api/client';
 import type { LeagueBody, LiveBody } from '@/api/types';
 import { haptic } from '@/lib/haptics';
 import { ENGINEER_NAME } from '@/lib/next';
 import { Bust, Face } from '@/scene/portrait';
+import { SaySheet, WireRow } from '@/screens/paddock';
 import { RaceMap } from '@/screens/race-map';
 import { useLeague, useView } from '@/store/league';
 import { serverNow, useSession } from '@/store/session';
 import { C, F, TYRE, onNight, themeOf } from '@/theme';
-import { Seg, Tyre } from '@/ui/bits';
+import { Seg, TeamMark, Tyre } from '@/ui/bits';
 import { Board, Paint } from '@/ui/marks';
 import { useLayout } from '@/ui/layout';
 import { Btn, Tap } from '@/ui/tap';
@@ -37,6 +38,7 @@ function useLive(id: string) {
   const [frames, setFrames] = useState<LapFrame[]>([]);
   const [lines, setLines] = useState<(Line & { n: number })[]>([]);
   const [over, setOver] = useState(false);
+  const [watching, setWatching] = useState<string[]>([]);
   const from = useRef(0);
   const count = useRef(0);
   const began = useRef(false);
@@ -44,6 +46,7 @@ function useLive(id: string) {
     const r = await get<LiveBody>(`/league/live?id=${id}&from=${from.current}`);
     if (!r.ok) return;
     const x = r.data.live;
+    setWatching((w) => (w.join() === (r.data.watching ?? []).join() ? w : r.data.watching ?? []));
     if (!x) return setOver(true);
     useSession.setState({ drift: x.now - Date.now() });
     // The first answer may hold half a race: only what matters of it is shown. Lap 0 comes again until lap 1 is there.
@@ -62,7 +65,7 @@ function useLive(id: string) {
     const timer = setInterval(() => void pull(), Math.max(2200, Math.min(5000, lapMs * 0.75)));
     return () => clearInterval(timer);
   }, [pull, lapMs, done]);
-  return { live, frames, lines, over };
+  return { live, frames, lines, over, watching };
 }
 
 function Command({ car, live, frame }: { car: 0 | 1; live: LiveView; frame: LapFrame | undefined }) {
@@ -173,7 +176,8 @@ function Live() {
   const router = useRouter();
   const l = useLayout();
   const { top, bottom, width, height, wide } = l;
-  const { live, frames, lines, over } = useLive(v.id);
+  const { live, frames, lines, over, watching } = useLive(v.id);
+  const [talk, setTalk] = useState(false);
   const now = useNow(500);
   const { settings, set } = useSession();
   const spoken = useRef(0);
@@ -255,14 +259,31 @@ function Live() {
       </View>
     );
   }
+  const mineDuel = live.duels.find((d) => d.state === 'on' && (d.a === v.me.key || d.b === v.me.key));
+  const foe = mineDuel ? (mineDuel.a === v.me.key ? mineDuel.b : mineDuel.a) : null;
+  const best = (team: string) => (frame ? frame.rows.findIndex((r) => r[1] >= 0 && live.cars.find((c) => c.car === r[0])?.team === team) + 1 : 0);
+  const others = watching.filter((k) => k !== v.me.key);
+  /** The wire over the race: the newest word, who is there, and a button to answer. */
+  const radio = (
+    <View style={{ borderTopWidth: 1, borderTopColor: t.night3, paddingTop: 6, paddingRight: 12, gap: 2 }}>
+      {foe && best(v.me.key) > 0 && best(foe) > 0 ? <T c={best(v.me.key) < best(foe) ? C.up : C.down} style={{ fontFamily: F.tightBold, fontSize: 14, lineHeight: 18 }}>Düello, {teamInfo(foe).short}: {best(v.me.key)}. ve {best(foe)}.</T> : null}
+      {live.wire[0] ? <WireRow w={live.wire[0]} dark /> : null}
+      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 }} accessible accessibilityLabel={others.length ? `${others.map((k) => teamInfo(k).short).join(', ')} de izliyor` : 'Şu an tek başına izliyorsun'}>{others.slice(0, 5).map((k) => <TeamMark key={k} team={k} size={18} />)}<T c={C.nightInk2} numberOfLines={1} style={{ fontFamily: F.tight, fontSize: 13, flexShrink: 1 }}>{others.length ? 'izliyor' : 'yalnız sen'}</T></View>
+        <Tap accessibilityLabel="Telsizden konuş" onPress={() => setTalk(true)} style={{ height: 40, paddingHorizontal: 14, borderRadius: 6, backgroundColor: t.night3, justifyContent: 'center' }}><T v="strong" c={C.nightInk}>Telsiz</T></Tap>
+      </View>
+    </View>
+  );
   const told = (
     <>
       <RaceMap live={live} frames={frames} height={mapH} width={right} me={v.me.key} />
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 48, borderBottomWidth: 2, borderBottomColor: C.nightInk, marginRight: 12 }}><Bust id={by.face} team={null} width={52} height={48} style={{ marginLeft: -4 }} /><T c={C.nightInk} numberOfLines={1} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 20, paddingBottom: 6, flex: 1 }}>{by.name}</T></View>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 9, paddingRight: 12, paddingBottom: 10 }}>
+      <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 9, paddingRight: 12, paddingBottom: 10 }}>
         {last ? <Animated.View key={last.n} entering={FadeInDown.duration(200)}><T c={C.nightInk} accessibilityLiveRegion="polite" style={{ fontFamily: last.weight === 3 ? F.bold : F.medium, fontSize: last.weight === 3 ? 18.5 : 17, lineHeight: last.weight === 3 ? 23.5 : 22, marginBottom: 10 }}>{last.text}</T></Animated.View> : <T c={C.nightInk2}>Defne ve Kerem yerlerini aldı. Birazdan başlıyoruz.</T>}
         {older.slice(0, 14).map((x) => <T key={x.n} c={x.weight === 3 ? C.nightInk : C.nightInk2} style={{ fontSize: 14, lineHeight: 19, paddingVertical: 8, borderTopWidth: 1, borderTopColor: t.night3 }}>{x.text}</T>)}
       </ScrollView>
+      {radio}
+      <SaySheet open={talk} onClose={() => setTalk(false)} race />
     </>
   );
   const command = done ? <Btn label={settled ? 'Sonuca bak' : 'Hakemler bakıyor'} note={settled ? undefined : `${Math.max(1, Math.ceil((endAt - now) / 1000))} sn`} kind="light" disabled={!settled} onPress={() => void finish()} />

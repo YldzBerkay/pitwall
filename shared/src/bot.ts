@@ -5,7 +5,7 @@
  * through `act`. It weighs what a move brings on the next circuits against
  * what it costs; `botSkill` blurs that judgement and `bot` (its style) bends it.
  */
-import { AXIS_PARTS, MAX_LEVEL, axesOf, leanWish, need, partGain, trustOf } from './car';
+import { AXIS_PARTS, LEAN_CARE, MAX_LEVEL, axesOf, leanWish, need, partGain, trustOf } from './car';
 import {
   ENGINE_COST, FUTURE_FROM, HOUR, MAX_FACILITY, SKILL_WEIGHT, buildCost, driverValue, overall, partCost, partHours, partSlots, prizeOf, repairCost, trainGain, valueOfPerson,
 } from './economy';
@@ -45,7 +45,7 @@ function partWorth(l: League, part: PartKey): number {
 /** The character the next five circuits want from a part; a dull bot sometimes does not look. */
 export function leanFor(l: League, part: PartKey, look = 5): Lean {
   const wish = leanWish(part, l.rounds.slice(l.now, l.now + look).map((x) => trackOf(x.track)));
-  return wish > 0.12 ? 1 : wish < -0.12 ? -1 : 0;
+  return wish > LEAN_CARE ? 1 : wish < -LEAN_CARE ? -1 : 0;
 }
 
 /** Does this team put a bench aside for next season? The end of the season, a goal out of reach and a title that is safe all speak for it. */

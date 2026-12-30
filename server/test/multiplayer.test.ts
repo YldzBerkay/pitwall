@@ -117,7 +117,8 @@ describe('on bir kişilik lig', { concurrency: false }, () => {
     assert.equal((await view(b)).wire[0].from, a.team);
 
     const [va, vb] = [await view(a), await view(b)];
-    const [give, want] = [va.me.drivers[1], vb.me.drivers[1]];
+    // The pair that is closest in value: between two people the price has to stay near it.
+    const [give, want] = va.me.drivers.flatMap((g) => vb.me.drivers.map((w) => [g, w] as const)).filter(([g, w]) => driverValue(g) <= driverValue(w) * 1.1).sort((p, q) => Math.abs(driverValue(p[0]) - driverValue(p[1])) - Math.abs(driverValue(q[0]) - driverValue(q[1])))[0];
     const price = Math.max(0, Math.round((driverValue(want) - driverValue(give)) * 100) / 100);
     const offer = await act(a, { do: 'bid', team: b.team, person: want.id, price, give: give.id });
     assert.equal(offer.status, 200, JSON.stringify(offer.body));

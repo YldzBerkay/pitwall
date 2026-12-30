@@ -13,7 +13,7 @@ export interface Home {
 }
 export type SetupWord = 'bilinmiyor' | 'kusursuz' | 'iyi' | 'idare eder' | 'uzak';
 export interface LeagueBody { code: string; setup: SetupWord; dailyMoney: number; view: LeagueView; jeton?: number }
-export interface LiveBody { live: LiveView | null; step: 0 | 1 | 2; round: number }
+export interface LiveBody { live: LiveView | null; step: 0 | 1 | 2; round: number; /** teams whose managers are at the pit wall now */ watching: string[] }
 export interface Peek {
   id: string; code: string; name: string; raceHour: number; utcOffset: number; length: 'sprint' | 'normal' | 'full'; fair: boolean; season: number; round: number; rounds: number; phase: string;
   teams: { key: string; manager: string | null; free: boolean; expected: number; goal: number; position: number }[];

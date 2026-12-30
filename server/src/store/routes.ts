@@ -4,6 +4,7 @@ import { loadUser } from '../auth/userRepo.ts';
 import { query, withTransaction } from '../db/pool.ts';
 import type { RouteResult, Router } from '../http/router.ts';
 import { publicProfile } from '../identity/routes.ts';
+import { AuthError, linkPassword } from '../auth/service.ts';
 import { cardsFor, signedIn } from '../league/routes.ts';
 import { deleteAccount, leagueAds } from '../league/service.ts';
 import { PLACEMENTS, adCounts, rewardAd, startAd } from './ads.ts';
@@ -34,11 +35,12 @@ export function registerStoreRoutes(router: Router, deps: StoreDeps = {}): void 
     const ads = await adCounts(user.id);
     const ticket = await withTransaction((c) => leagueAds(c, user.id, now));
     const { rows } = await query<{ avatar: unknown; slots: number }>('select avatar, slots from users where id = $1', [user.id]);
+    const { rowCount: linked } = await query(`select 1 from auth_identities where user_id = $1 and provider <> 'guest' limit 1`, [user.id]);
     const { rows: c } = await query<{ streak: number; streak_day: string | null }>(`select streak, to_char(streak_day, 'YYYY-MM-DD') as streak_day from careers where user_id = $1`, [user.id]);
     return {
       status: 200,
       body: {
-        now, profile: publicProfile(fresh), avatar: rows[0].avatar, slots: rows[0].slots, maxSlots: MAX_SLOTS, leagues, rank: rankOf(fresh.xp), streak: c[0] ?? { streak: 0, streak_day: null },
+        now, linked: !!linked, profile: publicProfile(fresh), avatar: rows[0].avatar, slots: rows[0].slots, maxSlots: MAX_SLOTS, leagues, rank: rankOf(fresh.xp), streak: c[0] ?? { streak: 0, streak_day: null },
         ads: { left: Math.max(0, ADS_PER_DAY - ads.all), jetonLeft: Math.max(0, Math.min(JETON_ADS_PER_DAY - ads.jeton, ADS_PER_DAY - ads.all)), ticket: ticket.length, ticketOf: LEAGUE_ADS },
         prices: { league: LEAGUE_PRICE, slot: SLOT_PRICE, packs: PACKS },
       },
@@ -58,6 +60,18 @@ export function registerStoreRoutes(router: Router, deps: StoreDeps = {}): void 
     if (!a || typeof a !== 'object' || Array.isArray(a) || JSON.stringify(a).length > 1500) return err(400, 'invalid');
     await query('update users set avatar = $2 where id = $1', [user.id, JSON.stringify(a)]);
     return { status: 200, body: { avatar: a } };
+  }));
+
+  /** An address and a password for a guest. */
+  router.post('/me/link', signedIn(async (ctx, user) => {
+    try {
+      await linkPassword(user.id, { email: String(ctx.body.email ?? ''), password: String(ctx.body.password ?? '') });
+      return { status: 200, body: { linked: true } };
+    } catch (e) {
+      if (!(e instanceof AuthError)) throw e;
+      const text: Record<string, string> = { email_taken: 'Bu e-posta başka bir hesapta.', invalid_email: 'E-posta doğru görünmüyor.', password_too_short: 'Şifre en az 8 karakter olmalı.', password_too_long: 'Şifre çok uzun.' };
+      return err(e.code === 'email_taken' ? 409 : 400, e.code, text[e.code] ?? 'Bağlanamadı.');
+    }
   }));
 
   /** Both stores ask for this inside the app, for guests too. */

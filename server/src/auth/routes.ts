@@ -8,8 +8,7 @@
  * doing so would write a secret straight into the server log.
  */
 import type { Router, RequestContext, RouteResult } from '../http/router.ts';
-import { clientIpOf } from '../http/clientIp.ts';
-import { limiter } from '../http/limit.ts';
+import { limiter, markOf } from '../http/limit.ts';
 import { publicProfile } from '../identity/routes.ts';
 import {
   authenticateGuest,
@@ -96,7 +95,7 @@ async function handlePasswordLogin(ctx: RequestContext): Promise<RouteResult> {
 const guests = limiter(Number(process.env.GUESTS_PER_HOUR ?? 60), 3_600_000);
 
 async function handleGuest(ctx: RequestContext): Promise<RouteResult> {
-  if (!guests(clientIpOf(ctx.req.headers as Record<string, string | string[] | undefined>, ctx.req.socket.remoteAddress) ?? '?')) return { status: 429, body: { error: 'slow', text: 'Bu ağdan çok hesap açıldı. Biraz sonra yeniden dene.' } };
+  if (!guests(markOf(ctx.req))) return { status: 429, body: { error: 'slow', text: 'Bu ağdan çok hesap açıldı. Biraz sonra yeniden dene.' } };
   try {
     return authResultToBody(await authenticateGuest({ secret: str(ctx.body.secret), nicknameBase: optStr(ctx.body.nicknameBase), countryCode: optStr(ctx.body.countryCode), region: optStr(ctx.body.region) }));
   } catch (err) {

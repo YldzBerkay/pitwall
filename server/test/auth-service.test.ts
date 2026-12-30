@@ -9,6 +9,8 @@ import {
   authenticateSocial,
   registerWithPassword,
   loginWithPassword,
+  linkPassword,
+  authenticateGuest,
   AuthError,
   type SocialDeps,
 } from '../src/auth/service.ts';
@@ -208,12 +210,26 @@ describe('auth service', () => {
       assert.equal(row.email_hash, hashEmail('Secret@Example.com'));
     });
 
-    it('links a password login onto an existing social account sharing the same verified email', async () => {
+    it('does not open a social account to whoever types its address with a password', async () => {
       const deps = stubVerify({ 'tok-1': { providerUid: 'g-link', email: 'link@example.com' } });
-      const social = await authenticateSocial({ provider: 'google', token: 'tok-1' }, deps);
-      const registered = await registerWithPassword({ email: 'link@example.com', password: 'correcthorse' });
-      assert.equal(registered.user.id, social.user.id);
-      assert.equal(registered.isNew, false);
+      await authenticateSocial({ provider: 'google', token: 'tok-1' }, deps);
+      await assert.rejects(() => registerWithPassword({ email: 'link@example.com', password: 'correcthorse' }), (err: unknown) => err instanceof AuthError && err.code === 'email_taken');
+    });
+
+    it('does not lead the owner of an address into an account somebody else opened with it', async () => {
+      const squatter = await registerWithPassword({ email: 'owner@example.com', password: 'correcthorse' });
+      const deps = stubVerify({ 'tok-2': { providerUid: 'g-owner', email: 'owner@example.com' } });
+      const owner = await authenticateSocial({ provider: 'google', token: 'tok-2' }, deps);
+      assert.notEqual(owner.user.id, squatter.user.id);
+    });
+
+    it('gives a guest a second key to the same account, once', async () => {
+      const guest = await authenticateGuest({ secret: 'g'.repeat(40) });
+      await linkPassword(guest.user.id, { email: 'guest@example.com', password: 'correcthorse' });
+      const back = await loginWithPassword({ email: 'guest@example.com', password: 'correcthorse' });
+      assert.equal(back.user.id, guest.user.id);
+      const other = await authenticateGuest({ secret: 'h'.repeat(40) });
+      await assert.rejects(() => linkPassword(other.user.id, { email: 'guest@example.com', password: 'correcthorse' }), (err: unknown) => err instanceof AuthError && err.code === 'email_taken');
     });
 
     it('two concurrent registrations for the same email: exactly one succeeds, the other gets email_taken (not a raw DB error)', async () => {

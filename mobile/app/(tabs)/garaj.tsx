@@ -7,6 +7,7 @@ import type { Job } from '@pitwall/shared';
 import { askForNotices } from '@/lib/notices';
 import { ENGINEER_NAME, nextMoment, nextStep } from '@/lib/next';
 import { Bust } from '@/scene/portrait';
+import { Ballot, ChoiceCard, DuelCard, Offers } from '@/screens/paddock';
 import { StagePage } from '@/screens/stage-page';
 import { useLeague, useView } from '@/store/league';
 import { serverNow, useSession } from '@/store/session';
@@ -44,7 +45,7 @@ function Now() {
 }
 
 const Tick = ({ size = 16, color = C.good }: { size?: number; color?: string }) => <Svg width={size} height={size} viewBox="0 0 24 24"><Path d="M4 12.5l5.2 5.2L20 6.5" fill="none" stroke={color} strokeWidth={3.4} /></Svg>;
-const DONE: Record<string, string> = { read: 'bülten', parts: 'parça işleri', train: 'antrenman', practice: 'seans', plan: 'yarış planı' };
+const DONE: Record<string, string> = { choice: 'günün kararı', read: 'bülten', parts: 'parça işleri', train: 'antrenman', practice: 'seans', plan: 'yarış planı' };
 
 function Today() {
   const v = useView();
@@ -53,14 +54,14 @@ function Today() {
   if (v.phase !== 'racing') return null;
   const open = TASKS.filter((x) => !v.me.tasks.includes(x.key));
   const done = TASKS.filter((x) => v.me.tasks.includes(x.key));
-  const to: Record<string, string> = { read: '/bulten', parts: '/arac', train: '/kadro', practice: '/yaris', plan: '/yaris' };
+  const to: Record<string, string> = { choice: '/garaj', read: '/bulten', parts: '/arac', train: '/kadro', practice: '/yaris', plan: '/yaris' };
   const words = done.map((x) => DONE[x.key]);
   const text = words.length > 1 ? `${words.slice(0, -1).join(', ')} ve ${words[words.length - 1]}` : words[0] ?? '';
   return (
     <Band tone="sheet" title="Bugün" right={open.length ? `Hepsi bitince ${money(pay)}` : `${money(pay)} kazandın`}>
       <Kerb value={done.length / TASKS.length} />
       <View style={{ marginTop: 14, marginBottom: -12 }}>
-        {open.map((x) => (
+        {open.filter((x) => x.key !== 'choice').map((x) => (
           <Tap key={x.key} accessibilityLabel={x.label} onPress={() => router.push(to[x.key] as never)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 52, borderTopWidth: 1, borderTopColor: C.line }}>
             <T v="h3">{x.label}</T>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{x.key === 'parts' ? <T v="row" c={C.ink2}>{Math.min(2, v.me.started)}/2</T> : null}<Go color={C.ink2} size={18} /></View>
@@ -95,8 +96,8 @@ function Benches() {
   const v = useView();
   const router = useRouter();
   const n = partSlots(v.me.facilities.factory);
-  const jobs = v.me.jobs.filter((j) => j.kind === 'part');
-  const rest = v.me.jobs.filter((j) => j.kind !== 'part');
+  const jobs = v.me.jobs.filter((j) => j.kind === 'part' || j.kind === 'future');
+  const rest = v.me.jobs.filter((j) => j.kind !== 'part' && j.kind !== 'future');
   const all = [...jobs, ...rest];
   const free = Math.max(0, n - jobs.length);
   return (
@@ -119,11 +120,13 @@ function Benches() {
 function Condition() {
   const v = useView();
   const act = useLeague((s) => s.act);
+  if (v.me.condition.every((c) => c >= 99)) return null;
   const names = v.me.seats.map((id) => v.me.drivers.find((d) => d.id === id)?.name ?? '');
   return (
-    <Band title="Araçların durumu">
+    <Band title="Kaza hasarı">
       <View style={{ gap: 16 }}>
         {v.me.condition.map((c, i) => {
+          if (c >= 99) return null;
           const on = v.me.jobs.some((j) => j.kind === 'repair' && j.car === i);
           return (
             <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
@@ -131,7 +134,7 @@ function Condition() {
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T v="h3" numberOfLines={1} style={{ flexShrink: 1 }}>{names[i]}</T><T v="row">{c}</T></View>
                 <Bar value={c} color={c < 60 ? C.bad : c < 80 ? '#B97A00' : C.good} height={8} />
               </View>
-              {on ? <Tag text="onarımda" /> : c >= 99 ? <T v="strong" c={C.good}>Sağlam</T> : <Btn size="s" wide={false} kind="quiet" disabled={v.step === 2 || v.me.money < repairCost(c)} label="Onar" note={`${money(repairCost(c))}, ${span(repairHours(c, v.me.facilities.pitHall, v.me.staff.chief?.skill ?? 0) * 3_600_000)}`} onPress={() => void act({ do: 'repair', car: i as 0 | 1 })} />}
+              {on ? <Tag text="onarımda" /> : <Btn size="s" wide={false} kind="quiet" disabled={v.step === 2 || v.me.money < repairCost(c)} label="Onar" note={`${money(repairCost(c))}, ${span(repairHours(c, v.me.facilities.pitHall, v.me.staff.chief?.skill ?? 0) * 3_600_000)}`} onPress={() => void act({ do: 'repair', car: i as 0 | 1 })} />}
             </View>
           );
         })}
@@ -170,6 +173,11 @@ export default function Garage() {
   return (
     <StagePage tab="garaj" pulling={pulling} onPull={() => { setPulling(true); void Promise.all([useSession.getState().refresh(), useLeague.getState().load(v.id, true)]).finally(() => setPulling(false)); }}>
       <Now />
+      {v.phase === 'racing' && <Condition />}
+      <ChoiceCard />
+      <Offers />
+      {v.vote && !v.vote.mine && <Ballot />}
+      <DuelCard quiet />
       <Today />
       {v.phase === 'racing' && <Benches />}
       {news && (
@@ -178,7 +186,6 @@ export default function Garage() {
           <Bust id={by.face} team={null} width={150} height={138} style={{ position: 'absolute', right: 2, bottom: 0 }} />
         </Tap>
       )}
-      {v.phase === 'racing' && <Condition />}
       <Band tone="sheet" title="Takımın" style={{ paddingBottom: 8 }}>
         <Door first title="Sponsorlar" note={free ? `${free} reklam alanı boş, para masada` : `${zones.length} alanın hepsi dolu`} to="/sponsor" />
         <Door title="Tesisler" note={build ? `İnşaat ${span(build.endsAt - serverNow())} sonra biter` : `Toplam ${FACILITIES.reduce((s, f) => s + v.me.facilities[f], 0)} seviye`} to="/tesis" />

@@ -7,6 +7,7 @@ import { CREW_HOURS, ROLES, ROLE_LABEL, ROLE_TEXT, SKILLS, SKILL_LABEL, crewCost
 import type { Driver, StaffRole } from '@pitwall/shared';
 import { Bust, Face } from '@/scene/portrait';
 import { DriverSheet } from '@/screens/driver';
+import { Offers } from '@/screens/paddock';
 import { useLeague, useView } from '@/store/league';
 import { C, F, S, useTheme } from '@/theme';
 import { JobLine } from '@/ui/job';
@@ -83,6 +84,7 @@ export default function Squad() {
         <View style={{ flex: 1, alignItems: 'flex-end' }}><T c={t.onSecond} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18 }}>{b.name.split(' ')[0]}, {b.age}</T><T c={t.onSecond} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.wideBold, fontSize: 17.5, lineHeight: 22 }}>{lastName(b.name)}</T></View>
       </View>
       </>}>
+      <Offers first />
       <Band style={{ paddingTop: 14, paddingBottom: 16 }}><Duel a={a} b={b} /><View style={{ flexDirection: 'row', gap: 14, marginTop: 14 }}>{button(a)}{button(b)}</View></Band>
       <Band tone="asphalt" title="Yedekler">
         <View style={{ flexDirection: 'row', gap: 14 }}>

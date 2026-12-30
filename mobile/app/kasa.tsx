@@ -1,6 +1,6 @@
 import { View } from 'react-native';
-import { FACILITY_LABEL, PART_LABEL, brandOf, driverWage, money, teamInfo } from '@pitwall/shared';
-import type { FacilityKey, Finance, PartKey } from '@pitwall/shared';
+import { FACILITY_LABEL, PART_LABEL, RULE_TEXT, brandOf, driverWage, money, questionOf, teamInfo } from '@pitwall/shared';
+import type { FacilityKey, Finance, PartKey, RuleKey } from '@pitwall/shared';
 import { useView } from '@/store/league';
 import { C, useTheme } from '@/theme';
 import { Empty, Head, Page, Part } from '@/ui/screen';
@@ -8,11 +8,16 @@ import { T } from '@/ui/text';
 import { needLeague } from '@/ui/need';
 
 const NAME: Record<Finance['kind'], string> = {
-  prize: 'Yarış ödülü', sponsor: 'Sponsor', objective: 'Hedef primi', wages: 'Maaş ve işletme', part: 'Parça işi', train: 'Antrenman', crew: 'Pit çalışması', build: 'İnşaat', spy: 'Casus', repair: 'Onarım', buy: 'Transfer', sell: 'Satış', signing: 'İmza', start: 'Sezon bütçesi', leader: 'Lider primi', daily: 'Günün listesi', ad: 'Reklam primi', break: 'Kış arası',
+  prize: 'Yarış ödülü', sponsor: 'Sponsor', objective: 'Hedef primi', wages: 'Maaş ve işletme', part: 'Parça işi', train: 'Antrenman', crew: 'Pit çalışması', build: 'İnşaat', spy: 'Casus', repair: 'Onarım', buy: 'Transfer', sell: 'Satış', signing: 'İmza', start: 'Sezon bütçesi', leader: 'Lider primi', daily: 'Günün listesi', ad: 'Reklam primi', break: 'Kış arası', duel: 'Düello', rule: 'Oylanan kural', event: 'Günün kararı', engine: 'Yeni motor', fine: 'Kural dışı parça cezası', protest: 'İtiraz',
 };
 const note = (f: Finance): string => {
   if (!f.note) return '';
-  if (f.kind === 'part') return PART_LABEL[f.note as PartKey] ?? '';
+  if (f.kind === 'part' || f.kind === 'fine') return f.note === 'future' ? 'gelecek sezon' : PART_LABEL[f.note as PartKey] ?? '';
+  if (f.kind === 'duel' || f.kind === 'protest') return teamInfo(f.note).short;
+  if (f.kind === 'rule') return RULE_TEXT[f.note as RuleKey]?.label ?? '';
+  if (f.kind === 'event') return questionOf(f.note)?.title.replace('{d} ', '') ?? '';
+  if (f.kind === 'engine') return `${f.note}. araç`;
+  if (f.kind === 'spy' && f.note === 'perde') return 'perde';
   if (f.kind === 'build') return FACILITY_LABEL[f.note as FacilityKey] ?? '';
   if (f.kind === 'sponsor' || f.kind === 'signing') return brandOf(f.note).name;
   if (f.kind === 'spy') return teamInfo(f.note).short;

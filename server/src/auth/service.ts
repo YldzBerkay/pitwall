@@ -247,22 +247,9 @@ export async function registerWithPassword(
 
   const passwordHash = await hashPassword(input.password);
 
-  const byEmail = await findUserByEmailHash(emailHash);
-  if (byEmail) {
-    try {
-      await addIdentity(byEmail.id, {
-        provider: 'password',
-        providerUid: emailHash,
-        emailHash,
-        passwordHash,
-      });
-    } catch (err) {
-      if (isUniqueViolation(err)) throw new AuthError('email_taken');
-      throw err;
-    }
-    const token = await signSession(byEmail.id);
-    return { user: byEmail, token, isNew: false };
-  }
+  // The address already belongs to somebody who signs in another way. Nobody has
+  // shown yet that this person owns it, so the password must not open that account.
+  if (await findUserByEmailHash(emailHash)) throw new AuthError('email_taken');
 
   const onboarding = validateOnboarding(input);
   let user: User;
@@ -340,4 +327,24 @@ function isUniqueViolation(err: unknown): boolean {
     'code' in err &&
     (err as { code?: unknown }).code === UNIQUE_VIOLATION
   );
+}
+
+/**
+ * Gives a guest an address and a password, so that the team does not live and
+ * die with one phone. The account stays the same; only a second key is cut.
+ */
+export async function linkPassword(userId: string, input: { email: string; password: string }): Promise<void> {
+  if (!isPlausibleEmail(input.email)) throw new AuthError('invalid_email');
+  const validation = validatePassword(input.password);
+  if (validation === 'too_short') throw new AuthError('password_too_short');
+  if (validation === 'too_long') throw new AuthError('password_too_long');
+  const emailHash = hashEmail(input.email);
+  if ((await findUserByProviderUid('password', emailHash)) || (await findUserByEmailHash(emailHash))) throw new AuthError('email_taken');
+  const passwordHash = await hashPassword(input.password);
+  try {
+    await addIdentity(userId, { provider: 'password', providerUid: emailHash, emailHash, passwordHash });
+  } catch (err) {
+    if (isUniqueViolation(err)) throw new AuthError('email_taken');
+    throw err;
+  }
 }

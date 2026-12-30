@@ -198,6 +198,9 @@ export async function findUserByProviderUid(
  * `user_id` — the ORDER BY tie is broken by `user_id` only to make the
  * query itself deterministic; it never changes which user is returned.
  */
+/* Only addresses a provider has vouched for count. An address typed next to a
+ * password was never checked: whoever knows it could otherwise wait in it for
+ * its owner, or walk into the owner's account. */
 export async function findUserByEmailHash(emailHash: string): Promise<User | null> {
   const res = await query<UserRow>(
     `
@@ -205,7 +208,7 @@ export async function findUserByEmailHash(emailHash: string): Promise<User | nul
              u.nickname_base, u.nickname_tag
       from auth_identities a
       join users u on u.id = a.user_id
-      where a.email_hash = $1
+      where a.email_hash = $1 and a.provider <> 'password'
       order by a.created_at asc, a.user_id asc
       limit 1
     `,

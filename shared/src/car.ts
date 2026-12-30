@@ -53,16 +53,18 @@ export const SIDE_LABEL: Record<PartKey, [string, string]> = {
   frontWing: ['Keskin burun', 'Lastik dostu'], floor: ['Hızlı viraj', 'Yavaş viraj'], sidepod: ['Dar gövde', 'İyi soğutma'], rearWing: ['Çok tutuş', 'Az sürtünme'], suspension: ['Sert çıkış', 'Yumuşak basış'], powerUnit: ['Tam güç', 'Uzun ömür'],
 };
 /** Points of a quality at the end of the scale. Tyres and reliability decide less per point, so they move further. */
-const SHIFT: Record<AxisKey, number> = { corner: 3.4, straight: 3.4, traction: 4.2, tyre: 10, reliability: 14 };
+const SHIFT: Record<AxisKey, number> = { corner: 6.5, straight: 6.5, traction: 8, tyre: 17, reliability: 22 };
 /** How far one job pulls. */
-export const LEAN_STEP = 0.4;
+export const LEAN_STEP = 0.5;
 /** What the lean of a part adds to a quality, negative on the other side. */
 export function leanGain(p: CarPart, part: PartKey, axis: AxisKey): number {
   const [a, b] = SIDES[part];
   if (axis !== a && axis !== b) return 0;
-  return SHIFT[axis] * (axis === b ? p.lean : -p.lean) * (valueOf(p.level) / 62);
+  return SHIFT[axis] * (axis === b ? p.lean : -p.lean);
 }
 
+/** Below this the circuits do not care which way a part is drawn. */
+export const LEAN_CARE = 0.25;
 /** What one point of a quality is worth on a circuit, on the scale of the lap time. */
 const worthOf = (axis: AxisKey, track: Track): number => (axis === 'tyre' ? track.wear * 0.2 : axis === 'reliability' ? 0.09 : track.demand[axis]);
 /**

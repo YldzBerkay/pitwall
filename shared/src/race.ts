@@ -339,7 +339,7 @@ export function runRace(recipe: RaceRecipe, orders: readonly LiveOrder[] = [], u
           events.push({ lap, kind: x.out, car: x.e.car });
         }
       }
-      if (!x.out && d[5] < (0.082 / laps) * Math.max(0.25, 2.1 - x.e.axes.reliability / 50) * (1 + (100 - x.e.condition) / 90) * trustRisk(x.e.trust) * engineRisk(x.e.engine) * PACE_RISK[x.mode] ** 0.5) {
+      if (!x.out && d[5] < (0.066 / laps) * Math.max(0.25, 2.1 - x.e.axes.reliability / 50) * (1 + (100 - x.e.condition) / 90) * trustRisk(x.e.trust) * engineRisk(x.e.engine) * PACE_RISK[x.mode] ** 0.5) {
         x.out = 'mechanical';
         x.outLap = lap;
         events.push({ lap, kind: 'mechanical', car: x.e.car });

@@ -154,7 +154,8 @@ export function registerLeagueRoutes(router: Router): void {
 
   router.post('/league/create', signedIn((ctx, user) => guard(async () => ({ status: 201, body: await openLeague(playerOf(user), ctx.body as unknown as NewLeague & Record<string, unknown>, Date.now()) }))));
 
-  router.get('/league/peek', signedIn(async (ctx) => {
+  /** Open to whoever has the code: the choice of a team comes before the name. */
+  router.get('/league/peek', async (ctx) => {
     const { rows } = await query<{ id: string }>('select id from leagues where code = $1', [str(ctx.url.searchParams.get('code')).trim().toUpperCase()]);
     const row = rows[0] ? await readLeague(rows[0].id, Date.now()) : null;
     if (!row) return err(404, 'not_found', TEXT.not_found);
@@ -166,7 +167,7 @@ export function registerLeagueRoutes(router: Router): void {
         teams: teamList(l).map((t) => ({ key: t.key, manager: t.manager, free: t.userId === null, expected: t.expected, goal: t.goal, position: standingOf(l, t.key) })),
       },
     };
-  }));
+  });
   router.post('/league/join', signedIn((ctx, user) => guard(async () => ({ status: 200, body: await joinByCode(playerOf(user), str(ctx.body.code), str(ctx.body.team), Date.now()) }))));
   router.post('/league/leave', signedIn((ctx, user) => guard(async () => {
     if (!isId(str(ctx.body.id))) throw new LeagueError('not_found');

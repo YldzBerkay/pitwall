@@ -21,6 +21,7 @@ import { say } from './toast';
 export const jobTitle = (j: Pick<Job, 'kind' | 'part' | 'driverId' | 'facility' | 'target' | 'car' | 'skill'>, v?: LeagueView): string => {
   const who = v?.me.drivers.find((d) => d.id === j.driverId)?.name.split(' ')[0];
   if (j.kind === 'part') return PART_LABEL[j.part!];
+  if (j.kind === 'future') return 'Gelecek sezonun aracı';
   if (j.kind === 'train') return `${who ?? 'Sürücü'}, ${SKILL_LABEL[j.skill!].toLocaleLowerCase('tr')}`;
   if (j.kind === 'crew') return 'Pit durağı çalışması';
   if (j.kind === 'build') return FACILITY_LABEL[j.facility!];

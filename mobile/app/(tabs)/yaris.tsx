@@ -7,6 +7,7 @@ import { PARTS, PART_LABEL, SETUP, lapTime, lastName, outlineOf, raceTarget, sea
 import type { DriverPlan, Program, QualiRisk, SetupKey } from '@pitwall/shared';
 import { ENGINEER_NAME } from '@/lib/next';
 import { Bust } from '@/scene/portrait';
+import { DuelCard } from '@/screens/paddock';
 import { Strategy } from '@/screens/strategy';
 import { useLeague, useView } from '@/store/league';
 import { C, F, S, useTheme } from '@/theme';
@@ -24,7 +25,7 @@ import { say } from '@/ui/toast';
 const PROGRAM: { key: Program; label: string; text: string }[] = [
   { key: 'setup', label: 'Ayar turu', text: 'Mühendis doğru ayarı daha dar bir bantta söyler.' },
   { key: 'long', label: 'Uzun sürüş', text: 'Lastiği öğrenirsin: yarışta daha geç biter, strateji hesabı tutar.' },
-  { key: 'parts', label: 'Parça denemesi', text: 'Tezgâhtaki parça yolda denenir, biraz gelişim puanı kazanır.' },
+  { key: 'parts', label: 'Parça denemesi', text: 'Yeni parçalar yolda denenir: hepsinin güveni artar, biri de gelişir.' },
 ];
 const DIAL: Record<SetupKey, { label: string; ends: [string, string] }> = { wing: { label: 'Kanat açısı', ends: ['Düzlük hızı', 'Viraj tutuşu'] }, ride: { label: 'Yükseklik', ends: ['Bordürde rahat', 'Yere yakın'] }, gear: { label: 'Vites oranı', ends: ['Son hız', 'Kalkış'] } };
 const WORD = { bilinmiyor: 'Bu bir tahmin. İlk seanstan sonra doğrusunu söylerim.', kusursuz: 'Araba kusursuz. Bir daha dokunma.', iyi: 'Ayar iyi, küçük bir pay kaldı.', 'idare eder': 'İdare eder. Bir seans daha bandı daraltır.', uzak: 'Araba piste oturmadı, ayar turu şart.' };
@@ -227,7 +228,9 @@ export default function RaceWeek() {
       {!racing ? <Band title="Sezon bitti"><T c={C.ink2}>Yeni takvim kış arasının sonunda açıklanacak.</T></Band> : v.step === 2 ? (
         <Band title={now < start ? 'Formasyon turu' : 'Yarış sürüyor'}><Kerb value={(now - start) / ((v.race?.lapMs ?? 1) * (v.race?.laps ?? 1))} /><Btn label="Pit duvarına geç" style={{ marginTop: 16 }} onPress={() => router.push('/canli')} /></Band>
       ) : <Weather />}
+      {racing && v.step <= 1 && v.me.drop.some((x) => x > 0) && <Band style={{ paddingTop: 14, paddingBottom: 14 }}><T v="strong" c={C.bad}>{v.me.drop.map((x, i) => (x ? `${lastName(seatDrivers(v.me)[i].name)} yeni motor için ${x} sıra geriden başlar.` : '')).filter(Boolean).join(' ')}</T></Band>}
       {racing && v.step >= 1 && <Grid />}
+      {racing && <DuelCard quiet />}
       {racing && v.step === 0 && <><Practice /><Setup /></>}
       {racing && v.step <= 1 && <Plan />}
       {v.last && (
