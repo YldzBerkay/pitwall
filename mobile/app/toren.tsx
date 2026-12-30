@@ -44,7 +44,6 @@ function Ceremony() {
   const j = seasonJeton(pos, row.goal, row.expected, humans, active);
   const whole = Math.min(1, ((v.rounds.length - v.me.joinedRound) / v.rounds.length) * 1.25);
   const best = Math.min(99, ...v.me.history.flatMap((h) => h.pos));
-  const duels = v.teams.filter((x) => x.key !== v.me.key).reduce((a, x) => { const k = [v.me.key, x.key].sort(); const r = v.h2h[k.join('|')] ?? [0, 0]; const [w, l] = k[0] === v.me.key ? r : [r[1], r[0]]; return [a[0] + w, a[1] + l]; }, [0, 0]);
   const champ = s.constructors[0];
   const c = themeOf(champ.team);
   return (
@@ -56,7 +55,7 @@ function Ceremony() {
     }>
       <Animated.View entering={FadeInDown.delay(250).duration(300)}>
         <Band title={`Sen ${pos}. bitirdin`} right={pos <= row.goal ? 'Hedef tuttu' : `Hedef ilk ${row.goal} idi`}>
-          <Line label="Puan" value={num(row.points)} /><Line label="En iyi yarışın" value={best < 99 ? `${best}.` : '-'} /><Line label="Düellolar" value={`${duels[0]} galibiyet, ${duels[1]} yenilgi`} last />
+          <Line label="Puan" value={num(row.points)} /><Line label="En iyi yarışın" value={best < 99 ? `${best}.` : '-'} last />
         </Band>
         <Band tone="sheet" title="Jeton" right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Coin size={20} /><T v="num">{Math.round(j.total * whole)}</T></View>}>
           <Line label={`${pos}. sıra`} value={`+${j.place}`} note={row.expected >= 7 ? 'Zayıf takımda aynı sıra daha çok eder.' : undefined} />
@@ -73,7 +72,7 @@ function Ceremony() {
           ))}
         </Band>
         <Band tone="asphalt" title="Yeni sezon" right={v.nextSeasonAt ? `${span(v.nextSeasonAt - now)} sonra` : undefined}>
-          <T c={C.asphaltInk2} style={{ marginBottom: 14 }}>Bütçeler sıfırlanır, arabalar baştan çizilir. Sürücülerin, tesislerinin çoğu ve düello defterin kalır.{v.me.future ? ` Biriktirdiğin çizimler yeni aracı ${num(futureLevels(v.me.future), 1)} seviye yukarıdan başlatır.` : ''}</T>
+          <T c={C.asphaltInk2} style={{ marginBottom: 14 }}>Bütçeler sıfırlanır, arabalar baştan çizilir. Sürücülerin ve tesislerinin çoğu kalır.{v.me.future ? ` Biriktirdiğin çizimler yeni aracı ${num(futureLevels(v.me.future), 1)} seviye yukarıdan başlatır.` : ''}</T>
           <Btn label={v.me.stay ? 'Yerin ayrıldı' : 'Kalıyorum'} kind="light" disabled={busy || v.me.stay} onPress={() => void act({ do: 'stay', stay: true })} />
           <Btn label="Sezonun hikâyesi" kind="line" style={{ marginTop: 10, borderWidth: 2, borderColor: '#FFFFFF' }} onPress={() => router.replace('/bulten')} />
         </Band>

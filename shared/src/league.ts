@@ -18,7 +18,7 @@ import { announceLast, winterDrop, winterPeople } from './generations';
 import { fillMarket, isMarketHour, leaveMarket, marketRound } from './market';
 import { newsOf } from './news';
 import { scrutiny, whispers } from './scrutiny';
-import { allBotsVote, chatter, closeVote, openVote, paddockTick, pairUp, ruleOn, settleDuels } from './paddock';
+import { allBotsVote, chatter, closeVote, openVote, paddockTick, ruleOn } from './paddock';
 import { STAFF_MORE } from './people';
 import type { Person } from './people';
 import { DRIVER_POOL, STAFF_POOL, freeNumber, makeDriver, makeStaff, shuffled } from './roster';
@@ -166,7 +166,7 @@ export function createLeague(input: { id: string; seed: number; config: LeagueCo
   const r = rng(mix(seed, 'create'));
   const l: League = {
     v: 4, id, seed, draws: 0, config, createdAt: now, owner, season: 1, phase: 'racing', rounds: [], now: 0, teams: {}, market: [], pool: [], step: 0,
-    tick: Math.ceil(now / HOUR) * HOUR, grants: [], race: null, last: null, results: [], news: [], past: [], wire: [], duels: [], duelLog: [], h2h: {}, bids: [], deals: [], sold: [], vote: null, rule: null, nextRule: null, at: now, nextSeasonAt: null,
+    tick: Math.ceil(now / HOUR) * HOUR, grants: [], race: null, last: null, results: [], news: [], past: [], wire: [], bids: [], deals: [], sold: [], vote: null, rule: null, nextRule: null, at: now, nextSeasonAt: null,
   };
   l.rounds = makeRounds(l, 1, firstDayFor(config, now));
 
@@ -446,7 +446,6 @@ function qualify(l: League, at: number): void {
   const round = roundNow(l);
   allBotsVote(l);
   closeVote(l, at);
-  pairUp(l);
   l.bids = [];
   for (const t of teamList(l)) {
     for (const s of [0, 1, 2] as const) practise(l, t, s, s === 2 && t.userId ? 'long' : 'setup', false);
@@ -502,7 +501,6 @@ function settle(l: League, at: number): void {
   const bestOf = new Map<TeamKey, number>();
   for (const row of s.rows) bestOf.set(row.team, Math.min(bestOf.get(row.team) ?? 99, row.pos));
   const pole = s.quali[0].car;
-  const won = settleDuels(l, bestOf, round.n, at);
   const quickest = ruleOn(l, 'pitPrize') ? s.events.filter((e) => e.kind === 'pit').sort((a, b) => a.value! - b.value!)[0] : undefined;
 
   for (const t of teamList(l)) {
@@ -571,8 +569,8 @@ function settle(l: League, at: number): void {
     }
     if (t.userId) {
       const g: Grant = {
-        id: `${l.id}-${l.season}-${round.n}-${t.key}`, userId: t.userId, at, kind: 'race', jeton: 0, xp: racePointsXp(best, points, t.expected, met) + (won.has(t.key) ? 10 : 0), season: l.season, round: round.n, team: t.key,
-        data: { best, points, wins: mine.filter((x) => x.pos === 1).length, podiums: mine.filter((x) => x.pos <= 3).length, poles: mine.some((x) => x.car === pole) ? 1 : 0, fastest: mine.some((x) => x.car === s.fastest?.car) ? 1 : 0, met: met ? 1 : 0, duel: won.has(t.key) ? 1 : 0 },
+        id: `${l.id}-${l.season}-${round.n}-${t.key}`, userId: t.userId, at, kind: 'race', jeton: 0, xp: racePointsXp(best, points, t.expected, met), season: l.season, round: round.n, team: t.key,
+        data: { best, points, wins: mine.filter((x) => x.pos === 1).length, podiums: mine.filter((x) => x.pos <= 3).length, poles: mine.some((x) => x.car === pole) ? 1 : 0, fastest: mine.some((x) => x.car === s.fastest?.car) ? 1 : 0, met: met ? 1 : 0 },
       };
       l.grants.push(g);
     }
@@ -702,7 +700,7 @@ function newSeason(l: League, at: number): void {
   l.step = 0;
   l.results = [];
   l.last = null;
-  Object.assign(l, { duels: [], bids: [], deals: [], sold: [], vote: null, rule: null });
+  Object.assign(l, { bids: [], deals: [], sold: [], vote: null, rule: null });
   const redraw = l.nextRule;
   l.nextRule = null;
   // Whoever opens the season late in the day still gets the whole first race day.
@@ -753,9 +751,11 @@ function newSeason(l: League, at: number): void {
 
 /** A league that was begun with an older version of the game gets what is new and goes on. */
 export function upgrade(l: League): void {
+  // Duels are gone from the game.
+  for (const k of ['duels', 'duelLog', 'h2h']) delete (l as unknown as Record<string, unknown>)[k];
   if (l.v >= 4) return;
   const old = l as Partial<League>;
-  if (!old.wire) Object.assign(l, { wire: [], duels: [], duelLog: [], h2h: {}, bids: [], vote: null, rule: null, nextRule: null });
+  if (!old.wire) Object.assign(l, { wire: [], bids: [], vote: null, rule: null, nextRule: null });
   l.v = 4;
   Object.assign(l, { deals: old.deals ?? [], sold: old.sold ?? [] });
   for (const t of teamList(l)) {

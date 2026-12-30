@@ -7,7 +7,6 @@ import { SETUP, WHO, lapTime, lastName, outlineOf, raceTarget, seatDrivers, team
 import type { DriverPlan, QualiRisk, SetupKey } from '@pitwall/shared';
 import { ENGINEER_NAME } from '@/lib/next';
 import { Bust } from '@/scene/portrait';
-import { DuelCard } from '@/screens/paddock';
 import { Strategy } from '@/screens/strategy';
 import { PROGRAM, PracticeSheet } from '@/screens/practice-sheet';
 import { useLeague, useView } from '@/store/league';
@@ -229,7 +228,6 @@ export default function RaceWeek() {
       ) : <Weather />}
       {racing && v.step <= 1 && v.me.drop.some((x) => x > 0) && <Band style={{ paddingTop: 14, paddingBottom: 14 }}><T v="strong" c={C.bad}>{v.me.drop.map((x, i) => (x ? `${lastName(seatDrivers(v.me)[i].name)} yeni motor için ${x} sıra geriden başlar.` : '')).filter(Boolean).join(' ')}</T></Band>}
       {racing && v.step >= 1 && <Grid />}
-      {racing && <DuelCard quiet />}
       {racing && v.step === 0 && <Practice />}
       {racing && v.step <= 1 && !first && <Plan plan={plan} />}
       {racing && v.step === 0 && <Setup />}

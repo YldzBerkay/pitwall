@@ -272,7 +272,7 @@ export type BotStyle = 'builder' | 'trader' | 'racer' | 'talent' | 'steady';
 export interface Finance {
   at: number;
   round: number;
-  kind: 'prize' | 'sponsor' | 'objective' | 'wages' | 'part' | 'train' | 'crew' | 'build' | 'spy' | 'repair' | 'buy' | 'sell' | 'signing' | 'start' | 'leader' | 'daily' | 'ad' | 'break' | 'duel' | 'rule' | 'event' | 'engine' | 'fine' | 'protest';
+  kind: 'prize' | 'sponsor' | 'objective' | 'wages' | 'part' | 'train' | 'crew' | 'build' | 'spy' | 'repair' | 'buy' | 'sell' | 'signing' | 'start' | 'leader' | 'daily' | 'ad' | 'break' | 'rule' | 'event' | 'engine' | 'fine' | 'protest';
   amount: number;
   note?: string;
 }
@@ -499,7 +499,7 @@ export interface RaceSummary {
 
 // ── News ───────────────────────────────────────────────────────────────────
 
-export type NewsKind = 'preview' | 'report' | 'transfer' | 'upgrade' | 'sponsor' | 'rumour' | 'season' | 'join' | 'quali' | 'leader' | 'vote' | 'duel' | 'rules' | 'scrutiny';
+export type NewsKind = 'preview' | 'report' | 'transfer' | 'upgrade' | 'sponsor' | 'rumour' | 'season' | 'join' | 'quali' | 'leader' | 'vote' | 'rules' | 'scrutiny';
 export interface News {
   id: string;
   at: number;
@@ -520,8 +520,6 @@ export interface News {
 /** One ready-made line on the league's wire. Free text would need a guard at every door. */
 export interface Wire { id: string; at: number; round: number; from: TeamKey; key: string; to?: TeamKey }
 /** Two teams against each other in one race: whose better car finishes first. */
-export interface Duel { a: TeamKey; b: TeamKey; /** who asked; null when the paddock paired them */ by: TeamKey | null; state: 'asked' | 'on' }
-export interface DuelResult { round: number; a: TeamKey; b: TeamKey; winner: TeamKey; pos: [number, number]; asked: boolean }
 /** An offer for somebody who is not on the market: money, and if wished a driver in return. */
 export interface Bid { id: string; from: TeamKey; to: TeamKey; person: string; price: number; give?: string; at: number; until: number }
 /** What the teams may vote into the rules for a few races. */
@@ -601,12 +599,8 @@ export interface League {
   news: News[];
   past: SeasonRecord[];
   wire: Wire[];
-  duels: Duel[];
-  duelLog: DuelResult[];
-  /** Races won against each other, under both keys in alphabetical order. */
-  h2h: Record<string, [number, number]>;
   bids: Bid[];
-  /** Pairs of people who have traded a driver this season (`h2hKey`), and drivers who may not go back: `team:driver`. */
+  /** Pairs of people who have traded a driver this season (`pairKey`), and drivers who may not go back: `team:driver`. */
   deals: string[];
   sold: string[];
   /** The newcomers who have come up in this league so far. */

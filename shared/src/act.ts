@@ -4,7 +4,7 @@
  */
 import { answerQuestion } from './events';
 import { protest } from './scrutiny';
-import { answerBid, answerDuel, askDuel, castVote, dealt, dropBid, honest, makeBid, say } from './paddock';
+import { answerBid, castVote, dealt, dropBid, honest, makeBid, say } from './paddock';
 import {
   AD_SKIPS_PER_RACE, AD_SKIP_MS, CREW_HOURS, ENGINE_COST, ENGINE_DROP, ENGINE_HOURS, FUTURE_FROM, VEIL_COST, HOUR, MAX_FACILITY, queueSize, SKIPS_PER_RACE, SPY_COST, SPY_HOURS, PAINT_HOURS, PRACTICE_HOURS, TEST_COST, TEST_HOURS, TRAIN_ENERGY, TRAIN_HOURS, buildCost, buildHours, crewCost, partCost, partHours, partSlots, pay,
   repairCost, repairHours, skipPrice, trainCost, valueOfPerson,
@@ -25,8 +25,6 @@ export type Command =
   | { do: 'future'; approach: Approach }
   | { do: 'choose'; pick: 0 | 1 }
   | { do: 'say'; line: string; to?: TeamKey }
-  | { do: 'duel'; target: TeamKey }
-  | { do: 'duelAnswer'; from: TeamKey; yes: boolean }
   | { do: 'bid'; team: TeamKey; person: string; price: number; give?: string }
   | { do: 'bidAnswer'; id: string; yes: boolean }
   | { do: 'bidDrop'; id: string }
@@ -179,8 +177,6 @@ function run(l: League, t: TeamState, c: Command, now: number, n: number): ActRe
       task(t, 'choice');
       return yes;
     }
-    case 'duel': return askDuel(l, t, c.target);
-    case 'duelAnswer': return answerDuel(l, t, c.from, c.yes === true);
     case 'bid': return makeBid(l, t, c, now);
     case 'bidAnswer': return answerBid(l, t, c.id, c.yes === true, now);
     case 'bidDrop': return dropBid(l, t, c.id);

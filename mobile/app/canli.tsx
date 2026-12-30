@@ -228,11 +228,8 @@ function Live() {
   const panels = <View style={{ flexDirection: 'row', gap: 8, justifyContent: 'center' }}>{cars.map((c, i) => <WallPanel key={c.car} car={c} live={live} frame={frame} track={track} called={c.called ? calls[c.car]!.tyre : null} onPace={(m) => void pace(i, m)} onCall={(x) => void call(i, x)} width={boxW} />)}</View>;
 
   // ── the strip below: one question, or what there is to know while nothing is asked
-  const mineDuel = live.duels.find((d) => d.state === 'on' && (d.a === v.me.key || d.b === v.me.key));
-  const foe = mineDuel ? (mineDuel.a === v.me.key ? mineDuel.b : mineDuel.a) : null;
-  const best = (team: string) => (frame ? frame.rows.findIndex((r) => r[1] >= 0 && live.cars.find((c) => c.car === r[0])?.team === team) + 1 : 0);
   const others = watching.filter((k) => k !== v.me.key);
-  const calm = foe && best(v.me.key) > 0 && best(foe) > 0 ? `Düello: ${teamInfo(foe).short} ${best(foe)}. sırada. ${best(v.me.key) < best(foe) ? 'Şu an öndesin.' : 'Şu an geridesin.'}` : others.length ? `${others.slice(0, 2).map((k) => teamInfo(k).short).join(' ve ')}${others.length > 2 ? ` ve ${others.length - 2} kişi daha` : ''} da pit duvarında.` : `${ENGINEER_NAME}: İhtiyacın olunca sorarım.`;
+  const calm = others.length ? `${others.slice(0, 2).map((k) => teamInfo(k).short).join(' ve ')}${others.length > 2 ? ` ve ${others.length - 2} kişi daha` : ''} da pit duvarında.` : `${ENGINEER_NAME}: İhtiyacın olunca sorarım.`;
   const answer = (yes: boolean) => {
     if (!question) return;
     setAnswered((a) => [...a, question.key]);

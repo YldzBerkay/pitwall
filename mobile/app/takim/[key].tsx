@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Image, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { BOSSES,
-  AXES, AXIS_LABEL, BOT_LABEL, INTEL_RACES, LOOK_WORD, PARTS, PART_LABEL, PHASES, PROTEST_COST, SIDE_LABEL, SPY_CHANCE, SPY_COST, SPY_HOURS, VEIL_COST, axesOf, difficulty, h2hOf, money, overall, teamInfo,
+  AXES, AXIS_LABEL, BOT_LABEL, INTEL_RACES, LOOK_WORD, PARTS, PART_LABEL, PHASES, PROTEST_COST, SIDE_LABEL, SPY_CHANCE, SPY_COST, SPY_HOURS, VEIL_COST, axesOf, difficulty, money, overall, teamInfo,
 } from '@pitwall/shared';
 import type { Driver, PartKey } from '@pitwall/shared';
 import { CAR_STILL } from '@/scene/assets';
@@ -41,9 +41,6 @@ function TeamPage() {
   const mine = axesOf(v.me.car);
   const { known } = x;
   const racing = v.phase === 'racing';
-  const [won, lost] = h2hOf(v, v.me.key, x.key);
-  const duel = v.duels.some((d) => d.state === 'on' && [d.a, d.b].includes(v.me.key));
-  const asked = v.duels.some((d) => d.state === 'asked' && d.a === v.me.key);
   const protested = v.me.protests.some((p) => p.round === v.round || (p.target === x.key && v.round - p.round < 3));
   const whisper = v.news.find((n) => n.kind === 'scrutiny' && n.round === v.round && n.data)?.data?.find((w) => w.team === x.key);
   const small = (label: string, value: string) => <View style={{ flex: 1 }}><T v="small" c={C.ink2}>{label}</T><T v="num" numberOfLines={1} adjustsFontSizeToFit>{value}</T></View>;
@@ -60,10 +57,9 @@ function TeamPage() {
           {CAR_STILL[x.key] && <Image source={CAR_STILL[x.key]} resizeMode="contain" accessibilityLabel={`${info.name} aracı`} style={{ width: page.head - 10, height: Math.min(200, page.head * 0.46), marginLeft: -15, marginBottom: page.wide ? 0 : -24, marginTop: page.wide ? 'auto' : 0 }} />}
         </Head>}>
           {!page.wide && <View style={{ height: 14 }} />}
-          <View style={{ flexDirection: 'row', gap: 14 }}>{small('Sıra', String(place))}{small('Puan', String(x.points))}{small('Beklenen', String(x.expected))}{isMe ? small('Zorluk', difficulty(x.expected)) : small('Aranızda', `${won}-${lost}`)}</View>
+          <View style={{ flexDirection: 'row', gap: 14 }}>{small('Sıra', String(place))}{small('Puan', String(x.points))}{small('Beklenen', String(x.expected))}{isMe ? small('Zorluk', difficulty(x.expected)) : small('Güç', String(Math.round(x.seats.reduce((n, d) => n + overall(d), 0) / 2)))}</View>
           {!isMe && racing && (
             <View style={{ flexDirection: 'row', gap: 10, marginTop: 18 }}>
-              <Btn label={duel ? 'Düellon var' : asked ? 'Cevap bekliyorsun' : 'Meydan oku'} size="s" wide={false} style={{ flex: 1.3 }} disabled={busy || duel || asked || v.step !== 0} onPress={() => void act({ do: 'duel', target: x.key }).then((ok) => ok && say(`${info.short} haberi aldı.`, 'good'))} />
               <Btn label="Telsiz" kind="quiet" size="s" wide={false} style={{ flex: 1 }} onPress={() => setTalk(true)} />
             </View>
           )}

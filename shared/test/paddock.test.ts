@@ -1,9 +1,9 @@
-/** Duels, offers, votes, part characters, next season's car and the question of the day: with people on both sides. */
+/** Offers, votes, part characters, next season's car and the question of the day: with people on both sides. */
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  BID_LOW, DUEL_ASKED, LEAN_STEP, PARTS, QUESTIONS, RULES, SAY_PER_ROUND, act, addXp, advance, answerQuestion, axesOf, botLikes, carAt, closeVote, createLeague, driverValue, duelOf, futureLevels, h2hOf, join, leanGain, openVote, overall,
-  TRIAL, beginTrial, pairUp, roundNow, ruleOn, trialView, standings, teamList, trustRisk, upgrade, viewOf, voteRounds,
+  BID_LOW, LEAN_STEP, PARTS, QUESTIONS, RULES, SAY_PER_ROUND, act, addXp, advance, answerQuestion, axesOf, botLikes, carAt, closeVote, createLeague, driverValue, futureLevels, join, leanGain, openVote, overall,
+  TRIAL, beginTrial, roundNow, ruleOn, trialView, standings, teamList, trustRisk, upgrade, viewOf, voteRounds,
  ENGINE_HOURS, HOUR, askerOf, signsOf,
 } from '../src/index';
 import type { Command, League, LiveOrder, RuleKey, TeamState } from '../src/index';
@@ -18,40 +18,6 @@ const two = (seed = 7): [League, TeamState, TeamState] => {
 };
 const ok = (r: { ok: boolean; error?: string }) => assert.ok(r.ok, r.error);
 const fails = (r: { ok: boolean; error?: string }, error: string) => assert.deepEqual(r, { ok: false, error });
-
-describe('düello', () => {
-  it('soruluyor, kabul ediliyor, para ligden geliyor, kaybeden bir şey ödemiyor', () => {
-    const [l, a, b] = two();
-    ok(act(l, 'erguvan', { do: 'duel', target: 'jaguare' }, START + 1));
-    assert.equal(duelOf(l, 'erguvan'), null);
-    fails(act(l, 'erguvan', { do: 'duel', target: 'prairie' }, START + 2), 'limit');
-    ok(act(l, 'jaguare', { do: 'duelAnswer', from: 'erguvan', yes: true }, START + 3));
-    assert.equal(duelOf(l, 'jaguare')?.a, 'erguvan');
-    fails(act(l, 'jaguare', { do: 'duel', target: 'kestrel' }, START + 4), 'done');
-    advance(l, roundNow(l).endAt);
-    const paid = [a, b].map((t) => t.finance.filter((f) => f.kind === 'duel').reduce((s, f) => s + f.amount, 0));
-    assert.deepEqual(paid.slice().sort(), [0, DUEL_ASKED]);
-    const log = l.duelLog.find((d) => d.a === 'erguvan')!;
-    const best = (t: TeamState) => Math.min(...t.history[0].pos);
-    assert.equal(log.winner, best(a) < best(b) ? 'erguvan' : 'jaguare');
-    assert.deepEqual(h2hOf(l, 'erguvan', 'jaguare'), log.winner === 'erguvan' ? [1, 0] : [0, 1]);
-    assert.deepEqual(h2hOf(l, 'jaguare', 'erguvan'), log.winner === 'erguvan' ? [0, 1] : [1, 0]);
-  });
-  it('kimse sormazsa sıralamada herkese biri düşer, insan insana denk gelir', () => {
-    const [l] = two();
-    pairUp(l);
-    assert.equal(duelOf(l, 'erguvan'), duelOf(l, 'jaguare'));
-    const seen = l.duels.flatMap((d) => [d.a, d.b]);
-    assert.equal(new Set(seen).size, seen.length);
-    assert.equal(seen.length, 10);
-  });
-  it('karşılıklı soru anlaşma demektir', () => {
-    const [l] = two();
-    ok(act(l, 'erguvan', { do: 'duel', target: 'jaguare' }, START + 1));
-    ok(act(l, 'jaguare', { do: 'duel', target: 'erguvan' }, START + 2));
-    assert.equal(l.duels.filter((d) => d.state === 'on').length, 1);
-  });
-});
 
 describe('teklif ve takas', () => {
   const third = (l: League, t: TeamState) => {
@@ -323,7 +289,7 @@ it('eski sürümle başlamış lig açılınca kaldığı yerden sürer', () => 
   const [l] = two();
   advance(l, roundNow(l).raceAt + 60_000);
   const old = copy(l) as unknown as Record<string, unknown> & League;
-  for (const k of ['wire', 'duels', 'duelLog', 'h2h', 'bids', 'vote', 'rule', 'nextRule']) delete (old as Record<string, unknown>)[k];
+  for (const k of ['wire', 'bids', 'vote', 'rule', 'nextRule']) delete (old as Record<string, unknown>)[k];
   (old as { v: number }).v = 2;
   for (const t of teamList(old)) {
     for (const k of ['future', 'choice', 'said']) delete (t as unknown as Record<string, unknown>)[k];
@@ -359,7 +325,7 @@ describe('on bir insan, rastgele hamleler', () => {
         const d = one(o.drivers);
         const cmds: Command[] = [
           { do: 'part', part: one(PARTS), approach: one(['safe', 'normal', 'bold'] as const), lean: one([-1, 0, 1] as const) }, { do: 'queue', part: one(PARTS), approach: 'safe' }, { do: 'future', approach: 'normal' }, { do: 'choose', pick: one([0, 1] as const) }, { do: 'crew' },
-          { do: 'duel', target: o.key }, { do: 'duelAnswer', from: o.key, yes: rand(2) === 0 }, { do: 'bid', team: o.key, person: d.id, price: driverValue(d) * (0.7 + rand(10) / 10), ...(rand(2) ? { give: one(t.drivers).id } : {}) },
+          { do: 'bid', team: o.key, person: d.id, price: driverValue(d) * (0.7 + rand(10) / 10), ...(rand(2) ? { give: one(t.drivers).id } : {}) },
           ...(l.bids[0] ? [{ do: 'bidAnswer' as const, id: one(l.bids).id, yes: rand(3) > 0 }] : []), ...(l.vote ? [{ do: 'vote' as const, rule: one(l.vote.options) }] : []), { do: 'engine', car: one([0, 1] as const) }, { do: 'veil' }, { do: 'protest', target: o.key, part: one(PARTS) }, { do: 'part', part: one(PARTS), approach: 'grey' }, { do: 'say', line: 'pist', to: o.key }, { do: 'repair', car: one([0, 1] as const) },
           { do: 'train', driverId: one(t.drivers).id, skill: 'pace' }, { do: 'practice', session: one([0, 1, 2] as const), program: one(['setup', 'long', 'parts'] as const) }, ...(l.market[0] ? [{ do: 'buy' as const, listing: one(l.market).id }] : []), { do: 'list', person: one(t.drivers).id, price: driverValue(one(t.drivers)) },
           { do: 'fire', person: one(t.drivers).id }, { do: 'spy', target: o.key }, ...(t.offers[0] ? [{ do: 'sign' as const, offer: one(t.offers).id }] : []), { do: 'build', facility: one(['tunnel', 'factory', 'marketing'] as const) }, { do: 'seat', seat: one([0, 1] as const), driverId: one(t.drivers).id }, { do: 'pace', car: 0, pace: 'push' }, { do: 'call', car: 1, compound: 'hard' },

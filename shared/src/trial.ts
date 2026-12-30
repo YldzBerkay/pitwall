@@ -46,6 +46,6 @@ export function trialView(t: Trial, orders: LiveOrder[], now: number): LiveView 
   const lap = Math.min(recipe.laps, Math.floor((now - recipe.startAt) / recipe.lapMs));
   return {
     round: 1, track: recipe.track, laps: recipe.laps, lapMs: recipe.lapMs, startAt: recipe.startAt, now, lap, frames: run.frames.filter((f) => f.lap > t.from - 4 && f.lap <= lap), lines: linesOf(recipe, run.events).filter((x) => x.lap > t.from - 9 && x.lap <= lap),
-    cars: recipe.entries.map((e) => ({ car: e.car, team: e.team, driver: e.driver.name, face: e.driver.face, no: e.driver.no })), orders, rows: lap >= recipe.laps ? run.rows : null, wire: [], duels: [],
+    cars: recipe.entries.map((e) => ({ car: e.car, team: e.team, driver: e.driver.name, face: e.driver.face, no: e.driver.no })), orders, rows: lap >= recipe.laps ? run.rows : null, wire: [],
   };
 }

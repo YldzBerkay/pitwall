@@ -41,11 +41,6 @@ export function visit(l: League, t: TeamState, h: Habit, now: number): void {
   const left = l.rounds.length - l.now;
   go({ do: 'read' });
   if (t.choice?.pick === null) go({ do: 'choose', pick: ((l.seed + l.now) % 2) as 0 | 1 });
-  if (h.trades) {
-    const table = standings(l);
-    const next = table[table.indexOf(t) + 1];
-    if (next) go({ do: 'duel', target: next.key });
-  }
   if (l.vote) go({ do: 'vote', rule: l.vote.options[0] });
   if (l.step !== 2) for (const car of [0, 1] as const) if (t.condition[car] < 90) go({ do: 'repair', car });
   if (l.step === 0) {

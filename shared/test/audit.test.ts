@@ -28,7 +28,7 @@ it('uydurma bir istek ligi bozamaz', () => {
       { do: 'build', facility: 'tunnel' }, { do: 'train', driverId: mine.id, skill: 'pace' }, { do: 'crew' }, { do: 'repair', car: 0 }, { do: 'engine', car: 0 }, { do: 'veil' }, { do: 'spy', target: 'kestrel' },
       { do: 'practice', session: 0, program: 'setup' }, { do: 'setup', setup: { wing: 50, ride: 50, gear: 50 } }, { do: 'plan', quali: 'normal', drivers: structuredClone(t.plan.drivers) },
       { do: 'seat', seat: 0, driverId: mine.id }, { do: 'buy', listing: sale.id }, { do: 'list', person: mine.id, price: 5 }, { do: 'unlist', person: mine.id }, { do: 'quickSale', person: mine.id },
-      { do: 'sign', offer: t.offers[0]?.id }, { do: 'say', line: 'hafta', to: 'kestrel' }, { do: 'duel', target: 'kestrel' }, { do: 'duelAnswer', from: 'kestrel', yes: true },
+      { do: 'sign', offer: t.offers[0]?.id }, { do: 'say', line: 'hafta', to: 'kestrel' }, 
       { do: 'bid', team: 'kestrel', person: l.teams.kestrel.drivers[0].id, price: 9, give: mine.id }, { do: 'bidAnswer', id: 'b', yes: true }, { do: 'bidDrop', id: 'b' }, { do: 'vote', rule: 'show' },
       { do: 'protest', target: 'kestrel', part: 'floor' }, { do: 'choose', pick: 0 }, { do: 'seen', ids: ['a'] }, { do: 'read' }, { do: 'stay', stay: true }, { do: 'constructor' },
     ];

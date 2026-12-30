@@ -1,11 +1,10 @@
 /**
- * What teams do with and to each other between the races: duels, offers for
+ * What teams do with and to each other between the races: offers for
  * each other's drivers, votes on the rules, and a wire of ready-made lines.
  *
- * Three rules keep friends from helping each other to a title:
- *  - the money of a duel comes from the league, never from the loser;
+ * Two rules keep friends from helping each other to a title:
  *  - an offer has to be close to what the driver is worth, both ways;
- *  - every team has one vote, one duel a race and three open offers.
+ *  - every team has one vote and three open offers.
  */
 import { MAX_DRIVERS, staying } from './act';
 import type { ActResult } from './act';
@@ -15,7 +14,7 @@ import { gauss, mix, rng, round2 } from './rng';
 import type { Rand } from './rng';
 import { fixSeats, isTeam, roundNow, standings, teamList } from './league';
 import { RULES } from './types';
-import type { Bid, Driver, Duel, League, RuleKey, TeamKey, TeamState } from './types';
+import type { Bid, Driver, League, RuleKey, TeamKey, TeamState } from './types';
 
 const HOUR = 3_600_000;
 const no = (error: Extract<ActResult, { ok: false }>['error']): ActResult => ({ ok: false, error });
@@ -74,76 +73,9 @@ export function say(l: League, t: TeamState, line: string, to: TeamKey | undefin
   return yes;
 }
 
-// ── Duels ──────────────────────────────────────────────────────────────────
-
-/** For the winner, from the league: more when somebody had the courage to ask. */
-export const DUEL_PRIZE = 0.4;
-export const DUEL_ASKED = 0.8;
-export const duelOf = (l: Pick<League, 'duels'>, key: TeamKey): Duel | null => l.duels.find((d) => d.state === 'on' && (d.a === key || d.b === key)) ?? null;
-export const h2hKey = (a: TeamKey, b: TeamKey): string => [a, b].sort().join('|');
-/** Races won against that team, and lost. */
-export function h2hOf(l: Pick<League, 'h2h'>, me: TeamKey, other: TeamKey): [number, number] {
-  const r = l.h2h[h2hKey(me, other)] ?? [0, 0];
-  return me < other ? r : [r[1], r[0]];
-}
-
-export function askDuel(l: League, t: TeamState, target: TeamKey): ActResult {
-  if (!isTeam(l, target) || target === t.key) return no('invalid');
-  if (l.step !== 0) return no('late');
-  if (duelOf(l, t.key)) return no('done');
-  if (duelOf(l, target)) return no('busy');
-  if (l.duels.some((d) => d.state === 'asked' && d.a === target && d.b === t.key)) return answerDuel(l, t, target, true);
-  if (l.duels.some((d) => d.state === 'asked' && d.by === t.key)) return no('limit');
-  l.duels.push({ a: t.key, b: target, by: t.key, state: 'asked' });
-  return yes;
-}
-export function answerDuel(l: League, t: TeamState, from: TeamKey, ok: boolean): ActResult {
-  const d = l.duels.find((x) => x.state === 'asked' && x.a === from && x.b === t.key);
-  if (!d) return no('unknown');
-  if (l.step !== 0) return no('late');
-  if (ok && (duelOf(l, t.key) || duelOf(l, from))) return no('done');
-  if (!ok) l.duels = l.duels.filter((x) => x !== d);
-  else {
-    d.state = 'on';
-    // Both are taken now: what else was asked of them falls away.
-    l.duels = l.duels.filter((x) => x === d || x.state === 'on' || ![d.a, d.b].some((k) => x.a === k || x.b === k));
-  }
-  return yes;
-}
-/** At qualifying everybody who has no duel yet gets one: people meet people first, then the neighbour in the table. */
-export function pairUp(l: League): void {
-  l.duels = l.duels.filter((d) => d.state === 'on');
-  const table = standings(l);
-  const free = () => table.filter((t) => !duelOf(l, t.key));
-  const near = (t: TeamState, among: TeamState[]) => among.filter((x) => x !== t).sort((a, b) => Math.abs(table.indexOf(a) - table.indexOf(t)) - Math.abs(table.indexOf(b) - table.indexOf(t)))[0];
-  for (const t of table.filter((x) => x.userId)) {
-    if (duelOf(l, t.key)) continue;
-    const people = free().filter((x) => x.userId && x !== t && Math.abs(table.indexOf(x) - table.indexOf(t)) <= 6);
-    const other = near(t, people) ?? near(t, free());
-    if (other) l.duels.push({ a: t.key, b: other.key, by: null, state: 'on' });
-  }
-  for (let rest = free(); rest.length > 1; rest = free()) l.duels.push({ a: rest[0].key, b: rest[1].key, by: null, state: 'on' });
-}
-/** After the flag. Returns who won, for the career points. */
-export function settleDuels(l: League, bestOf: Map<TeamKey, number>, round: number, at: number): Set<TeamKey> {
-  const won = new Set<TeamKey>();
-  for (const d of l.duels) {
-    const pos: [number, number] = [bestOf.get(d.a) ?? 99, bestOf.get(d.b) ?? 99];
-    const winner = pos[0] < pos[1] ? d.a : d.b;
-    won.add(winner);
-    pay(l.teams[winner], at, round, 'duel', d.by ? DUEL_ASKED : DUEL_PRIZE, winner === d.a ? d.b : d.a);
-    const k = h2hKey(d.a, d.b);
-    const r = (l.h2h[k] ??= [0, 0]);
-    r[winner < (winner === d.a ? d.b : d.a) ? 0 : 1]++;
-    l.duelLog.unshift({ round, a: d.a, b: d.b, winner, pos, asked: d.by !== null });
-  }
-  l.duelLog.length = Math.min(l.duelLog.length, 44);
-  newsOf.duels(l, l.duels, bestOf, at);
-  l.duels = [];
-  return won;
-}
-
 // ── Offers for each other's drivers ────────────────────────────────────────
+
+export const pairKey = (a: TeamKey, b: TeamKey): string => [a, b].sort().join('|');
 
 export const BID_LIMIT = 3;
 export const BID_HOURS = 24;
@@ -157,12 +89,12 @@ export const FRIEND_HIGH = 1.15;
 export function honest(l: League, from: TeamState, to: TeamState, driver: string, ratio: number): 'pair' | 'back' | 'fair2' | null {
   if (l.sold.includes(`${to.key}:${driver}`)) return 'back';
   if (!from.userId || !to.userId) return null;
-  if (l.deals.includes(h2hKey(from.key, to.key))) return 'pair';
+  if (l.deals.includes(pairKey(from.key, to.key))) return 'pair';
   return ratio < FRIEND_LOW - 0.005 || ratio > FRIEND_HIGH + 0.005 ? 'fair2' : null;
 }
 export function dealt(l: League, from: TeamState, to: TeamState, driver: string): void {
   l.sold.push(`${from.key}:${driver}`);
-  if (from.userId && to.userId) l.deals.push(h2hKey(from.key, to.key));
+  if (from.userId && to.userId) l.deals.push(pairKey(from.key, to.key));
 }
 const find = (t: TeamState, id: string): Driver | undefined => t.drivers.find((d) => d.id === id);
 
@@ -316,13 +248,6 @@ export function paddockTick(l: League, at: number): void {
   for (const t of table) {
     if (t.userId) continue;
     const r = rng(mix(l.seed, 'paddock', t.key, Math.floor(at / HOUR)));
-    for (const d of l.duels.filter((x) => x.state === 'asked' && x.b === t.key)) {
-      const gap = Math.abs(table.indexOf(l.teams[d.a]) - table.indexOf(t));
-      const bold = t.bot === 'racer' ? 7 : 4;
-      const ok = gap <= bold || r() < 0.35;
-      if (answerDuel(l, t, d.a, ok).ok) say(l, t, ok ? 'pist' : 'hafta', ok ? d.a : undefined, at);
-      if (ok) break;
-    }
     for (const b of l.bids.filter((x) => x.to === t.key && at - x.at > 0.5 * HOUR)) {
       const g = b.give ? find(l.teams[b.from], b.give) ?? null : null;
       answerBid(l, t, b.id, botLikes(t, find(t, b.person)!, b.price, g), at);
@@ -343,14 +268,13 @@ export function rivalOf(l: Pick<League, 'teams' | 'seed' | 'season'>, me: TeamKe
   const far = (t: TeamState) => Math.abs(t.expected - mine.expected) + (mix(l.seed, 'rival', l.season, me, t.key) % 100) / 150;
   return bots.sort((a, b) => far(a) - far(b))[0]?.key ?? null;
 }
-/** The rival has a word in the morning, and now and then asks for a duel. */
+/** The rival has a word in the morning. */
 function needle(l: League, t: TeamState, r: Rand, at: number): void {
   const hour = (((Math.floor((at + l.config.utcOffset * 60_000) / HOUR) % 24) + 24) % 24);
   if (l.step !== 0 || hour < 9 || hour > 12) return;
   for (const p of Object.values(l.teams)) {
     if (!p.userId || rivalOf(l, p.key) !== t.key) continue;
     if (r() < 0.14) say(l, t, `sabah_${t.bot}`, p.key, at);
-    if (r() < 0.09 && !duelOf(l, p.key) && !l.duels.some((d) => d.b === p.key && d.state === 'asked')) askDuel(l, t, p.key);
   }
 }
 
@@ -358,7 +282,7 @@ const SMALL_TALK = ['gunaydin', 'hafta', 'isik', 'paket', 'cay', 'motor', 'kahve
 
 /** Before the ballot closes every bot has voted. */
 export const allBotsVote = (l: League): void => { for (const t of teamList(l)) if (!t.userId) botVote(l, t); };
-/** After a race: the winner's neighbour is polite, the loser of a duel is not always. */
+/** After a race: the winner's neighbour is polite, the rival is not always. */
 export function chatter(l: League, winner: TeamKey, at: number): void {
   const r = rng(mix(l.seed, 'chatter', l.season, l.now));
   const bots = teamList(l).filter((t) => !t.userId && t.key !== winner);

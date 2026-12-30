@@ -94,10 +94,8 @@ function Result() {
     void useSession.getState().refresh();
   };
   const tall = wide ? Math.max(210, height - 168) : Math.round(Math.min(410, Math.max(300, height * 0.44)));
-  const duel = v.duelLog.find((d) => d.round === s.round && (d.a === v.me.key || d.b === v.me.key));
-  const rival = duel ? teamInfo(duel.a === v.me.key ? duel.b : duel.a).short : '';
   const facts: [string, string, string?][] = [
-    ['Yarış hedefi', `ilk ${target}`, met ? 'tuttu' : 'kaçtı'], ...(duel ? [['Düello', rival, duel.winner === v.me.key ? 'senin' : 'onun'] as [string, string, string]] : []), ...(total ? [['Kasaya giren', millions(total)] as [string, string]] : []),
+    ['Yarış hedefi', `ilk ${target}`, met ? 'tuttu' : 'kaçtı'], ...(total ? [['Kasaya giren', millions(total)] as [string, string]] : []),
   ];
   return (
     <Page share={0.46} ground={t.second} cap={t.main} contentContainerStyle={{ paddingBottom: 0 }} head={

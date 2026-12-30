@@ -1,7 +1,7 @@
 /** How it is played, on one page. */
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { DUEL_ASKED, GREY_FINE, money } from '@pitwall/shared';
+import { GREY_FINE, money } from '@pitwall/shared';
 import { C } from '@/theme';
 import { usePage } from '@/ui/layout';
 import { Head, Page } from '@/ui/screen';
@@ -13,7 +13,7 @@ const CARDS: { t: string; b: string }[] = [
   { t: 'Araba', b: 'Altı parça, her biri yirmi seviye. Her işte parçaya bir yön de verirsin: düzlük mü, viraj mı? Önündeki beş pist hangisini istiyorsa o kazandırır. Yeni parça önce güven ister, yolda denenmeden kolay bozulur.' },
   { t: 'Motorlar', b: 'Araç başına sezonda birkaç motorun var. Her yarış eskir. Yenisini uzun düzlüklü piste sakla; hak bitince her yeni motor on sıra cezadır.' },
   { t: 'Zayıf takım', b: 'Sonda olan rüzgâr tünelinde daha çok saat alır ve öndekilere bakarak öğrenir. Her gün ilgilenen, sezonun ortasında büyükleri geçmeye başlar.' },
-  { t: 'Rakipler', b: `Rakibin sayılarını göremezsin, casus gönderirsen üç yarış görürsün. Birine meydan oku: önde bitiren ligden ${money(DUEL_ASKED)} alır. Sürücüsüne teklif ver, takas et, kurallar için oy kullan.` },
+  { t: 'Rakipler', b: `Rakibin sayılarını göremezsin, casus gönderirsen üç yarış görürsün. Sürücüsüne teklif ver, takas et, kurallar için oy kullan.` },
   { t: 'Kuralın kenarı', b: `Gri alan çok getirir ama üç yarış boyunca yakalanabilirsin: parça gider, ${money(GREY_FINE)} ceza gelir. Rakibinden şüphelenirsen itiraz et; haklıysan kazanırsın.` },
   { t: 'İki para', b: 'Bütçe takımındır, sezon sonunda silinir; harca. Jeton hesabındır, kalır: lig açar, bekleme kısaltır, arabayı hızlandırmaz.' },
   { t: 'Sezon sonu', b: 'Aynı ligde yeni sezon başlar. Son haftalarda bir tezgâhı gelecek yılın aracına ayıran, kışı önde bitirir.' },

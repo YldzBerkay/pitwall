@@ -11,7 +11,7 @@ import type { Line } from './commentary';
 import { runRace } from './race';
 import { AXES, PARTS } from './types';
 import type {
-  Look, AxisKey, Bid, Car, CarAxes, Driver, Duel, DuelResult, Entry, League, LapFrame, LiveOrder, Listing, News, PartKey, QualiRow, RaceResultRow, RaceSummary, Round, RuleKey, SeasonRecord, Staff, TeamKey, TeamState, Wire,
+  Look, AxisKey, Bid, Car, CarAxes, Driver, Entry, League, LapFrame, LiveOrder, Listing, News, PartKey, QualiRow, RaceResultRow, RaceSummary, Round, RuleKey, SeasonRecord, Staff, TeamKey, TeamState, Wire,
 } from './types';
 
 export type OpenRound = Omit<Round, 'ideal' | 'wetness'>;
@@ -62,10 +62,6 @@ export interface LeagueView {
   nextSeasonAt: number | null;
   /** What has been said, newest first. */
   wire: Wire[];
-  /** Duels that stand, and questions this team has asked or been asked. */
-  duels: Duel[];
-  duelLog: DuelResult[];
-  h2h: Record<string, [number, number]>;
   /** Offers to this team and from it. */
   bids: Bid[];
   /** Who has voted is open; for what, only after the count. */
@@ -80,6 +76,9 @@ export interface LeagueView {
   why: { good: boolean; text: string }[];
 }
 
+/** An app that has not been updated yet still asks for the duels: there are none. */
+const GONE = { duels: [], duelLog: [], h2h: {} } as object;
+
 /** Eleven cars in five words: the first two, the next two, the middle three, two, two. */
 const wordOf = (place: number): 0 | 1 | 2 | 3 | 4 => (place <= 2 ? 4 : place <= 4 ? 3 : place <= 7 ? 2 : place <= 9 ? 1 : 0);
 export const LOOK_WORD = ['zayıf', 'geride', 'orta', 'iyi', 'çok iyi'] as const;
@@ -92,7 +91,7 @@ export function viewOf(l: League, key: TeamKey, now: number, userId: string | nu
   const cars = Object.values(l.teams).map((t) => ({ key: t.key, axes: axesOf(t.car), t }));
   const best = <K extends string>(keys: readonly K[], of: (t: (typeof cars)[number], k: K) => number) => Object.fromEntries(keys.map((k) => [k, Math.max(...cars.map((c) => of(c, k)))])) as Record<K, number>;
   return {
-    id: l.id, now, config: l.config, owner: l.owner !== null && l.owner === userId, season: l.season, phase: l.phase, step: l.step, round: round.n,
+    ...GONE, id: l.id, now, config: l.config, owner: l.owner !== null && l.owner === userId, season: l.season, phase: l.phase, step: l.step, round: round.n,
     rounds: l.rounds.map(({ ideal: _i, wetness: _w, ...open }) => open), me,
     teams: Object.values(l.teams).map((t): OpenTeam => {
       const find = (id: string) => t.drivers.find((d) => d.id === id) ?? t.drivers[0];
@@ -111,7 +110,7 @@ export function viewOf(l: League, key: TeamKey, now: number, userId: string | nu
     race: l.race ? { startAt: l.race.recipe.startAt, lapMs: l.race.recipe.lapMs, laps: l.race.recipe.laps, track: l.race.recipe.track } : null,
     past: l.past, nextSeasonAt: l.nextSeasonAt, best: { axes: best(AXES, (c, a) => c.axes[a]), parts: best(PARTS, (c, p) => c.t.car[p].level) },
     yields: { ...(Object.fromEntries(PARTS.map((p) => [p, yieldOf(l, me, p)])) as Record<PartKey, number>), future: yieldOf(l, me, null) }, why: l.last ? reasons(l.last, l, key) : [],
-    wire: l.wire.slice(0, 40), duels: l.duels.filter((d) => d.state === 'on' || d.a === key || d.b === key), duelLog: l.duelLog.slice(0, 22), h2h: l.h2h,
+    wire: l.wire.slice(0, 40),
     bids: l.bids.filter((b) => b.from === key || b.to === key), rule: l.rule, nextRule: l.nextRule,
     vote: l.vote ? { round: l.vote.round, options: l.vote.options, closesAt: l.vote.closesAt, mine: l.vote.votes[key] ?? null, voted: Object.keys(l.vote.votes) } : null,
   };
@@ -134,7 +133,6 @@ export interface LiveView {
   rows: RaceResultRow[] | null;
   /** What has been said on the wire since the formation lap, newest first. */
   wire: Wire[];
-  duels: Duel[];
 }
 
 const cache = new Map<string, { key: string; run: ReturnType<typeof runRace>; lines: Line[] }>();
@@ -155,12 +153,12 @@ export function liveOf(l: League, now: number, from: number, team: TeamKey | nul
   }
   const started = l.step === 2 && now >= recipe.startAt;
   return {
-    round: recipe.round, track: recipe.track, laps: recipe.laps, lapMs: recipe.lapMs, startAt: recipe.startAt, now, lap,
+    ...GONE, round: recipe.round, track: recipe.track, laps: recipe.laps, lapMs: recipe.lapMs, startAt: recipe.startAt, now, lap,
     frames: started ? hit.run.frames.filter((f) => f.lap > from && f.lap <= lap) : [],
     lines: started ? hit.lines.filter((x) => (from === 0 ? x.lap >= 0 : x.lap > from) && x.lap <= lap) : [],
     cars: recipe.entries.map((e: Entry) => ({ car: e.car, team: e.team, driver: e.driver.name, face: e.driver.face, no: e.driver.no })),
     orders: team ? orders.filter((o) => recipe.entries.some((e) => e.car === o.car && e.team === team)) : [],
-    rows: started && lap >= recipe.laps ? hit.run.rows : null, wire: l.wire.filter((w) => w.at > recipe.startAt - 10 * 60_000).slice(0, 12), duels: l.duels,
+    rows: started && lap >= recipe.laps ? hit.run.rows : null, wire: l.wire.filter((w) => w.at > recipe.startAt - 10 * 60_000).slice(0, 12),
   };
 }
 

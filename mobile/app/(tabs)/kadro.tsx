@@ -20,7 +20,7 @@ import { T } from '@/ui/text';
 import { span, useNow } from '@/ui/time';
 
 /** Two drivers against each other: the better one of each pair is painted. */
-function Duel({ a, b }: { a: Driver; b: Driver }) {
+function Pair({ a, b }: { a: Driver; b: Driver }) {
   const t = useTheme();
   const rows = [...SKILLS.map((k) => ({ l: SKILL_LABEL[k], x: a.skills[k], y: b.skills[k], lo: 40 })), { l: 'Form', x: a.form, y: b.form, lo: 0 }, { l: 'Enerji', x: Math.round(a.energy), y: Math.round(b.energy), lo: 0 }];
   const share = (n: number, lo: number) => `${Math.max(3, ((n - lo) / (100 - lo)) * 100)}%` as const;
@@ -87,7 +87,7 @@ export default function Squad() {
       </>}>
       <Offers first />
       <MarketStrip />
-      <Band style={{ paddingTop: 14, paddingBottom: 16 }}><Duel a={a} b={b} /><View style={{ flexDirection: 'row', gap: 14, marginTop: 14 }}>{button(a)}{button(b)}</View></Band>
+      <Band style={{ paddingTop: 14, paddingBottom: 16 }}><Pair a={a} b={b} /><View style={{ flexDirection: 'row', gap: 14, marginTop: 14 }}>{button(a)}{button(b)}</View></Band>
       <Band tone="asphalt" title="Yedekler">
         <View style={{ flexDirection: 'row', gap: 14 }}>
           {[0, 1].map((i) => {

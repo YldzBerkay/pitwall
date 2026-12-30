@@ -62,8 +62,6 @@ export function nextStep(v: LeagueView, now: number): Step {
   if (v.step === 1) return { say: 'Izgara belli oldu. Araba bu hâliyle yarışacak, stratejiyi hâlâ değiştirebilirsin.', brief: 'Izgara belli. Plan hâlâ değişebilir.', label: 'Izgaraya bak', to: '/yaris' };
   const offer = v.bids.find((b) => b.to === me.key);
   if (offer) return { say: `${teamInfo(offer.from).short} sürücümüz için teklif yolladı. Masanda duruyor.`, brief: `${teamInfo(offer.from).short} sürücümüzü istiyor.`, label: 'Teklife bak', to: '/kadro' };
-  const dare = v.duels.find((d) => d.state === 'asked' && d.b === me.key);
-  if (dare) return { say: `${teamInfo(dare.a).short} bize meydan okuyor. Ne diyoruz?`, brief: `${teamInfo(dare.a).short} bize meydan okuyor.`, label: 'Meydan okumaya bak', to: '/lig?tab=paddock' };
   const hurt = me.condition.findIndex((c, i) => c < 72 && me.money >= repairCost(c) && !me.jobs.some((j) => j.kind === 'repair' && j.car === i));
   if (hurt >= 0) return { say: `${hurt + 1}. araç hırpalanmış: ${me.condition[hurt]}/100. Böyle hem yavaş hem kırılgan.`, brief: `${hurt + 1}. araç hırpalanmış: ${me.condition[hurt]}/100.`, label: `${hurt + 1}. aracı onar`, act: 'repair', car: hurt as 0 | 1 };
   const left = round.qualiAt - now;

@@ -1,4 +1,4 @@
-/** One private league with eleven real accounts, over HTTP: joining at once, trading, duels, votes, one race seen by all, and a second season. */
+/** One private league with eleven real accounts, over HTTP: joining at once, trading, votes, one race seen by all, and a second season. */
 import assert from 'node:assert/strict';
 import type { Server } from 'node:http';
 import type { AddressInfo } from 'node:net';
@@ -106,13 +106,8 @@ describe('on bir kişilik lig', { concurrency: false }, () => {
     for (const k of ['money', 'plan', 'jobs', 'knowledge', 'future', 'choice', 'offers']) assert.ok(!(k in other), k);
   });
 
-  it('düello, telsiz, takas iki telefonda da görünür', async () => {
+  it('telsiz, takas iki telefonda da görünür', async () => {
     const [a, b, c] = [all[2], all[3], all[6]];
-    assert.equal((await act(a, { do: 'duel', target: b.team })).status, 200);
-    assert.ok((await view(b)).duels.some((d) => d.state === 'asked' && d.a === a.team));
-    assert.ok(!(await view(c)).duels.some((d) => d.a === a.team), 'sorulmamış birine görünmez');
-    assert.equal((await act(b, { do: 'duelAnswer', from: a.team, yes: true })).status, 200);
-    assert.ok((await view(c)).duels.some((d) => d.state === 'on' && d.a === a.team));
     assert.equal((await act(a, { do: 'say', line: 'ayna', to: b.team })).status, 200);
     assert.equal((await view(b)).wire[0].from, a.team);
 
@@ -147,7 +142,6 @@ describe('on bir kişilik lig', { concurrency: false }, () => {
     assert.equal(mine.live.orders.length, 1);
     assert.equal(theirs.live.orders.length, 0);
     assert.equal(mine.watching.length, 11);
-    assert.ok(mine.live.duels.length >= 5);
     // Asking later never changes what has been driven.
     assert.deepEqual(theirs.live.frames.slice(0, n), first.frames.slice(0, n));
   });
@@ -170,7 +164,6 @@ describe('on bir kişilik lig', { concurrency: false }, () => {
     assert.equal(end.phase, 'break');
     assert.equal(end.results.length, 10);
     assert.equal(end.past[0].constructors.length, 11);
-    assert.ok(end.duelLog.length >= 20 && Object.values(end.h2h).reduce((s, [a, b]) => s + a + b, 0) >= 50);
     assert.ok(end.news.some((n) => n.kind === 'vote'));
     const paid = await query<{ n: number }>(`select count(*)::int as n from wallet_ledger where reason = 'season'`);
     assert.equal(paid.rows[0].n, 11);

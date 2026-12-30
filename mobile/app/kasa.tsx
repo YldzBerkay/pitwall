@@ -8,12 +8,12 @@ import { T } from '@/ui/text';
 import { needLeague } from '@/ui/need';
 
 const NAME: Record<Finance['kind'], string> = {
-  prize: 'Yarış ödülü', sponsor: 'Sponsor', objective: 'Hedef primi', wages: 'Maaş ve işletme', part: 'Parça işi', train: 'Antrenman', crew: 'Pit çalışması', build: 'İnşaat', spy: 'Casus', repair: 'Onarım', buy: 'Transfer', sell: 'Satış', signing: 'İmza', start: 'Sezon bütçesi', leader: 'Lider primi', daily: 'Günün listesi', ad: 'Reklam primi', break: 'Kış arası', duel: 'Düello', rule: 'Oylanan kural', event: 'Günün kararı', engine: 'Yeni motor', fine: 'Kural dışı parça cezası', protest: 'İtiraz',
+  prize: 'Yarış ödülü', sponsor: 'Sponsor', objective: 'Hedef primi', wages: 'Maaş ve işletme', part: 'Parça işi', train: 'Antrenman', crew: 'Pit çalışması', build: 'İnşaat', spy: 'Casus', repair: 'Onarım', buy: 'Transfer', sell: 'Satış', signing: 'İmza', start: 'Sezon bütçesi', leader: 'Lider primi', daily: 'Günün listesi', ad: 'Reklam primi', break: 'Kış arası', rule: 'Oylanan kural', event: 'Günün kararı', engine: 'Yeni motor', fine: 'Kural dışı parça cezası', protest: 'İtiraz',
 };
 const note = (f: Finance): string => {
   if (!f.note) return '';
   if (f.kind === 'part' || f.kind === 'fine') return f.note === 'future' ? 'gelecek sezon' : PART_LABEL[f.note as PartKey] ?? '';
-  if (f.kind === 'duel' || f.kind === 'protest') return teamInfo(f.note).short;
+  if (f.kind === 'protest') return teamInfo(f.note).short;
   if (f.kind === 'rule') return RULE_TEXT[f.note as RuleKey]?.label ?? '';
   if (f.kind === 'event') return questionOf(f.note)?.title.replace('{d} ', '') ?? '';
   if (f.kind === 'engine') return `${f.note}. araç`;

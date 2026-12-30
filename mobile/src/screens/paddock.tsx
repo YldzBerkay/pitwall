@@ -1,12 +1,10 @@
-/** What happens between the teams: the question of the day, duels, offers, the ballot and the wire. */
+/** What happens between the teams: the question of the day, offers, the ballot and the wire. */
 import { useState } from 'react';
-import { Image, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { View } from 'react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Check } from 'lucide-react-native';
-import { BOSSES, BID_HOURS, DUEL_ASKED, DUEL_PRIZE, LINES, RULE_TEXT, SAY_PER_ROUND, WHO, answerText, askerOf, signsOf, driverValue, h2hOf, lineText, money, overall, questionOf, ruleSpan, teamInfo } from '@pitwall/shared';
-import type { Bid, Driver, DuelResult, LineGroup, Wire } from '@pitwall/shared';
-import { CAR_TOP } from '@/scene/assets';
+import { BOSSES, BID_HOURS, LINES, RULE_TEXT, SAY_PER_ROUND, WHO, answerText, askerOf, signsOf, driverValue, lineText, money, overall, questionOf, ruleSpan, teamInfo } from '@pitwall/shared';
+import type { Bid, Driver, LineGroup, Wire } from '@pitwall/shared';
 import { Bust, Face } from '@/scene/portrait';
 import { useLeague, useView } from '@/store/league';
 import { serverNow } from '@/store/session';
@@ -68,90 +66,6 @@ export function ChoiceCard() {
       )}
     </View>
   );
-}
-
-// ── Duels ──────────────────────────────────────────────────────────────────
-
-/** Two cars nose to nose, the score between them. */
-function Versus({ a, b, note }: { a: string; b: string; note: string }) {
-  const v = useView();
-  const width = useColumn();
-  const w = Math.min(130, (width - 110) / 2);
-  const [x, y] = h2hOf(v, a, b);
-  const one = (k: string, flip: boolean) => (
-    <View style={{ flex: 1, alignItems: flip ? 'flex-end' : 'flex-start' }}>
-      {CAR_TOP[k] && <Image source={CAR_TOP[k]} resizeMode="contain" style={{ width: w, height: w * 0.44, transform: [{ scaleX: flip ? -1 : 1 }] }} />}
-      <T c="#FFFFFF" numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 15, lineHeight: 20, marginTop: 4 }}>{short(k)}</T>
-      <T c={C.asphaltInk2} numberOfLines={1} style={{ fontFamily: F.tight, fontSize: 14.5, lineHeight: 17 }}>{v.teams.find((q) => q.key === k)?.manager ?? BOSSES[k].name}</T>
-    </View>
-  );
-  return (
-    <View style={{ flexDirection: 'row', alignItems: 'center' }} accessible accessibilityLabel={`${short(a)} ile ${short(b)}, aralarında ${x} - ${y}. ${note}`}>
-      {one(a, false)}
-      <View style={{ alignItems: 'center', width: 74 }}><T c="#FFFFFF" style={{ fontFamily: F.wide, fontSize: 27.5, lineHeight: 32}}>{x}-{y}</T><T c={C.asphaltInk2} center style={{ fontFamily: F.tight, fontSize: 14.5, lineHeight: 17 }}>{note}</T></View>
-      {one(b, true)}
-    </View>
-  );
-}
-
-export function DuelCard({ quiet }: { /** only when there is something to answer or to see */ quiet?: boolean }) {
-  const v = useView();
-  const act = useLeague((s) => s.act);
-  const busy = useLeague((s) => s.busy);
-  const [pick, setPick] = useState(false);
-  if (v.phase !== 'racing') return null;
-  const me = v.me.key;
-  const on = v.duels.find((d) => d.state === 'on' && (d.a === me || d.b === me));
-  const asked = v.duels.filter((d) => d.state === 'asked' && d.b === me);
-  const mine = v.duels.find((d) => d.state === 'asked' && d.a === me);
-  const last = v.duelLog.find((d) => d.a === me || d.b === me);
-  if (quiet && !on && !asked.length) return null;
-  const place = v.table.indexOf(me);
-  // People first, then whoever stands near in the table.
-  const near = v.table.filter((k) => k !== me).sort((a, b) => Number(v.teams.find((t) => t.key === b)!.human) - Number(v.teams.find((t) => t.key === a)!.human) || Math.abs(v.table.indexOf(a) - place) - Math.abs(v.table.indexOf(b) - place)).slice(0, 6);
-  const taken = (k: string) => v.duels.some((d) => d.state === 'on' && (d.a === k || d.b === k));
-  return (
-    <Band tone="asphalt" title="Düello" right={on ? `Kazanana ${money(on.by ? DUEL_ASKED : DUEL_PRIZE)}` : undefined}>
-      {on ? <Versus a={me} b={on.a === me ? on.b : on.a} note={v.step === 2 ? 'yarışta' : 'bu yarışta'} />
-        : asked.length ? (
-          <View style={{ gap: 14 }}>
-            {asked.map((d) => (
-              <View key={d.a} style={{ gap: 12 }}>
-                <Versus a={me} b={d.a} note="meydan okuyor" />
-                <View style={{ flexDirection: 'row', gap: 10 }}><Btn label="Kabul" kind="light" size="s" wide={false} style={{ flex: 1 }} disabled={busy} onPress={() => void act({ do: 'duelAnswer', from: d.a, yes: true }).then((ok) => ok && say('Anlaştık. Pistte görüşürüz.', 'good'))} /><Tap accessibilityLabel="Bugün olmaz" disabled={busy} onPress={() => void act({ do: 'duelAnswer', from: d.a, yes: false })} style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' }}><T v="strong" c="#FFFFFF">Bugün olmaz</T></Tap></View>
-              </View>
-            ))}
-          </View>
-        ) : (
-          <>
-            <T c={C.asphaltInk2}>{mine ? `${short(mine.b)} takımına sordun, cevap bekleniyor.` : 'İyi aracı önde bitiren ödülü alır. Kaybeden ödemez.'}</T>
-            {!mine && v.step === 0 && <Btn label="Meydan oku" kind="light" style={{ marginTop: 14 }} onPress={() => setPick(true)} />}
-          </>
-        )}
-      {last && !quiet && <Last d={last} me={me} />}
-      <Sheet open={pick} onClose={() => setPick(false)} title="Kime?" note={`Kabul ederse kazanana ${money(DUEL_ASKED)}.`}>
-        <View style={{ marginHorizontal: -S.edge }}>
-          {near.map((k) => {
-            const x = v.teams.find((t) => t.key === k)!;
-            const [a, b] = h2hOf(v, me, k);
-            return (
-              <Tap key={k} disabled={busy || taken(k)} accessibilityLabel={`${teamInfo(k).name}${x.manager ? `, ${x.manager}` : ''}`} onPress={() => { setPick(false); void act({ do: 'duel', target: k }).then((ok) => ok && say(`${short(k)} haberi aldı.`, 'good')); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 62, paddingHorizontal: S.edge, borderTopWidth: 1, borderTopColor: C.line, opacity: taken(k) ? 0.45 : 1 }}>
-                {CAR_TOP[k] && <Image source={CAR_TOP[k]} resizeMode="contain" style={{ width: 84, height: 37 }} />}
-                <View style={{ flex: 1 }}><T v="h3">{short(k)}</T><T v="small" c={C.ink2}>{x.manager ?? BOSSES[k].name}, {v.table.indexOf(k) + 1}. sırada{taken(k) ? ', sözü var' : ''}</T></View>
-                {a + b > 0 && <T v="row">{a}-{b}</T>}
-              </Tap>
-            );
-          })}
-        </View>
-      </Sheet>
-    </Band>
-  );
-}
-function Last({ d, me }: { d: DuelResult; me: string }) {
-  const won = d.winner === me;
-  const other = d.a === me ? d.b : d.a;
-  const [mine, theirs] = d.a === me ? d.pos : [d.pos[1], d.pos[0]];
-  return <T v="small" c={C.asphaltInk2} style={{ marginTop: 14, fontSize: 14 }}>Geçen yarış: {short(other)} karşısında {mine}. ve {theirs}. bitirdiniz, <T v="strong" c={won ? C.up : C.down} style={{ fontSize: 14 }}>{won ? 'kazandın' : 'kaybettin'}</T>.</T>;
 }
 
 // ── Offers ─────────────────────────────────────────────────────────────────
@@ -292,8 +206,7 @@ export function SaySheet({ open, onClose, to, race }: { open: boolean; onClose: 
   const act = useLeague((s) => s.act);
   const groups = (race ? ['yaris', 'meydan', 'tebrik'] : ['selam', 'meydan', 'tebrik']) as LineGroup[];
   const [group, setGroup] = useState<LineGroup>(to ? 'meydan' : groups[0]);
-  const duel = v.duels.find((d) => d.state === 'on' && (d.a === v.me.key || d.b === v.me.key));
-  const [who, setWho] = useState<string>(to ?? (duel ? (duel.a === v.me.key ? duel.b : duel.a) : v.table.find((k) => k !== v.me.key)!));
+  const [who, setWho] = useState<string>(to ?? v.table.find((k) => k !== v.me.key)!);
   const target = to ?? who;
   const send = (key: string, named: boolean) => {
     onClose();
@@ -324,26 +237,6 @@ export function WireBand() {
     <Band title="Telsiz" right={<Btn label="Konuş" size="s" wide={false} onPress={() => setOpen(true)} />}>
       {v.wire.length ? v.wire.slice(0, 14).map((w) => <WireRow key={w.id} w={w} />) : <T c={C.ink2}>Kimse konuşmadı. İlk sözü sen söyle.</T>}
       <SaySheet open={open} onClose={() => setOpen(false)} />
-    </Band>
-  );
-}
-
-/** Tonight's pairs, all of them. */
-export function Duels() {
-  const v = useView();
-  const router = useRouter();
-  const list = v.duels.filter((d) => d.state === 'on');
-  const old = v.duelLog.filter((d) => d.round === v.duelLog[0]?.round);
-  if (!list.length && !old.length) return null;
-  return (
-    <Band tone="sheet" title={list.length ? 'Bu yarışın düelloları' : `${old[0].round}. yarışın düelloları`} style={{ paddingBottom: 10 }}>
-      {(list.length ? list.map((d) => ({ a: d.a, b: d.b, w: null as string | null, text: d.by ? 'meydan okuma' : '' })) : old.map((d) => ({ a: d.a, b: d.b, w: d.winner as string | null, text: `${d.pos[0]}. - ${d.pos[1]}.` }))).map((d) => (
-        <Tap key={d.a} accessibilityLabel={`${short(d.a)} ile ${short(d.b)}`} onPress={() => router.push(`/takim/${d.a === v.me.key ? d.b : d.a}`)} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 46, gap: 10, borderTopWidth: 1, borderTopColor: C.line }}>
-          <TeamMark team={d.a} size={22} /><T style={{ flex: 1, fontFamily: d.w === d.a ? F.bold : F.medium, fontSize: 15 }} numberOfLines={1}>{short(d.a)}</T>
-          <T v="cell" c={C.ink2}>{d.text || (() => { const [x, y] = h2hOf(v, d.a, d.b); return `${x}-${y}`; })()}</T>
-          <T right style={{ flex: 1, fontFamily: d.w === d.b ? F.bold : F.medium, fontSize: 15 }} numberOfLines={1}>{short(d.b)}</T><TeamMark team={d.b} size={22} />
-        </Tap>
-      ))}
     </Band>
   );
 }

@@ -5,7 +5,7 @@ import { ChevronsUpDown } from 'lucide-react-native';
 import { countryShort, trackOf } from '@pitwall/shared';
 import { useDesk } from '@/screens/desk-store';
 import { DriverLanes, TeamLanes } from '@/screens/lanes';
-import { Ballot, DuelCard, Duels, WireBand } from '@/screens/paddock';
+import { Ballot, WireBand } from '@/screens/paddock';
 import { useLeague, useView } from '@/store/league';
 import { serverNow } from '@/store/session';
 import { C, F, S, useTheme } from '@/theme';
@@ -90,7 +90,7 @@ export default function LeagueScreen() {
   const asked = useLocalSearchParams<{ tab?: string }>().tab;
   const [tab, setTab] = useState<Tab>('teams');
   useEffect(() => { if (asked === 'paddock') setTab('paddock'); }, [asked]);
-  const waiting = v.duels.filter((d) => d.state === 'asked' && d.b === v.me.key).length + (v.vote && !v.vote.mine ? 1 : 0);
+  const waiting = v.vote && !v.vote.mine ? 1 : 0;
   const humans = v.teams.filter((x) => x.human).length;
   const invite = humans < 11 ? <Btn label="Arkadaşını çağır" note={code} kind={page.wide ? 'light' : 'quiet'} size={page.wide ? 's' : 'm'} onPress={() => void Share.share({ message: `Pit Wall'da ${v.config.name} liginde yarışıyorum. Kodla gel, bir takım al: ${code}` }).catch(() => undefined)} /> : null;
   const tabs = <PaintTabs up={page.wide} items={[{ key: 'teams', label: 'Takımlar' }, { key: 'paddock', label: waiting ? `Padok ${waiting}` : 'Padok' }, { key: 'drivers', label: 'Sürücüler' }, { key: 'calendar', label: 'Takvim' }]} value={tab} onChange={setTab} />;
@@ -112,7 +112,7 @@ export default function LeagueScreen() {
         {page.wide && <View style={{ marginTop: 'auto', padding: S.edge }}>{invite}</View>}
       </View>
     }>
-      {tab === 'teams' ? <TeamLanes onOpen={(key) => router.push(`/takim/${key}`)} /> : tab === 'paddock' ? <><DuelCard /><Ballot /><WireBand /><Duels /></> : tab === 'drivers' ? <DriverLanes /> : <Calendar />}
+      {tab === 'teams' ? <TeamLanes onOpen={(key) => router.push(`/takim/${key}`)} /> : tab === 'paddock' ? <><Ballot /><WireBand /></> : tab === 'drivers' ? <DriverLanes /> : <Calendar />}
       <View style={{ padding: S.edge, gap: 16 }}>
         {tab === 'teams' && <T c={C.ink2}>Sezon ödülü: hedefi tuttur 40 jeton, fazladan her sıra 12.</T>}
         {!page.wide && invite}

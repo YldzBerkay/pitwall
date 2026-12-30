@@ -5,7 +5,7 @@ import Svg, { Path } from 'react-native-svg';
 import { FACILITIES, PRESENTERS, TASKS, WHO, drivenOr, lastName, money, openZones, repairCost, repairHours } from '@pitwall/shared';
 import { askForNotices } from '@/lib/notices';
 import { Bust } from '@/scene/portrait';
-import { Ballot, ChoiceCard, DuelCard, Offers } from '@/screens/paddock';
+import { Ballot, ChoiceCard, Offers } from '@/screens/paddock';
 import { isNew } from '@/screens/market-strip';
 import { Parcels } from '@/screens/parcels';
 import { PlanSheet } from '@/screens/plan-sheet';
@@ -146,7 +146,6 @@ export default function Garage() {
       <ChoiceCard />
       <Offers />
       {v.vote && !v.vote.mine && <Ballot />}
-      <DuelCard quiet />
       <Today />
       {news && (
         <Tap accessibilityLabel={`Bülteni oku: ${news.title}`} onPress={() => router.push('/bulten')} style={{ height: 150, backgroundColor: t.second, overflow: 'hidden' }}>
