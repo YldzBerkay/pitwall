@@ -6,6 +6,7 @@ import { FACILITIES, PRESENTERS, TASKS, WHO, drivenOr, lastName, money, openZone
 import { askForNotices } from '@/lib/notices';
 import { Bust } from '@/scene/portrait';
 import { Ballot, ChoiceCard, DuelCard, Offers } from '@/screens/paddock';
+import { isNew } from '@/screens/market-strip';
 import { Parcels } from '@/screens/parcels';
 import { PlanSheet } from '@/screens/plan-sheet';
 import { PracticeSheet } from '@/screens/practice-sheet';
@@ -129,6 +130,7 @@ export default function Garage() {
   const zones = openZones(v.me.facilities.marketing);
   const free = zones.filter((z) => !v.me.sponsors[z]).length;
   const build = v.me.jobs.find((j) => j.kind === 'build');
+  const came = v.market.filter((m) => isNew(m, serverNow())).length;
   const home = useSession((s) => s.home);
   const teams = home?.leagues.length ?? 1;
   const empty = Math.max(0, (home?.slots ?? teams) - teams);
@@ -153,7 +155,8 @@ export default function Garage() {
         </Tap>
       )}
       <Band tone="sheet" title="Takımın" style={{ paddingBottom: 8 }}>
-        <Door first title="Sponsorlar" note={free ? `${free} reklam alanı boş, para masada` : `${zones.length} alanın hepsi dolu`} to="/sponsor" />
+        <Door first title="Sürücü pazarı" note={v.phase === 'racing' ? `${came ? `${came} yeni isim, ` : ''}sıradaki ${span(v.marketAt - serverNow())} sonra` : 'Yeni sezonda açılır'} to="/pazar" />
+        <Door title="Sponsorlar" note={free ? `${free} reklam alanı boş, para masada` : `${zones.length} alanın hepsi dolu`} to="/sponsor" />
         <Door title="Tesisler" note={build ? `İnşaat ${span(build.endsAt - serverNow())} sonra biter` : `Toplam ${FACILITIES.reduce((s, f) => s + v.me.facilities[f], 0)} seviye`} to="/tesis" />
         <Door title="Kasa" note={`${money(v.me.money)} var`} to="/kasa" />
       </Band>

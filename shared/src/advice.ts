@@ -1,11 +1,13 @@
 /** What the engineer would tell the player to do now: one thing, the most useful one. Whatever it proposes must be possible. */
 import { MAX_LEVEL, PART_LABEL, trustOf } from './car';
-import { overall, partCost, partSlots, repairCost } from './economy';
-import { ENGINEER } from './people';
+import { MAX_DRIVERS } from './act';
+import { HOUR, money, overall, partCost, partSlots, repairCost } from './economy';
+import { seatDrivers } from './league';
+import { ENGINEER, lastName } from './people';
 import { teamInfo } from './teams';
 import { trackOf } from './tracks';
 import { PARTS } from './types';
-import type { PartKey } from './types';
+import type { Driver, PartKey } from './types';
 import { span } from './tr';
 import type { LeagueView } from './view';
 
@@ -68,6 +70,9 @@ export function nextStep(v: LeagueView, now: number): Step {
     if (me.money > partCost(me.car[next].level, 'bold')) return { say: free > 1 ? 'Tezgâhlar boş duruyor. Boş tezgâh, rakibe hediyedir.' : 'Bir tezgâh boş. Oraya da bir iş koyalım.', brief: free > 1 ? 'Tezgâhlar boş, iş koyalım.' : 'Bir tezgâh boş, iş koyalım.', label: 'Parça işi başlat', to: '/arac', part: next };
   }
   if (!me.plan.own) return { say: `${track.country} için ilk fikirlerim hazır. Bir göz at.`, brief: `${track.country} için planım hazır.`, label: 'Yarış planına bak', open: { plan: true } };
+  const weak = Math.min(...seatDrivers(me).map(overall));
+  const find = me.drivers.length < MAX_DRIVERS ? v.market.filter((m) => m.person.kind === 'driver' && m.seller !== me.key && now - m.at < 6 * HOUR && m.price <= me.money - 4 && overall(m.person) >= weak + 3).sort((a, b) => overall(b.person as Driver) - overall(a.person as Driver))[0] : undefined;
+  if (find) return { say: `Pazara ${find.person.name} geldi. Zayıf koltuğumuzdan ${overall(find.person as Driver) - weak} güçlü, ${money(find.price)} istiyor.`, brief: `Pazarda ${lastName(find.person.name)}: koltuğuna +${overall(find.person as Driver) - weak}.`, label: 'Pazara bak', to: `/pazar?kim=${find.id}` };
   const tired = me.drivers.find((d) => me.seats.includes(d.id) && d.energy > 80 && !me.jobs.some((j) => j.driverId === d.id) && d.potential > overall(d));
   if (tired && !me.tasks.includes('train')) return { say: `${tired.name.split(' ')[0]} dinç görünüyor. Bugün çalıştırmak için iyi gün.`, brief: `${tired.name.split(' ')[0]} dinç, bugün çalışsın.`, label: 'Sürücüyü çalıştır', to: '/kadro' };
   const soon = me.jobs.slice().sort((a, b) => a.endsAt - b.endsAt)[0];

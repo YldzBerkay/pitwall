@@ -1,29 +1,55 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import Svg, { Path } from 'react-native-svg';
 import { MAX_DRIVERS, ROLE_LABEL, ROLE_TEXT, money, overall, saleChance, seatDrivers, teamInfo, valueOfPerson } from '@pitwall/shared';
-import type { Driver, Listing } from '@pitwall/shared';
+import type { Driver } from '@pitwall/shared';
 import { Bust, Face } from '@/scene/portrait';
 import { Skills, mood } from '@/screens/driver';
+import { Mark } from '@/screens/market-strip';
+import type { OnSale } from '@/screens/market-strip';
 import { Offers } from '@/screens/paddock';
 import { useLeague, useView } from '@/store/league';
 import { serverNow } from '@/store/session';
 import { C, F, S, useTheme } from '@/theme';
-import { Line, PaintTabs } from '@/ui/bits';
+import { Line, PaintTabs, Seg } from '@/ui/bits';
 import { usePage } from '@/ui/layout';
 import { Empty, Head, Page } from '@/ui/screen';
 import { Sheet } from '@/ui/sheet';
 import { Btn, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
+import { span, useNow } from '@/ui/time';
 import { say } from '@/ui/toast';
 import { needLeague } from '@/ui/need';
 
-type Sort = 'power' | 'cheap' | 'young';
-const tag = (m: Listing): { text: string; c: string } => {
-  const r = m.price / Math.max(0.1, valueOfPerson(m.person));
-  return r < 0.94 ? { text: `▼ %${Math.round((1 - r) * 100)} ucuz`, c: C.good } : r > 1.12 ? { text: `▲ %${Math.round((r - 1) * 100)} pahalı`, c: C.bad } : { text: 'değerinde', c: C.ink2 };
-};
+type Sort = 'power' | 'new' | 'cheap' | 'young';
+const SORTS: { key: Sort; label: string }[] = [{ key: 'power', label: 'Güçlü' }, { key: 'new', label: 'Yeni' }, { key: 'cheap', label: 'Ucuz' }, { key: 'young', label: 'Genç' }];
+/** One name: how strong, how much stronger than the weaker seat, what it costs and who else is looking. */
+function Row({ x, now, weak, onPress }: { x: OnSale; now: number; weak: number; onPress: () => void }) {
+  const p = x.person;
+  const power = p.kind === 'driver' ? overall(p) : p.skill;
+  const up = p.kind === 'driver' ? power - weak : 0;
+  const cheaper = !!x.first && x.first - x.price > 0.05;
+  const line = p.kind === 'driver' ? `${p.age} yaş${x.seller ? `, ${teamInfo(x.seller).short}` : ''}` : ROLE_LABEL[p.role];
+  return (
+    <Tap accessibilityLabel={`${p.name}, gücü ${power}, ${money(x.price)}${up > 0 ? `, koltuğundan ${up} güçlü` : ''}${x.wanted ? `, ${x.wanted} takım bakıyor` : ''}`} onPress={onPress} style={{ height: 112, flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line, backgroundColor: x.star ? '#FFF6DE' : C.card }}>
+      <Bust id={p.face} team={x.seller} width={98} height={104} style={{ alignSelf: 'flex-end' }} />
+      <View style={{ flex: 1, justifyContent: 'center' }}>
+        <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.say, fontSize: 21, lineHeight: 24 }}>{p.name}</T>
+        <T c={C.ink2} numberOfLines={1} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 20 }}>{line}</T>
+        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8, marginTop: 2 }}>
+          <T style={{ fontFamily: F.say, fontSize: 28, lineHeight: 32 }}>{power}</T>
+          {p.kind === 'driver' && p.potential > power + 1 ? <T c={C.ink2} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 21 }}>{p.potential} olabilir</T> : null}
+        </View>
+      </View>
+      <View style={{ alignItems: 'flex-end', justifyContent: 'center', paddingLeft: 8, paddingRight: S.edge, gap: 1 }}>
+        <Mark m={x} now={now} />
+        <T style={{ fontFamily: F.say, fontSize: 22, lineHeight: 26 }}>{money(x.price)}</T>
+        {cheaper ? <T c={C.ink2} style={{ fontFamily: F.lean, fontSize: 16, lineHeight: 19, textDecorationLine: 'line-through' }}>{money(x.first!)}</T> : null}
+        {up > 0 ? <T c={C.good} style={{ fontFamily: F.big, fontSize: 17, lineHeight: 20 }}>koltuğuna +{up}</T> : x.wanted ? <T c={C.bad} style={{ fontFamily: F.big, fontSize: 16.5, lineHeight: 20 }}>{x.wanted} takım bakıyor</T> : null}
+      </View>
+    </Tap>
+  );
+}
 
 function Market() {
   const v = useView();
@@ -32,16 +58,18 @@ function Market() {
   const busy = useLeague((s) => s.busy);
   const page = usePage(false, 0.32);
   const width = page.body;
-  const params = useLocalSearchParams<{ tab?: string }>();
+  const params = useLocalSearchParams<{ tab?: string; /** the listing to open on */ kim?: string }>();
+  const now = useNow(30_000);
   const [tab, setTab] = useState<'driver' | 'staff'>(params.tab === 'staff' ? 'staff' : 'driver');
   const [sort, setSort] = useState<Sort>('power');
-  const [open, setOpen] = useState<string | null>(null);
+  const [open, setOpen] = useState<string | null>(params.kim ?? null);
   const [a, b] = seatDrivers(v.me);
   const weak = Math.min(overall(a), overall(b));
+  const ratio = (x: OnSale) => x.price / Math.max(0.1, valueOfPerson(x.person));
   const mine = v.market.filter((m) => m.seller === v.me.key);
   const list = useMemo(() => {
-    const power = (m: Listing) => (m.person.kind === 'driver' ? overall(m.person) : m.person.skill);
-    return v.market.filter((m) => m.person.kind === tab && m.seller !== v.me.key).sort((x, y) => (sort === 'power' ? power(y) - power(x) : sort === 'cheap' ? x.price / valueOfPerson(x.person) - y.price / valueOfPerson(y.person) : x.person.age - y.person.age));
+    const power = (q: OnSale) => (q.person.kind === 'driver' ? overall(q.person) : q.person.skill);
+    return v.market.filter((m) => m.person.kind === tab && m.seller !== v.me.key).sort((x, y) => Number(!!y.star) - Number(!!x.star) || (sort === 'power' ? power(y) - power(x) : sort === 'new' ? y.at - x.at : sort === 'cheap' ? ratio(x) - ratio(y) : x.person.age - y.person.age));
   }, [v.market, v.me.key, tab, sort]);
   const m = v.market.find((x) => x.id === open) ?? null;
   const p = m?.person;
@@ -53,8 +81,6 @@ function Market() {
       setOpen(null);
     }
   };
-  const next: Record<Sort, Sort> = { power: 'cheap', cheap: 'young', young: 'power' };
-  const name: Record<Sort, string> = { power: 'Güce göre', cheap: 'Ucuza göre', young: 'Yaşa göre' };
   return (
     <View style={{ flex: 1, backgroundColor: C.sheet }}>
       <Page stay ground={C.card} share={0.32} head={<Head title="Pazar" right={<T tab c={t.on} style={{ fontFamily: F.tightBold, fontSize: 22.5 }}>{money(v.me.money)}</T>} style={{ paddingBottom: 0 }}><View style={{ marginLeft: -6, marginTop: 6 }}><PaintTabs items={[{ key: 'driver', label: 'Sürücüler' }, { key: 'staff', label: 'Teknik ekip' }]} value={tab} onChange={setTab} up={page.wide} /></View></Head>}>
@@ -67,29 +93,11 @@ function Market() {
           </View>
         ))}
         <View style={{ backgroundColor: C.card }}>
-          <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingHorizontal: S.edge, height: 58 }}><T v="h2">{list.length} {tab === 'driver' ? 'sürücü' : 'kişi'}</T><Tap accessibilityLabel={`${name[sort]} sıralı, değiştir`} onPress={() => setSort(next[sort])} style={{ height: 48, flexDirection: 'row', alignItems: 'center', gap: 7 }}><T v="h3" style={{ fontSize: 15 }}>{name[sort]}</T><Svg width={15} height={15} viewBox="0 0 24 24"><Path d="M4 8l8 8 8-8" fill="none" stroke={C.ink} strokeWidth={3} /></Svg></Tap></View>
-          {list.map((x) => {
-            const g = tag(x);
-            const d = x.person.kind === 'driver' ? x.person : null;
-            const power = d ? overall(d) : (x.person as { skill: number }).skill;
-            const reach = d ? d.potential : power;
-            const share = (n: number) => `${Math.max(3, Math.min(100, ((n - 50) / 50) * 100))}%` as const;
-            return (
-              <Tap key={x.id} accessibilityLabel={`${x.person.name}, gücü ${power}, ${money(x.price)}, ${g.text}`} onPress={() => setOpen(x.id)} style={{ height: 106, flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line }}>
-                <Bust id={x.person.face} team={x.seller} width={102} height={100} style={{ alignSelf: 'flex-end' }} />
-                <View style={{ flex: 1, paddingTop: 13 }}>
-                  <T v="h3" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{x.person.name}</T>
-                  <T v="small" c={C.ink2} numberOfLines={1} style={{ fontSize: 14 }}>{d ? `${d.age} yaşında${x.seller ? `, ${teamInfo(x.seller).short}` : ''}` : ROLE_LABEL[(x.person as { role: 'coach' }).role]}</T>
-                  <View style={{ height: 12, backgroundColor: '#E4E5DF', marginTop: 9, width: 150 }}><View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: share(reach), backgroundColor: t.pale }} /><View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: share(power), backgroundColor: t.ink }} /></View>
-                  <View style={{ width: 150, height: 20, marginTop: 1 }}><T tab style={{ position: 'absolute', left: share(power), marginLeft: -18, fontFamily: F.tightBold, fontSize: 17 }}>{power}</T>{reach > power + 8 && <T tab c={C.ink2} style={{ position: 'absolute', left: share(reach), marginLeft: -18, fontFamily: F.tight, fontSize: 17 }}>{reach}</T>}</View>
-                </View>
-                <View style={{ alignItems: 'flex-end', paddingTop: 13, paddingRight: S.edge }}><T style={{ fontFamily: F.wideBold, fontSize: 20.5, lineHeight: 24 }}>{money(x.price)}</T><T v="strong" c={g.c} style={{ fontSize: 14 }}>{g.text}</T></View>
-              </Tap>
-            );
-          })}
+          <View style={{ backgroundColor: C.lane, paddingHorizontal: S.edge, paddingVertical: 11 }}><T c="#FFFFFF" style={{ fontFamily: F.big, fontSize: 18, lineHeight: 22 }}>{v.phase === 'racing' ? `Yeni isim ${span(v.marketAt - now)} sonra, bekleyen ucuzlar` : 'Pazar yeni sezonda açılır'}</T></View>
+          <View style={{ paddingHorizontal: S.edge, paddingTop: 12, paddingBottom: 12 }}><Seg items={SORTS} value={sort} onChange={setSort} /></View>
+          {list.map((x) => <Row key={x.id} x={x} now={now} weak={weak} onPress={() => setOpen(x.id)} />)}
         </View>
-        {list.length === 0 && <View style={{ paddingHorizontal: S.edge }}><Empty title="Bugün kimse yok" text="Pazar her yarıştan sonra yenilenir. Yarın sabah uğra." /></View>}
-        <T c={C.ink2} style={{ padding: S.edge }}>{tab === 'driver' ? 'Koyu şerit bugün, açık şerit en fazlası. ' : ''}İlk alan kapar. Her yarıştan sonra yenilenir.</T>
+        {list.length === 0 && <View style={{ paddingHorizontal: S.edge }}><Empty title="Bugün kimse yok" text="Yeni isimler gün içinde sekiz kez gelir. Birazdan uğra." /></View>}
       </Page>
       <Sheet open={!!m} onClose={() => setOpen(null)} title={p?.name} note={p ? (p.kind === 'driver' ? `${p.age} yaş, ${mood((p as Driver).form)}` : `${ROLE_LABEL[p.role]}, ${p.age} yaş`) : ''} foot={m && p ? <><Btn label={full && p.kind === 'driver' ? 'Kadroda yer yok' : 'Satın al'} note={money(m.price)} disabled={busy || v.me.money < m.price || (full && p.kind === 'driver') || v.phase !== 'racing'} onPress={() => void buy()} />{v.me.money < m.price ? <T v="small" c={C.bad}>Bütçen {money(m.price - v.me.money)} eksik.</T> : null}</> : null}>
         {p && m && (
@@ -103,6 +111,8 @@ function Market() {
             </View>
             {p.kind === 'driver' && <Skills d={p} />}
             <View>
+              {m.wanted ? <Line label={`${m.wanted} takım daha bakıyor`} value="acele et" tone="bad" /> : null}
+              {m.seller === null ? <Line label={m.star ? 'Yalnız bugün burada' : m.until <= v.round ? 'Bu yarıştan sonra gider' : 'Kalacağı yarış'} value={m.star || m.until <= v.round ? span(v.rounds[v.round - 1].endAt - now) : `${m.until - v.round + 1}`} /> : null}
               <Line label="Değeri" value={money(valueOfPerson(p))} />
               <Line label="Maaşı" note="Her yarıştan sonra" value={money(p.wage)} last={p.kind === 'staff'} />
               {p.kind === 'driver' && <Line label="Senin zayıf koltuğun" value={`${weak}`} note={overall(p) > weak ? `${overall(p) - weak} puan güçlenirsin` : 'Bu sürücü daha güçlü değil, yedek ya da yatırım olur'} last />}

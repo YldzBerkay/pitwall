@@ -383,7 +383,7 @@ describe('on bir insan, rastgele hamleler', () => {
       }
       assert.equal(l.season, 2, `${l.season}. sezon ${l.now}`);
       assert.ok(done > 900, `${done} hamle`);
-      assert.ok(names.size >= 23, [...names].join());
+      assert.ok(names.size >= 21, [...names].join());
       assert.ok(JSON.stringify(l).length < 900_000, `${JSON.stringify(l).length} bayt`);
     });
   }

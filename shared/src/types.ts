@@ -91,7 +91,7 @@ export const FACILITIES: readonly FacilityKey[] = ['tunnel', 'factory', 'simulat
 export type Approach = 'safe' | 'normal' | 'bold' | 'grey';
 export const APPROACHES: readonly Approach[] = ['bold', 'normal', 'safe', 'grey'];
 
-export type JobKind = 'part' | 'future' | 'train' | 'crew' | 'build' | 'spy' | 'repair' | 'test' | 'practice' | 'engine' | 'paint';
+export type JobKind = 'part' | 'future' | 'train' | 'crew' | 'build' | 'spy' | 'repair' | 'test' | 'practice' | 'engine' | 'paint' | 'sale';
 /** What a player's car is painted like. The team keeps its own colours everywhere else. */
 export interface Look { primary: string; secondary: string; accent: string; pattern: string }
 
@@ -136,6 +136,8 @@ export interface JobResult {
   car?: 0 | 1;
   session?: 0 | 1 | 2;
   program?: 'setup' | 'long' | 'parts';
+  /** What a sold driver brought. */
+  paid?: number;
   /** Points won, expected points, and the level before and after. */
   gain?: number;
   expected?: number;
@@ -359,6 +361,10 @@ export interface Listing {
   at: number;
   /** Gone after this round. */
   until: number;
+  /** What was asked at first; it falls while nobody buys. */
+  first?: number;
+  /** Here for one race day only. */
+  star?: true;
 }
 
 // ── Race ───────────────────────────────────────────────────────────────────

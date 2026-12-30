@@ -1,7 +1,7 @@
 /** A driver, in full: who, how good at what, how tired, and what can be done. */
 import { useState } from 'react';
 import { View } from 'react-native';
-import { SKILLS, SKILL_LABEL, TRAIN_ENERGY, TRAIN_HOURS, driverValue, money, num, overall, saleChance, trainCost, trainGain } from '@pitwall/shared';
+import { SKILLS, SKILL_LABEL, TRAIN_ENERGY, TRAIN_HOURS, driverValue, money, num, overall, quickPrice, saleChance, trainCost, trainGain } from '@pitwall/shared';
 import type { Driver, SkillKey } from '@pitwall/shared';
 import { Face, Person } from '@/scene/portrait';
 import { useLeague, useView } from '@/store/league';
@@ -89,7 +89,7 @@ export function DriverSheet({ d, onClose }: { d: Driver | null; onClose: () => v
     <Sheet
       open onClose={close} title={mode === 'train' ? 'Ne çalışsın?' : mode === 'sell' ? 'Satışa çıkar' : d.name} note={mode === 'look' ? `${d.age} yaş, ${d.no} numara` : d.name}
       foot={!mine || v.phase !== 'racing' ? undefined : mode === 'train' ? <Btn label={`${SKILL_LABEL[skill]} çalıştır`} note={`${TRAIN_HOURS} sa, ${money(trainCost(d))}`} disabled={busy || v.me.money < trainCost(d)} onPress={() => void go({ do: 'train', driverId: d.id, skill }, `${d.name.split(' ')[0]} çalışmaya başladı.`)} />
-        : mode === 'sell' ? <Btn label="Pazara koy" note={money(price)} disabled={busy} onPress={() => void go({ do: 'list', person: d.id, price }, `${d.name} pazarda.`)} />
+        : mode === 'sell' ? <><Btn label="Pazara koy" note={money(price)} disabled={busy} onPress={() => void go({ do: 'list', person: d.id, price }, `${d.name} pazarda.`)} /><Btn label="Hemen sat" note={money(quickPrice(d))} kind="quiet" size="s" disabled={busy} onPress={() => void go({ do: 'quickSale', person: d.id }, `${d.name} gitti, ${money(quickPrice(d))} kasada.`)} /></>
           : (
             <>
               <Btn label="Çalıştır" note={why || undefined} disabled={!!why || busy} onPress={() => setMode('train')} />
@@ -131,7 +131,7 @@ export function DriverSheet({ d, onClose }: { d: Driver | null; onClose: () => v
       )}
       {mode === 'sell' && (
         <View style={{ gap: 14 }}>
-          <T c={C.ink2}>Değeri {money(value)}. Ne kadar pahalı koyarsan alıcı o kadar geç çıkar.</T>
+          <T c={C.ink2}>Değeri {money(value)}. Pahalı koyarsan geç satılır.</T>
           {[0.85, 1, 1.1, 1.2, 1.35, 1.5].map((r) => (
             <Tap key={r} accessibilityRole="radio" accessibilityState={{ checked: ratio === r }} accessibilityLabel={`${money(value * r)}, bugün satılma şansı yüzde ${Math.round(saleChance(r, 1) * 100)}`} onPress={() => setRatio(r)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 48, paddingHorizontal: 12, borderRadius: 10, borderWidth: 2, borderColor: ratio === r ? t.ink : C.line, backgroundColor: ratio === r ? C.card : 'transparent' }}>
               <T v="row">{money(value * r)}</T><T v="small" c={C.ink2} tab>bir günde satılma şansı %{Math.round(saleChance(r, 1) * 100)}</T>

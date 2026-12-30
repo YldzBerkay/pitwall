@@ -3,6 +3,7 @@
  * and the plans of the others stay on the server.
  */
 import { axesOf, phaseOf } from './car';
+import { nextMarket, wantedBy } from './market';
 import { reasons } from './news';
 import { lapAt, personOf, setupQuality, standings, yieldOf } from './league';
 import { linesOf } from './commentary';
@@ -48,7 +49,10 @@ export interface LeagueView {
   teams: OpenTeam[];
   /** Keys in championship order. */
   table: TeamKey[];
-  market: Listing[];
+  /** `wanted`: how many other teams could use this driver and pay today. */
+  market: (Listing & { wanted: number })[];
+  /** When the next names come and the prices move. */
+  marketAt: number;
   news: News[];
   results: League['results'];
   last: RaceSummary | null;
@@ -102,7 +106,7 @@ export function viewOf(l: League, key: TeamKey, now: number, userId: string | nu
       };
     }),
     table: standings(l).map((t) => t.key),
-    market: l.market.map((m) => ({ ...m, person: m.seller === key ? personOf(l, m) : m.person })), news: l.news.slice(0, 40), results: l.results, last: l.last,
+    market: l.market.map((m) => ({ ...m, person: m.seller === key ? personOf(l, m) : m.person, wanted: wantedBy(l, m, key) })), marketAt: nextMarket(l, now), news: l.news.slice(0, 40), results: l.results, last: l.last,
     quali: l.race ? { rows: l.race.recipe.quali, grid: l.race.recipe.entries.map((e) => ({ car: e.car, team: e.team, driver: e.driver.name, face: e.driver.face })) } : null,
     race: l.race ? { startAt: l.race.recipe.startAt, lapMs: l.race.recipe.lapMs, laps: l.race.recipe.laps, track: l.race.recipe.track } : null,
     past: l.past, nextSeasonAt: l.nextSeasonAt, best: { axes: best(AXES, (c, a) => c.axes[a]), parts: best(PARTS, (c, p) => c.t.car[p].level) },

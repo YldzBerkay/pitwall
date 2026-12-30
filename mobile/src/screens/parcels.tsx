@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
-import { AXIS_LABEL, FACILITY_LABEL, FACILITY_TEXT, PART_LABEL, SKILL_LABEL, axesOf, ek, futureLevels, lookOf, num, phaseOf, stopTime, teamInfo } from '@pitwall/shared';
+import { AXIS_LABEL, FACILITY_LABEL, FACILITY_TEXT, PART_LABEL, SKILL_LABEL, axesOf, ek, futureLevels, lookOf, money, num, phaseOf, stopTime, teamInfo } from '@pitwall/shared';
 import type { AxisKey, JobResult, Look } from '@pitwall/shared';
 import { haptic } from '@/lib/haptics';
 import { sfx } from '@/lib/sfx';
@@ -27,6 +27,7 @@ export function parcelTitle(r: JobResult): string {
   if (r.kind === 'practice') return `${r.session! + 1}. antrenman bitti`;
   if (r.kind === 'engine') return `${r.car! + 1}. araçta yeni motor`;
   if (r.kind === 'paint') return 'Boya kurudu';
+  if (r.kind === 'sale') return `${r.name} satıldı`;
   return `${r.car! + 1}. araç onarıldı`;
 }
 
@@ -67,6 +68,7 @@ function Inside({ r }: { r: JobResult }) {
   if (r.kind === 'practice') return <Learnt r={r} />;
   if (r.kind === 'engine') return <View style={{ gap: 6 }}><T v="hero" c={t.ink}>%{r.from} → %100</T><T c={C.ink2}>Yeni motor çalıştı, güç tam.</T></View>;
   if (r.kind === 'paint') return <View style={{ gap: 14 }}><PaintChips look={lookOf(v.me.key, v.me.look)} /><T c={C.ink2}>Araban garajda, yeni renkleriyle seni bekliyor.</T></View>;
+  if (r.kind === 'sale') return <View style={{ gap: 6 }}><T v="hero" c={C.good}>+{money(r.paid!)}</T><T c={C.ink2}>{r.target ? `Yeni takımı ${teamInfo(r.target).name}.` : 'Başka bir seriden bir takım aldı.'} Koltuğu boşaldı.</T></View>;
   const s = r.spy!;
   const team = teamInfo(s.target).name;
   if (!s.ok) return <T>{team} garajında fark edildi, eli boş döndü. Padokta dedikodu çıkarsa şaşırma.</T>;
@@ -97,6 +99,7 @@ function brief(r: JobResult): string {
   if (r.kind === 'practice') return `${LEARNT[r.program!]} %${r.to}`;
   if (r.kind === 'engine') return `%${r.from} yerine %100`;
   if (r.kind === 'paint') return 'araban yeni renklerinde';
+  if (r.kind === 'sale') return `+${money(r.paid!)}`;
   return r.spy!.ok ? 'bütün sayılar açık' : 'eli boş döndü';
 }
 

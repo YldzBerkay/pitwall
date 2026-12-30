@@ -14,6 +14,7 @@ import {
 import { nextInQueue } from './act';
 import { assistantTurn, botTurn } from './bot';
 import { askQuestion } from './events';
+import { fillMarket, isMarketHour, leaveMarket, marketRound } from './market';
 import { newsOf } from './news';
 import { scrutiny, whispers } from './scrutiny';
 import { allBotsVote, chatter, closeVote, openVote, paddockTick, pairUp, ruleOn, settleDuels } from './paddock';
@@ -207,7 +208,7 @@ export function createLeague(input: { id: string; seed: number; config: LeagueCo
     pay(t, now, 0, 'start', info.money);
   }
   for (let i = next; i < people.length; i++) l.pool.push(makeStaff(r, people[i], ROLES[i % ROLES.length], clamp(54 + gauss(r) * 13, 28, 88), 0, `st${i}`));
-  refreshMarket(l, now);
+  fillMarket(l, now);
   for (const t of teamList(l)) {
     t.offers = makeOffers(t, t.expected, 0, l.seed, rivalsOf(l, t));
     askQuestion(l, t, 1, now);
@@ -224,28 +225,6 @@ export const rivalsOf = (l: League, t: TeamState): TeamKey[] => {
 };
 
 // ── Market ─────────────────────────────────────────────────────────────────
-
-export const MARKET_DRIVERS = 14;
-export const MARKET_STAFF = 7;
-
-export function refreshMarket(l: League, at: number): void {
-  const round = l.now;
-  for (const x of l.market.filter((m) => m.seller === null && m.until <= round)) l.pool.push(x.person);
-  l.market = l.market.filter((m) => m.seller !== null || m.until > round);
-  for (const kind of ['driver', 'staff'] as const) {
-    const want = kind === 'driver' ? MARKET_DRIVERS : MARKET_STAFF;
-    while (l.market.filter((m) => m.seller === null && m.person.kind === kind).length < want) {
-      const free = l.pool.filter((p) => p.kind === kind && !(p.kind === 'driver' && p.injured));
-      if (!free.length) break;
-      const r = nextRand(l);
-      const person = pick(r, free);
-      l.pool.splice(l.pool.indexOf(person), 1);
-      if (person.kind === 'driver') Object.assign(person, { energy: 100, form: Math.round(between(r, 42, 60)) });
-      const value = valueOfPerson(person);
-      l.market.push({ id: `m${l.draws}`, person, value, price: round2(Math.max(0.2, value * between(r, 0.82, 1.32))), seller: null, at, until: round + 1 + Math.floor(r() * 3) });
-    }
-  }
-}
 
 /** Chance that a listed driver is sold within an hour. The closer to the value, the sooner; whoever waits long gets luckier, so nobody is stuck. */
 const hourChance = (price: number, value: number, waited: number): number => Math.min(0.6, 0.105 * Math.exp(-(price / Math.max(0.1, value) - 1) * 7.2) * (1 + Math.max(0, waited / DAY - 1) * 0.8));
@@ -287,6 +266,8 @@ export function sell(l: League, m: Listing, buyer: TeamState | null, at: number)
       buyer.staff[p.role] = p;
     }
   } else l.pool.push(m.person);
+  // Whoever sold hears about it: it hangs in the garage like finished work.
+  if (from?.userId) from.results.unshift({ id: `satis-${m.id}`, kind: 'sale', at, seen: false, name: m.person.name, paid: m.price, ...(buyer ? { target: buyer.key } : {}) });
   if (from || (buyer && m.price > 3)) newsOf.transfer(l, m, from, buyer, at);
 }
 
@@ -605,7 +586,7 @@ function quarter(l: League, n: number, at: number): void {
 }
 
 function nextRound(l: League, at: number): void {
-  refreshMarket(l, at);
+  leaveMarket(l);
   for (const t of teamList(l)) {
     t.knowledge = emptyKnowledge(roundNow(l));
     const old = t.plan;
@@ -705,7 +686,9 @@ function newSeason(l: League, at: number): void {
   };
   for (const p of l.pool) if (p.kind === 'driver') winter(p);
   for (const m of l.market) if (m.person.kind === 'driver') winter(m.person);
-  l.market = l.market.filter((m) => m.seller === null);
+  // Their days were counted in last season's races: everybody goes home and the market opens afresh.
+  for (const m of l.market) if (m.seller === null) l.pool.push(m.person);
+  l.market = [];
   table.forEach((t, i) => {
     // New rules every year: the car starts over, a part of what was learnt stays.
     t.expected = i + 1;
@@ -732,6 +715,7 @@ function newSeason(l: League, at: number): void {
     Object.assign(t, { points: 0, history: [], tests: TESTS_PER_SEASON, spyBonus: {}, ...freshEngines(l.rounds.length), grey: [], intel: {}, veil: 0, protests: [], stay: false, joinedRound: 0, activeRounds: 0, seenAt: Math.max(t.seenAt, at - DAY) });
   });
   nextRound(l, at);
+  fillMarket(l, at);
 }
 
 /** A league that was begun with an older version of the game gets what is new and goes on. */
@@ -779,6 +763,7 @@ export function advance(l: League, now: number): boolean {
     else {
       l.tick += HOUR;
       if (l.phase === 'racing') {
+        if (isMarketHour(l, at)) marketRound(l, at);
         outsideBuyers(l, at);
         paddockTick(l, at);
         for (const t of teamList(l)) {

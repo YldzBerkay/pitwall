@@ -9,6 +9,7 @@ import {
   AD_SKIPS_PER_RACE, AD_SKIP_MS, CREW_HOURS, ENGINE_COST, ENGINE_DROP, ENGINE_HOURS, FUTURE_FROM, VEIL_COST, HOUR, MAX_FACILITY, queueSize, SKIPS_PER_RACE, SPY_COST, SPY_HOURS, PAINT_HOURS, PRACTICE_HOURS, TEST_COST, TEST_HOURS, TRAIN_ENERGY, TRAIN_HOURS, buildCost, buildHours, crewCost, partCost, partHours, partSlots, pay,
   repairCost, repairHours, skipPrice, trainCost, valueOfPerson,
 } from './economy';
+import { quickPrice } from './market';
 import { finishJob, fixSeats, lapAt, midOf, personOf, roundNow, sell } from './league';
 import { clamp, round2 } from './rng';
 import { openZones } from './sponsors';
@@ -50,6 +51,7 @@ export type Command =
   | { do: 'buy'; listing: string }
   | { do: 'list'; person: string; price: number }
   | { do: 'unlist'; listing: string }
+  | { do: 'quickSale'; person: string }
   | { do: 'fire'; person: string }
   | { do: 'seat'; seat: 0 | 1; driverId: string }
   | { do: 'call'; car: 0 | 1; compound: Compound }
@@ -365,6 +367,20 @@ function run(l: League, t: TeamState, c: Command, now: number, n: number): ActRe
       const value = valueOfPerson(d);
       if (!(c.price >= value * 0.5 - 0.01 && c.price <= value * 1.5 + 0.01)) return no('price');
       l.market.push({ id: `m${l.draws++}`, person: d, value, price: round2(c.price), seller: t.key, at: now, until: Number.MAX_SAFE_INTEGER });
+      return yes;
+    }
+    case 'quickSale': {
+      const d = t.drivers.find((x) => x.id === c.person);
+      if (!d) return no('unknown');
+      const listed = l.market.findIndex((m) => m.person.id === d.id);
+      if (staying(l, t, d.id) < 2) return no('few');
+      if (d.since === n && l.now > 0) return no('fresh');
+      if (listed >= 0) l.market.splice(listed, 1);
+      t.drivers = t.drivers.filter((x) => x !== d);
+      t.jobs = t.jobs.filter((j) => j.driverId !== d.id);
+      pay(t, now, n, 'sell', quickPrice(d), d.name);
+      l.pool.push(d);
+      fixSeats(t);
       return yes;
     }
     case 'unlist': {

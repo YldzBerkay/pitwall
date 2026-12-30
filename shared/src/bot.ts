@@ -5,6 +5,7 @@
  * through `act`. It weighs what a move brings on the next circuits against
  * what it costs; `botSkill` blurs that judgement and `bot` (its style) bends it.
  */
+import { HEAD_START } from './market';
 import { AXIS_PARTS, LEAN_CARE, MAX_LEVEL, axesOf, leanWish, need, partGain, trustOf } from './car';
 import {
   ENGINE_COST, FUTURE_FROM, HOUR, MAX_FACILITY, SKILL_WEIGHT, buildCost, driverValue, overall, partCost, partHours, partSlots, prizeOf, repairCost, trainGain, valueOfPerson,
@@ -153,7 +154,7 @@ function market(l: League, t: TeamState, r: Rand, at: number): void {
   // With a full till a place on the grid is worth more than the money.
   const rich = Math.max(0, Math.min(1, (t.money - 14) / 24));
   const free = t.money - keep;
-  const drivers = l.market.filter((m) => m.person.kind === 'driver' && m.seller !== t.key).map((m) => {
+  const drivers = l.market.filter((m) => m.person.kind === 'driver' && m.seller !== t.key && (m.seller !== null || at - m.at >= HEAD_START)).map((m) => {
     const d = m.person as typeof weaker;
     const better = overall(d) - overall(weaker);
     // A place gained is worth money every race that is left; a young one keeps its price.

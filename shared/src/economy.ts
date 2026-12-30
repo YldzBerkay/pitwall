@@ -262,7 +262,7 @@ export function pay(team: TeamState, at: number, round: number, kind: TeamState[
   if (team.finance.length > keep) team.finance.length = keep;
 }
 
-export const JOB_LABEL: Record<JobKind, string> = { part: 'Parça', future: 'Gelecek sezonun aracı', train: 'Sürücü antrenmanı', crew: 'Pit çalışması', build: 'İnşaat', spy: 'Casus', repair: 'Onarım', test: 'Gizli test', practice: 'Antrenman', engine: 'Motor değişimi', paint: 'Boya' };
+export const JOB_LABEL: Record<JobKind, string> = { part: 'Parça', future: 'Gelecek sezonun aracı', train: 'Sürücü antrenmanı', crew: 'Pit çalışması', build: 'İnşaat', spy: 'Casus', repair: 'Onarım', test: 'Gizli test', practice: 'Antrenman', engine: 'Motor değişimi', paint: 'Boya', sale: 'Satış' };
 /** "1.234,5" - written by hand, because not every phone knows the Turkish way. */
 export function num(x: number, digits = 0): string {
   const [whole, part] = Math.abs(x).toFixed(digits).split('.');
