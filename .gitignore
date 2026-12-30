@@ -45,3 +45,8 @@ Thumbs.db
 .idea/
 .vscode/
 *.swp
+
+# renders
+tools/blender/out/
+tools/**/node_modules/
+__pycache__/

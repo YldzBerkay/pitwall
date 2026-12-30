@@ -3,7 +3,7 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
-  "description": "Pit Wall'ın saf oyun formülleri: ekonomi, fabrika, yarış motoru. mobile ve server ikisi de buradan okur.",
+  "description": "Pit Wall'ın saf oyun çekirdeği: yarış, geliştirme, pazar, botlar, sezon. Sunucu, uygulama ve denge simülatörü aynı kodu çalıştırır.",
   "main": "./src/index.ts",
   "types": "./src/index.ts",
   "exports": {
@@ -11,9 +11,13 @@
     "./*": "./src/*.ts"
   },
   "scripts": {
-    "typecheck": "tsc --noEmit -p ."
+    "typecheck": "tsc --noEmit -p .",
+    "test": "tsx --test test/*.test.ts",
+    "sim": "tsx sim/season.ts"
   },
   "devDependencies": {
-    "typescript": "~5.9.0"
+    "typescript": "~5.9.0",
+    "tsx": "^4.19.0",
+    "@types/node": "^24.0.0"
   }
 }

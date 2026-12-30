@@ -1,110 +1,224 @@
 /**
- * Money that is not RP.
+ * Prices, durations and payouts.
  *
- * RP is the soft currency the whole game runs on. Altın ("gold") is the
- * premium one: it can only be earned by watching a rewarded ad or bought with
- * real money, and it buys things that are either faster or safer than the RP
- * route — never things that are impossible without it. The rewarded-ad cap
- * follows the usual mobile guidance (8-12 a day for strategy titles) and the
- * rule that a patient player should progress at roughly two thirds of a
- * paying player's pace. See docs/paddock-research.md §2.1.
- *
- * The ad and purchase calls here are hooks: the real SDKs are wired in later.
+ * Two currencies, and they never meet:
+ *  - Bütçe (M): earned by racing, spent on the team, gone at the end of the
+ *    season. It is never sold and cannot be bought with Jeton: a store may not
+ *    sell money that expires, and nobody should buy a championship.
+ *  - Jeton: kept for ever, on the account and not in the league. Bought, won at
+ *    the end of a season, or earned with ads. It opens leagues and slots, buys
+ *    clothes and paint, and shortens waiting within a daily limit.
  */
+import type { Approach, Driver, FacilityKey, Job, JobKind, SkillKey, Staff, StaffRole, TeamKey, TeamState } from './types';
+import { SKILLS } from './types';
+import { clamp, round2 } from './rng';
+
+export const HOUR = 3_600_000;
+export const MIN = 60_000;
+export const DAY = 24 * HOUR;
+
+// ── People ─────────────────────────────────────────────────────────────────
+
+export const SKILL_LABEL: Record<SkillKey, string> = { pace: 'Hız', craft: 'Mücadele', tyre: 'Lastik', focus: 'İstikrar', wet: 'Yağmur', start: 'Kalkış' };
+export const SKILL_WEIGHT: Record<SkillKey, number> = { pace: 0.42, craft: 0.17, tyre: 0.14, focus: 0.14, wet: 0.07, start: 0.06 };
+export const overall = (d: Pick<Driver, 'skills'>): number => Math.round(SKILLS.reduce((s, k) => s + d.skills[k] * SKILL_WEIGHT[k], 0));
+const exact = (d: Pick<Driver, 'skills'>): number => SKILLS.reduce((s, k) => s + d.skills[k] * SKILL_WEIGHT[k], 0);
+
+export const ROLE_LABEL: Record<StaffRole, string> = { designer: 'Tasarım şefi', engineer: 'Yarış mühendisi', coach: 'Sürücü koçu', chief: 'Baş mekanik' };
+export const ROLE_TEXT: Record<StaffRole, string> = {
+  designer: 'Her parça işinden daha çok gelişim puanı.',
+  engineer: 'Antrenmandan daha çok bilgi, yarışta daha doğru kararlar.',
+  coach: 'Sürücüler daha hızlı gelişir.',
+  chief: 'Daha hızlı pit durağı ve onarım.',
+};
+
+export function driverValue(d: Driver): number {
+  const o = exact(d);
+  const room = Math.max(0, d.potential - o);
+  const young = d.age <= 21 ? 1 + room * 0.035 : d.age <= 25 ? 1 + room * 0.024 : d.age <= 29 ? 1 + room * 0.01 : 1;
+  const old = d.age >= 35 ? 0.6 : d.age >= 33 ? 0.76 : d.age >= 31 ? 0.9 : 1;
+  return round2(1.35 * Math.exp((o - 65) / 9.6) * young * old * (d.injured ? 0.85 : 1));
+}
+export const staffValue = (s: Staff): number => round2(0.55 * Math.exp((s.skill - 50) / 17));
+export const valueOfPerson = (x: Driver | Staff): number => (x.kind === 'driver' ? driverValue(x) : staffValue(x));
+export const driverWage = (d: Driver): number => round2(0.06 + driverValue(d) * 0.046);
+export const staffWage = (s: Staff): number => round2(0.03 + staffValue(s) * 0.045);
+
+// ── Facilities ─────────────────────────────────────────────────────────────
+
+export const MAX_FACILITY = 5;
+export const FACILITY_LABEL: Record<FacilityKey, string> = { tunnel: 'Rüzgâr tüneli', factory: 'Atölye', simulator: 'Simülatör', pitHall: 'Pit garajı', marketing: 'Pazarlama' };
+export const FACILITY_TEXT: Record<FacilityKey, string> = {
+  tunnel: 'Parça işleri seviye başına %6 daha çok puan getirir.',
+  factory: 'Parça işleri seviye başına %6 daha kısa sürer. 2. seviyede sıraya iş koyabilirsin, 4. seviyede üçüncü tezgâh açılır.',
+  simulator: 'Sürücü antrenmanı seviye başına %10 daha verimli. Antrenman seansları daha çok bilgi verir.',
+  pitHall: 'Pit ekibi daha hızlı gelişir, onarım daha kısa sürer.',
+  marketing: 'Sponsorlar seviye başına %7 daha çok öder. Her seviye araçta yeni bir reklam alanı açar.',
+};
+export const buildCost = (to: number): number => [0, 2.2, 3.8, 5.8, 8.4, 11.5][to] ?? 99;
+export const buildHours = (to: number): number => [0, 5, 9, 14, 20, 28][to] ?? 99;
+
+// ── Handicap: the wind tunnel table of the real sport ──────────────────────
 
 /**
- * Oyunun tek ekonomi knob'u.
- *
- * Katalogdaki göreli ağırlıkları RP'ye çevirir. Ne satın aldığına göre
- * okunmalı: en ucuz araç geliştirmesi 750 RP, orta sıra takım yarış başına
- * ~1.100 RP kazanır. Sponsor, ödül, maaş, transfer, fabrika ve casusluk
- * fiyatlarının HEPSİ bunu okur — ekonomi tek yerden ayarlanabilsin diye.
+ * The lower a team stands, the more time it gets in the tunnel. 1st 58%,
+ * 11th 125%. This is what lets the last team catch the first one, as long as
+ * somebody works on the car every day.
  */
-export const ECONOMY_SCALE = 1.5;
+export const tunnelShare = (standing: number): number => [0.58, 0.68, 0.77, 0.85, 0.92, 0.98, 1.04, 1.1, 1.15, 1.2, 1.25][clamp(Math.round(standing), 1, 11) - 1];
 
-export const GOLD_PER_AD = 1;
-export const ADS_PER_DAY = 8;
+/** Learning from others: for every level a part is behind the best one in the league, 3% more, at most 30%. */
+export const copyShare = (behind: number): number => 1 + clamp(behind * 0.03, 0, 0.3);
+
+// ── Jobs ───────────────────────────────────────────────────────────────────
 
 /**
- * Sabit kur.
- *
- * Altın hiçbir zaman tek yol değildir: `goldPrices`'taki her satırın
- * `rpPrices`'ta bir karşılığı vardır. Kur, Altın'ın ne kadar "değerli"
- * olduğunu tek yerde söyler, böylece bir Altın fiyatı uydurulduğunda RP
- * karşılığı da hesaplanabilir.
+ * Three ways to make a part, for three kinds of day: a gamble that is ready at
+ * once, an ordinary shift, and a long one for people who look in once a day.
  */
-export const GOLD_TO_RP = 50;
+export const APPROACH: Record<Approach, { label: string; text: string; time: number; cost: number; lo: number; hi: number }> = {
+  bold: { label: 'Cesur', text: 'Çabuk biter. Ya büyük sıçrama ya hayal kırıklığı.', time: 0.66, cost: 0.9, lo: 0.2, hi: 1.66 },
+  normal: { label: 'Dengeli', text: 'Beklediğini aşağı yukarı alırsın.', time: 1, cost: 1, lo: 0.78, hi: 1.24 },
+  safe: { label: 'Uzun mesai', text: 'İki kattan uzun sürer, neredeyse iki kat getirir. Uyurken çalışsınlar.', time: 2.3, cost: 1.85, lo: 1.72, hi: 1.98 },
+};
 
-/**
- * Hızlandırma fiyatı, saat başına.
- *
- * Yarış gününde de aynıdır — baskı takvimin kendisinden gelsin, fiyat
- * oyunundan değil. 6 saatlik bir geliştirme 30 Altın (1.500 RP eşdeğeri)
- * eder, yani o geliştirmenin RP fiyatının iki katı: sabır her zaman daha
- * ucuzdur, Altın yalnızca acele satar.
- */
-export const GOLD_PER_HOUR = 5;
+export const PART_XP = 140;
+export const partCost = (level: number, a: Approach): number => round2((0.3 + 0.066 * level) * APPROACH[a].cost);
+export const partHours = (level: number, a: Approach, factory: number): number => (1.1 + 0.3 * level) * APPROACH[a].time * (1 - 0.06 * factory);
+export const partSlots = (factory: number): number => (factory >= 4 ? 3 : 2);
+/** Mean points one job brings. */
+export const partYield = (tunnel: number, designer: number, standing: number, behind: number): number =>
+  PART_XP * (1 + tunnel * 0.06) * (1 + designer * 0.0026) * tunnelShare(standing) * copyShare(behind);
+/** From this level the workshop takes one more job per bench in advance. */
+export const QUEUE_FACTORY = 2;
 
-/**
- * Bedava Altın'ın RP'ye dönüşümüne günlük tavan.
- *
- * Günde 8 reklam = 8 Altın = 400 RP eşdeğeri; yarış döngüsü ~2,5 gün olduğu
- * için tavansız bırakılırsa bedava gelir bir yarışın tamamını karşılar ve
- * ekonomi şişer. Tavan yalnızca DÖNÜŞÜME uygulanır — hızlandırmada tavan
- * yoktur, çünkü orada Altın zaman satın alır, para değil.
- */
-export const GOLD_TO_RP_DAILY_CAP = 6;
-
-/** Kalan süreyi Altın'a çevirir: saat başı, yukarı yuvarlanarak. Biten iş bedava. */
-export const skipCostGold = (remainingMs: number): number =>
-  Math.ceil(Math.max(0, remainingMs) / 3_600_000) * GOLD_PER_HOUR;
-
-export interface GoldPack {
-  key: string;
-  gold: number;
-  /** Fallback price label until the store returns the localised one. */
-  priceLabel: string;
-  /** Product id as it must be created in App Store Connect / Google Play. */
-  sku: string;
+export const TRAIN_HOURS = 4;
+export const TRAIN_ENERGY = 11;
+export const trainCost = (d: Driver): number => round2(0.12 + Math.max(0, exact(d) - 60) * 0.006);
+/** Points of one skill from one training, 0..1.4. */
+export function trainGain(d: Driver, skill: SkillKey, simulator: number, coach: number): number {
+  const age = d.age <= 20 ? 1.45 : d.age <= 23 ? 1.25 : d.age <= 27 ? 1 : d.age <= 31 ? 0.7 : d.age <= 34 ? 0.42 : 0.25;
+  const room = clamp((d.potential - exact(d)) / 11, 0, 1.25);
+  const top = clamp((99 - d.skills[skill]) / 14, 0, 1);
+  return round2(0.72 * age * (0.12 + room) * top * (1 + simulator * 0.1) * (1 + coach * 0.004));
 }
 
-/** Büyük paket Altın başına daha ucuzdur: +%20 ve +%39 değer. */
-export const goldPacks: GoldPack[] = [
-  { key: 'pit-pass', gold: 60, priceLabel: '₺49,99', sku: 'com.yberkayarda.pitwall.gold5' },
-  { key: 'paddock', gold: 180, priceLabel: '₺129,99', sku: 'com.yberkayarda.pitwall.gold15' },
-  { key: 'motorhome', gold: 500, priceLabel: '₺299,99', sku: 'com.yberkayarda.pitwall.gold40' },
+export const CREW_HOURS = 3;
+export const crewCost = (crew: number): number => round2(0.08 + crew * 0.0016);
+export const crewGain = (crew: number, pitHall: number, chief: number): number => round2(Math.max(0.12, (100 - crew) * 0.034) * (1 + pitHall * 0.09) * (1 + chief * 0.0032));
+
+export const SPY_HOURS = 5;
+export const SPY_COST = 0.55;
+export const SPY_CHANCE = 0.72;
+
+export const repairCost = (condition: number): number => round2(0.05 + (100 - condition) * 0.013);
+export const repairHours = (condition: number, pitHall: number, chief: number): number => (0.5 + (100 - condition) * 0.045) * (1 - pitHall * 0.06) * (1 - chief * 0.002);
+
+export const TEST_COST = 1.4;
+export const TESTS_PER_SEASON = 3;
+
+/** A normal stop by this crew, seconds. */
+export const stopTime = (crew: number): number => round2(3.35 - crew * 0.0125 + 0.17);
+
+// ── Shortening the wait ────────────────────────────────────────────────────
+
+/** Between two races. Everybody meets the same ceiling, paying or not. */
+export const SKIPS_PER_RACE = 2;
+export const AD_SKIPS_PER_RACE = 3;
+export const AD_SKIP_MS = 30 * MIN;
+export const skipPrice = (job: Pick<Job, 'endsAt'>, now: number): number => Math.max(5, Math.ceil((job.endsAt - now) / (12 * MIN)));
+
+// ── Income ─────────────────────────────────────────────────────────────────
+
+/** Per car, by finishing position. */
+export const prizeOf = (pos: number, out: boolean): number => (out ? 1 : round2(1.15 + 1.35 * ((22 - pos) / 21) ** 1.4));
+/** Paid when the better car reaches the target of the day. */
+export const TARGET_BONUS = 1.1;
+/** What the owner asks for in one race: the better car here or higher. */
+export const raceTarget = (goal: number): number => clamp(goal * 2 - 1, 1, 20);
+
+/** Money a team begins with, `season` 1 or later: later seasons start more even. */
+export const startMoney = (base: number, expected: number, first: boolean): number => (first ? base : round2(32 + (11 - expected) * 0.9));
+
+/** What the owner expects at the end of the season: a little more than the paper says, most of all from small teams. */
+export const seasonGoal = (expected: number): number => [1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 8][clamp(expected, 1, 11) - 1];
+
+/** Rent, power and people of the buildings, per level and race. */
+export const UPKEEP = 0.05;
+
+// ── Jeton ──────────────────────────────────────────────────────────────────
+
+export interface Pack { sku: string; name: string; jeton: number; tl: string; usd: string; note?: string }
+export const PACKS: readonly Pack[] = [
+  { sku: 'com.yberkayarda.pitwall.jeton100', name: 'Cep', jeton: 100, tl: '₺59,99', usd: '$0.99' },
+  { sku: 'com.yberkayarda.pitwall.jeton550', name: 'Pit', jeton: 550, tl: '₺249,99', usd: '$4.99', note: '%10 fazla' },
+  { sku: 'com.yberkayarda.pitwall.jeton1200', name: 'Garaj', jeton: 1200, tl: '₺499,99', usd: '$9.99', note: '%20 fazla' },
+  { sku: 'com.yberkayarda.pitwall.jeton2600', name: 'Fabrika', jeton: 2600, tl: '₺999,99', usd: '$19.99', note: '%30 fazla' },
 ];
+export const START_JETON = 60;
+export const LEAGUE_PRICE = 200;
+export const LEAGUE_ADS = 5;
+export const LEAGUE_ADS_HOURS = 72;
+export const SLOT_PRICE = 300;
+export const FREE_SLOTS = 2;
+export const MAX_SLOTS = 4;
+export const JETON_PER_AD = 2;
+export const JETON_ADS_PER_DAY = 3;
+export const ADS_PER_DAY = 8;
+/** Every seventh day in a row with the daily list done. */
+export const STREAK_DAYS = 7;
+export const STREAK_JETON = 30;
+export const RACE_AD_SHARE = 0.5;
 
-/**
- * Bir tarihin gün anahtarı. Varsayılanı YOKTUR: "hangi gün" sorusunun cevabı
- * istemcide cihazın takvimi, sunucuda UTC'dir ve ikisini karıştırmak günlük
- * tavanın gün değiştirilerek aşılmasına yol açar. Çağıran hangi saati
- * kastettiğini söylemek zorunda.
- */
-export const dayKey = (d: Date): string => `${d.getUTCFullYear()}-${d.getUTCMonth() + 1}-${d.getUTCDate()}`;
+const SEASON_JETON = [150, 100, 70, 50, 40, 32, 26, 22, 20, 20, 20];
+/** What a season pays into the account. */
+export function seasonJeton(pos: number, goal: number, expected: number, humans: number, active: number): { total: number; place: number; goal: number; climb: number; scale: number } {
+  const place = SEASON_JETON[pos - 1] ?? 20;
+  const met = pos <= goal ? 40 : 0;
+  const climb = Math.max(0, expected - pos) * 12;
+  const scale = active < 0.6 ? 0 : humans >= 6 ? 1 : humans >= 3 ? 0.7 : 0.4;
+  return { total: Math.round((place + met + climb) * scale), place, goal: met, climb, scale };
+}
+/** Manager points of one race: the weaker the team was expected to be, the more a place is worth. */
+export const racePointsXp = (bestPos: number, points: number, expected: number, met: boolean): number =>
+  Math.round(10 + points * 0.8 + Math.max(0, expected * 2 - bestPos) * 2.2 + (met ? 12 : 0));
+export const seasonXp = (pos: number, expected: number, goal: number): number => Math.round((12 - pos) * 22 + Math.max(0, expected - pos) * 40 + (pos <= goal ? 80 : 0) + (pos === 1 ? 250 : 0));
 
-/**
- * Altın fiyatları.
- *
- * KURAL: buradaki her anahtarın `rpPrices`'ta bir karşılığı OLMAK ZORUNDA.
- * Sadece Altın'la açılan hiçbir şey yoktur; Altın yalnızca hızlandırır ya da
- * bekleme yerine ödeme imkânı verir.
- */
-export const goldPrices = {
-  /** Profesyonel ajan: yakalanma riski yok. */
-  premiumAgent: 15,
-  hide1Day: 3,
-  hide3Days: 8,
-  hide7Days: 20,
-  /** Bir sezonluk ikinci antrenman koltuğu. */
-  secondTrainingSeat: 40,
-} as const;
-
-/** Aynı şeylerin RP fiyatı. `goldPrices` ile birebir aynı anahtarlar. */
-export const rpPrices: Record<keyof typeof goldPrices, number> = {
-  premiumAgent: 900,
-  hide1Day: 200,
-  hide3Days: 500,
-  hide7Days: 1200,
-  secondTrainingSeat: 2500,
+export interface Rank { key: string; name: string; from: number }
+/** The career ladder of a manager. */
+export const RANKS: readonly Rank[] = [
+  { key: 'stajyer', name: 'Stajyer', from: 0 },
+  { key: 'karting', name: 'Karting ustası', from: 200 },
+  { key: 'telsiz', name: 'Telsizin sesi', from: 600 },
+  { key: 'stratejist', name: 'Stratejist', from: 1300 },
+  { key: 'pitduvari', name: 'Pit duvarı', from: 2400 },
+  { key: 'mudur', name: 'Sportif direktör', from: 4000 },
+  { key: 'patron', name: 'Takım patronu', from: 6500 },
+  { key: 'sampiyon', name: 'Şampiyon yapan', from: 10000 },
+  { key: 'hanedan', name: 'Hanedan', from: 15000 },
+  { key: 'efsane', name: 'Efsane', from: 22000 },
+];
+export const rankOf = (xp: number): { rank: Rank; index: number; next: Rank | null; share: number } => {
+  let i = 0;
+  while (i + 1 < RANKS.length && xp >= RANKS[i + 1].from) i++;
+  const next = RANKS[i + 1] ?? null;
+  return { rank: RANKS[i], index: i, next, share: next ? (xp - RANKS[i].from) / (next.from - RANKS[i].from) : 1 };
 };
+
+// ── Money moves ────────────────────────────────────────────────────────────
+
+export function pay(team: TeamState, at: number, round: number, kind: TeamState['finance'][number]['kind'], amount: number, note?: string): void {
+  if (!amount) return;
+  team.money = round2(team.money + amount);
+  team.finance.unshift({ at, round, kind, amount: round2(amount), ...(note ? { note } : {}) });
+  if (team.finance.length > 60) team.finance.length = 60;
+}
+
+export const JOB_LABEL: Record<JobKind, string> = { part: 'Parça', train: 'Sürücü antrenmanı', crew: 'Pit çalışması', build: 'İnşaat', spy: 'Casus', repair: 'Onarım' };
+/** "1.234,5" - written by hand, because not every phone knows the Turkish way. */
+export function num(x: number, digits = 0): string {
+  const [whole, part] = Math.abs(x).toFixed(digits).split('.');
+  return `${x < 0 && Number(Math.abs(x).toFixed(digits)) !== 0 ? '−' : ''}${whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}${part ? `,${part}` : ''}`;
+}
+export const money = (m: number): string => `${num(m, Math.abs(m) >= 100 ? 0 : Math.abs(m) < 10 ? 2 : 1)} M`;
+export type Standing = { key: TeamKey; points: number };

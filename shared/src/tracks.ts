@@ -1,284 +1,197 @@
 /**
- * The calendar: twenty-three circuits and what each one asks of a car.
- *
- * A track is described by how it splits its reward between the three car
- * stats (`demand`), how likely it is to rain there, how hard it is on
- * machinery, how easy it is to overtake, and the race-distance numbers the
- * lap engine needs (laps, a base lap time, the cost of a pit stop). Those are
- * what turn "MOTOR 67" from a bar on a screen into a result: a power circuit
- * pays for engine, a twisty one pays for grip, a street circuit punishes a bad
- * grid slot and breaks cars.
- *
- * Everything here is fictional on purpose. Several real circuits protect their
- * outline and their name as trademarks, and the official race titles belong
- * to the sport's promoter — so the names are invented, and the `layout`
- * shapes are original designs that read as a type of circuit (street, power,
- * flowing) without tracing any real one. Country codes are the only real thing.
+ * Twenty-four circuits, all invented: names, outlines and race titles of real
+ * ones are protected, so only the country is real. The numbers follow the
+ * kinds of circuit the real calendar has.
  */
-
-export type TrackFit = 'green' | 'yellow' | 'red';
-
-export interface TrackDemand {
-  motor: number;
-  aero: number;
-  grip: number;
-}
-
-/** A point on the map, both axes 0-1. Layouts are closed loops; the first point is the start line. */
-export interface Point {
-  x: number;
-  y: number;
-}
-
-export type TrackRegion = 'europe' | 'middleEast' | 'asiaPacific' | 'americas';
-
-/**
- * How often race control has to step in here, per race. Calibrated from the
- * 2024-2025 seasons and the official per-circuit figures F1 publishes before
- * each round (see docs/race-control-research.md §2). `yellow` is a modelled
- * estimate — no public per-circuit statistic exists for local yellows.
- */
-export interface RaceControlProfile {
-  /** Probability of at least one full safety car. */
-  sc: number;
-  /** Probability of at least one virtual safety car. */
-  vsc: number;
-  /** Probability the race is red-flagged. */
-  red: number;
-  /** Expected local yellow-flag episodes per race. */
-  yellow: number;
-}
+import { clamp } from './rng';
 
 export interface Track {
   key: string;
-  gp: string;
-  /** Three-letter country code, as shown on the ticket. */
+  /** Circuit name. */
+  name: string;
+  /** Country as shown, and its code. */
   country: string;
-  circuit: string;
-  /** How the circuit rewards each stat. The three sum to 1.0. */
-  demand: TrackDemand;
-  /** What the manager sees: 'Sokak pisti · motor gücü'. Follows from `demand`. */
-  label: string;
-  /** Probability of a wet race, 0-1. */
-  rainChance: number;
-  /** Mechanical and accident pressure, 0-1. Street circuits run high. */
-  attrition: number;
-  /** How easy passing is, 0-1. Low means the grid slot decides more of the race. */
-  overtaking: number;
-  /** Race distance. Street circuits run longer; the game clock follows (see plan §2). */
+  nat: string;
+  kind: 'street' | 'power' | 'flow' | 'mixed' | 'twisty';
+  night: boolean;
+  /** What a lap rewards; the three sum to 1. */
+  demand: { corner: number; straight: number; traction: number };
+  /** 0-1, how hard it is on tyres. */
+  wear: number;
+  /** 0-1, how easy it is to pass. */
+  passing: number;
+  /** Chance of rain in the race. */
+  rain: number;
+  /** Chance of at least one safety car, virtual safety car, red flag. */
+  sc: number;
+  vsc: number;
+  red: number;
+  /** 0-1, how close the walls are. */
+  walls: number;
   laps: number;
-  /** What a 100-pace car laps in, seconds. Everything slower is added on top. */
-  baseLapSec: number;
-  /** Time lost to a pit stop, seconds. Long pit lanes cost more. */
-  pitLossSec: number;
-  /**
-   * Pit yolundan geçmenin normal tura göre maliyeti, saniye. Parc fermé'yi
-   * ihlal eden araç grid yerini almaz; saha geçtikten sonra pit çıkışından
-   * katılır ve bu kadar ek boşlukla yarışa başlar (bkz. spec §7.1).
-   *
-   * Her zaman `pitLossSec`'ten küçüktür: pit durağı bu transitin üstüne bir de
-   * lastik değişimini ekler. Pistten piste değişir, çünkü asıl belirleyen
-   * pit yolunun tura oranıdır: dar, düşük hız limitli sokak pit yolları kısa
-   * turun beşte birini yer (Principality, Marina Lights), uzun turlu hız
-   * pistlerinde aynı transit turun yalnızca sekizde biridir (Ardennes).
-   * Tek bir sabit sayı olsaydı pist seçiminin cezaya etkisi kalmazdı.
-   */
-  pitLaneSec: number;
-  /** The map, clockwise. Original design, not a real circuit. */
-  layout: Point[];
-  raceControl: RaceControlProfile;
-  /** Sprint weekend: FP1 → sprint qualifying → sprint → qualifying → race. */
-  sprint: boolean;
-  /** Sets the session clock (see `weekendSchedule`). */
-  region: TrackRegion;
+  lapSec: number;
+  pitLoss: number;
+  /** Corners of the outline on a 100x100 sheet: x,y,radius. The start line is on the first side. */
+  shape: string;
 }
-
-const p = (x: number, y: number): Point => ({ x, y });
-
-/** Local yellows are not published per circuit; modelled as 2 + 3 × attrition, filled in below. */
-const rc = (sc: number, vsc: number, red: number): RaceControlProfile => ({ sc, vsc, red, yellow: 0 });
 
 const t = (
-  key: string,
-  gp: string,
-  country: string,
-  circuit: string,
-  demand: TrackDemand,
-  label: string,
-  rainChance: number,
-  attrition: number,
-  overtaking: number,
-  laps: number,
-  baseLapSec: number,
-  pitLossSec: number,
-  pitLaneSec: number,
-  layout: Point[],
-  raceControl: RaceControlProfile,
-  sprint: boolean,
-  region: TrackRegion,
-): Track => ({ key, gp, country, circuit, demand, label, rainChance, attrition, overtaking, laps, baseLapSec, pitLossSec, pitLaneSec, layout, raceControl, sprint, region });
+  key: string, name: string, country: string, nat: string, kind: Track['kind'], night: boolean,
+  [corner, straight, traction]: [number, number, number], wear: number, passing: number, rain: number,
+  [sc, vsc, red]: [number, number, number], walls: number, laps: number, lapSec: number, pitLoss: number, shape: string,
+): Track => ({ key, name, country, nat, kind, night, demand: { corner, straight, traction }, wear, passing, rain, sc, vsc, red, walls, laps, lapSec, pitLoss, shape });
 
-export const calendar: Track[] = [
-  t('dunes', 'Gulf GP', 'BHR', 'Al Rimal Desert Circuit', { motor: 0.4, aero: 0.25, grip: 0.35 }, 'Karışık · fren', 0.02, 0.35, 0.75, 57, 91, 21, 16.5,
-    [p(0.08, 0.55), p(0.1, 0.25), p(0.3, 0.15), p(0.5, 0.2), p(0.55, 0.4), p(0.75, 0.35), p(0.9, 0.5), p(0.85, 0.75), p(0.6, 0.82), p(0.45, 0.65), p(0.3, 0.8), p(0.12, 0.75)], rc(0.2, 0.25, 0.03), false, 'middleEast'),
-  t('corniche', 'Red Sea GP', 'SAU', 'Corniche Lights Street Circuit', { motor: 0.4, aero: 0.4, grip: 0.2 }, 'Sokak pisti · hız', 0.03, 0.6, 0.55, 50, 89, 20, 17.5,
-    [p(0.1, 0.9), p(0.08, 0.2), p(0.2, 0.08), p(0.35, 0.15), p(0.5, 0.08), p(0.65, 0.18), p(0.8, 0.1), p(0.92, 0.3), p(0.9, 0.6), p(0.75, 0.55), p(0.6, 0.7), p(0.45, 0.62), p(0.3, 0.8), p(0.25, 0.92)], rc(0.55, 0.25, 0.15), false, 'middleEast'),
-  t('harbourpark', 'Southern Cross GP', 'AUS', 'Harbour Park Circuit', { motor: 0.3, aero: 0.35, grip: 0.35 }, 'Park pisti · karışık', 0.25, 0.45, 0.5, 58, 80, 19, 14,
-    [p(0.15, 0.7), p(0.1, 0.4), p(0.25, 0.2), p(0.45, 0.25), p(0.6, 0.12), p(0.85, 0.2), p(0.9, 0.45), p(0.7, 0.55), p(0.75, 0.78), p(0.5, 0.88), p(0.3, 0.85)], rc(0.5, 0.6, 0.12), false, 'asiaPacific'),
-  t('kashima', 'Rising Sun GP', 'JPN', 'Kashima Figure-Eight', { motor: 0.25, aero: 0.45, grip: 0.3 }, 'Aero · akıcı virajlar', 0.35, 0.3, 0.4, 53, 92, 22, 14.5,
-    [p(0.12, 0.8), p(0.08, 0.5), p(0.22, 0.3), p(0.4, 0.42), p(0.55, 0.28), p(0.6, 0.1), p(0.8, 0.08), p(0.92, 0.28), p(0.85, 0.5), p(0.65, 0.6), p(0.5, 0.78), p(0.3, 0.9)], rc(0.35, 0.2, 0.08), false, 'asiaPacific'),
-  t('pearlriver', 'Pearl River GP', 'CHN', 'Pearl River International', { motor: 0.4, aero: 0.3, grip: 0.3 }, 'Motor gücü · uzun düzlük', 0.2, 0.3, 0.7, 56, 94, 22, 15,
-    [p(0.12, 0.85), p(0.08, 0.6), p(0.2, 0.3), p(0.35, 0.2), p(0.42, 0.35), p(0.3, 0.5), p(0.5, 0.6), p(0.7, 0.35), p(0.92, 0.3), p(0.9, 0.7), p(0.7, 0.9), p(0.4, 0.92)], rc(0.35, 0.35, 0.05), true, 'asiaPacific'),
-  t('bayfront', 'Bayfront GP', 'USA', 'Bayfront Stadium Circuit', { motor: 0.35, aero: 0.3, grip: 0.35 }, 'Sokak pisti · karışık', 0.3, 0.5, 0.6, 57, 88, 21, 18,
-    [p(0.1, 0.5), p(0.15, 0.2), p(0.4, 0.12), p(0.6, 0.2), p(0.7, 0.4), p(0.88, 0.45), p(0.92, 0.7), p(0.75, 0.85), p(0.55, 0.75), p(0.4, 0.88), p(0.2, 0.8)], rc(0.45, 0.5, 0.1), true, 'americas'),
-  t('valledoro', 'Riviera GP', 'ITA', "Valle d'Oro Autodromo", { motor: 0.3, aero: 0.4, grip: 0.3 }, 'Klasik pist · aero', 0.25, 0.4, 0.3, 63, 78, 23, 12.5,
-    [p(0.1, 0.35), p(0.2, 0.12), p(0.5, 0.1), p(0.7, 0.2), p(0.9, 0.15), p(0.92, 0.4), p(0.75, 0.5), p(0.85, 0.72), p(0.6, 0.88), p(0.35, 0.8), p(0.25, 0.6), p(0.08, 0.6)], rc(0.4, 0.3, 0.08), false, 'europe'),
-  t('principality', 'Principality GP', 'MCO', 'Rocher Harbour Streets', { motor: 0.1, aero: 0.35, grip: 0.55 }, 'Sokak pisti · yol tutuş', 0.2, 0.7, 0.05, 78, 72, 18, 15.5,
-    [p(0.15, 0.6), p(0.1, 0.35), p(0.3, 0.2), p(0.45, 0.3), p(0.55, 0.12), p(0.75, 0.1), p(0.9, 0.25), p(0.8, 0.45), p(0.9, 0.7), p(0.7, 0.8), p(0.55, 0.65), p(0.4, 0.85), p(0.2, 0.85)], rc(0.55, 0.45, 0.2), false, 'europe'),
-  t('montjuic', 'Iberian GP', 'ESP', 'Sierra Blanca Circuit', { motor: 0.3, aero: 0.45, grip: 0.25 }, 'Aero · test pisti', 0.1, 0.25, 0.5, 66, 79, 21, 13,
-    [p(0.1, 0.7), p(0.08, 0.3), p(0.3, 0.12), p(0.55, 0.15), p(0.7, 0.3), p(0.9, 0.25), p(0.92, 0.55), p(0.75, 0.65), p(0.8, 0.85), p(0.5, 0.9), p(0.35, 0.72), p(0.2, 0.88)], rc(0.25, 0.25, 0.04), false, 'europe'),
-  t('islandloop', 'Maple GP', 'CAN', 'Île du Nord Loop', { motor: 0.45, aero: 0.2, grip: 0.35 }, 'Motor gücü · duvarlar yakın', 0.3, 0.55, 0.65, 70, 74, 19, 13.5,
-    [p(0.08, 0.6), p(0.12, 0.3), p(0.3, 0.25), p(0.5, 0.35), p(0.7, 0.2), p(0.92, 0.3), p(0.9, 0.55), p(0.72, 0.6), p(0.6, 0.78), p(0.35, 0.72), p(0.15, 0.82)], rc(0.7, 0.3, 0.12), true, 'americas'),
-  t('alpenring', 'Alpine GP', 'AUT', 'Alpenring', { motor: 0.45, aero: 0.3, grip: 0.25 }, 'Motor gücü · kısa tur', 0.3, 0.3, 0.7, 71, 66, 20, 10.5,
-    [p(0.1, 0.8), p(0.15, 0.3), p(0.4, 0.12), p(0.75, 0.1), p(0.9, 0.3), p(0.8, 0.5), p(0.88, 0.75), p(0.6, 0.85), p(0.35, 0.9)], rc(0.35, 0.35, 0.05), false, 'europe'),
-  t('greystone', 'Albion GP', 'GBR', 'Greystone Aerodrome', { motor: 0.3, aero: 0.5, grip: 0.2 }, 'Aero · hızlı virajlar', 0.4, 0.3, 0.55, 52, 87, 22, 13,
-    [p(0.1, 0.45), p(0.25, 0.2), p(0.5, 0.12), p(0.6, 0.3), p(0.8, 0.15), p(0.92, 0.35), p(0.85, 0.6), p(0.65, 0.65), p(0.7, 0.88), p(0.4, 0.9), p(0.3, 0.7), p(0.12, 0.75)], rc(0.45, 0.35, 0.08), true, 'europe'),
-  t('danubering', 'Danube GP', 'HUN', 'Danube Ring', { motor: 0.2, aero: 0.35, grip: 0.45 }, 'Yol tutuş · dar pist', 0.25, 0.35, 0.2, 70, 76, 20, 13.5,
-    [p(0.12, 0.65), p(0.1, 0.35), p(0.3, 0.15), p(0.5, 0.3), p(0.65, 0.12), p(0.88, 0.2), p(0.9, 0.5), p(0.72, 0.62), p(0.8, 0.85), p(0.5, 0.9), p(0.35, 0.75), p(0.25, 0.9)], rc(0.3, 0.25, 0.05), false, 'europe'),
-  t('ardennes', 'Ardennes GP', 'BEL', 'Ardennes Forest Circuit', { motor: 0.4, aero: 0.4, grip: 0.2 }, 'Motor gücü · aero', 0.5, 0.45, 0.7, 44, 106, 24, 14,
-    [p(0.08, 0.7), p(0.1, 0.4), p(0.25, 0.3), p(0.35, 0.1), p(0.6, 0.08), p(0.8, 0.2), p(0.92, 0.45), p(0.85, 0.7), p(0.65, 0.8), p(0.5, 0.65), p(0.35, 0.85), p(0.18, 0.9)], rc(0.6, 0.05, 0.15), false, 'europe'),
-  t('duinen', 'Lowlands GP', 'NLD', 'Duinen Beach Circuit', { motor: 0.2, aero: 0.4, grip: 0.4 }, 'Yol tutuş · eğimli virajlar', 0.35, 0.4, 0.25, 72, 71, 19, 13,
-    [p(0.15, 0.75), p(0.1, 0.4), p(0.3, 0.25), p(0.5, 0.35), p(0.55, 0.15), p(0.8, 0.12), p(0.9, 0.4), p(0.75, 0.55), p(0.85, 0.8), p(0.6, 0.9), p(0.4, 0.78)], rc(0.55, 0.3, 0.12), true, 'europe'),
-  t('velocita', 'Lombardy GP', 'ITA', 'Autodromo Velocità', { motor: 0.55, aero: 0.25, grip: 0.2 }, 'Motor gücü · hız tapınağı', 0.2, 0.4, 0.8, 53, 81, 23, 14,
-    [p(0.1, 0.85), p(0.08, 0.25), p(0.2, 0.1), p(0.45, 0.15), p(0.7, 0.1), p(0.9, 0.2), p(0.92, 0.45), p(0.8, 0.55), p(0.9, 0.8), p(0.6, 0.9), p(0.35, 0.92)], rc(0.35, 0.3, 0.06), false, 'europe'),
-  t('caspian', 'Caspian GP', 'AZE', 'Caspian Old Town Circuit', { motor: 0.5, aero: 0.2, grip: 0.3 }, 'Sokak pisti · motor gücü', 0.1, 0.65, 0.6, 51, 100, 21, 18.5,
-    [p(0.08, 0.5), p(0.1, 0.15), p(0.3, 0.1), p(0.5, 0.2), p(0.55, 0.4), p(0.7, 0.42), p(0.72, 0.25), p(0.9, 0.2), p(0.92, 0.55), p(0.85, 0.85), p(0.55, 0.9), p(0.3, 0.8), p(0.12, 0.85)], rc(0.6, 0.3, 0.3), false, 'middleEast'),
-  t('marinalights', 'Straits GP', 'SGP', 'Marina Lights Night Circuit', { motor: 0.15, aero: 0.35, grip: 0.5 }, 'Sokak pisti · yol tutuş', 0.4, 0.75, 0.15, 62, 96, 22, 19.5,
-    [p(0.12, 0.5), p(0.1, 0.2), p(0.3, 0.12), p(0.4, 0.3), p(0.6, 0.25), p(0.65, 0.1), p(0.88, 0.15), p(0.9, 0.4), p(0.75, 0.5), p(0.88, 0.75), p(0.65, 0.88), p(0.45, 0.72), p(0.25, 0.9), p(0.1, 0.8)], rc(0.9, 0.35, 0.15), true, 'asiaPacific'),
-  t('prairie', 'Lone Star GP', 'USA', 'Prairie Hill Circuit', { motor: 0.3, aero: 0.4, grip: 0.3 }, 'Karışık · akıcı', 0.2, 0.3, 0.6, 56, 95, 22, 15,
-    [p(0.1, 0.8), p(0.15, 0.4), p(0.3, 0.15), p(0.5, 0.25), p(0.65, 0.1), p(0.85, 0.15), p(0.92, 0.4), p(0.75, 0.5), p(0.85, 0.7), p(0.65, 0.9), p(0.4, 0.75), p(0.25, 0.9)], rc(0.4, 0.35, 0.06), false, 'americas'),
-  t('altiplano', 'Altiplano GP', 'MEX', 'Altiplano Stadium Circuit', { motor: 0.45, aero: 0.2, grip: 0.35 }, 'Motor gücü · yüksek irtifa', 0.15, 0.4, 0.65, 71, 78, 20, 13.5,
-    [p(0.1, 0.55), p(0.08, 0.2), p(0.35, 0.1), p(0.7, 0.12), p(0.92, 0.25), p(0.85, 0.5), p(0.65, 0.55), p(0.72, 0.8), p(0.5, 0.9), p(0.3, 0.75), p(0.15, 0.85)], rc(0.45, 0.3, 0.1), false, 'americas'),
-  t('serrahill', 'Serra GP', 'BRA', 'Serra Hill Circuit', { motor: 0.35, aero: 0.3, grip: 0.35 }, 'Karışık · yağmur riski', 0.55, 0.45, 0.7, 71, 72, 20, 12,
-    [p(0.15, 0.5), p(0.1, 0.25), p(0.3, 0.1), p(0.55, 0.15), p(0.75, 0.08), p(0.9, 0.3), p(0.8, 0.5), p(0.9, 0.75), p(0.65, 0.88), p(0.45, 0.7), p(0.3, 0.88), p(0.12, 0.75)], rc(0.65, 0.35, 0.15), false, 'americas'),
-  t('neonstrip', 'Neon GP', 'USA', 'Neon Boulevard Circuit', { motor: 0.55, aero: 0.2, grip: 0.25 }, 'Sokak pisti · motor gücü', 0.05, 0.5, 0.7, 50, 98, 21, 18.5,
-    [p(0.08, 0.85), p(0.08, 0.15), p(0.3, 0.1), p(0.35, 0.3), p(0.55, 0.32), p(0.6, 0.1), p(0.9, 0.12), p(0.92, 0.5), p(0.75, 0.6), p(0.9, 0.85), p(0.5, 0.9)], rc(0.35, 0.55, 0.08), false, 'americas'),
-  t('lagoon', 'Lagoon GP', 'ARE', 'Lagoon Marina Circuit', { motor: 0.35, aero: 0.35, grip: 0.3 }, 'Karışık · sezon finali', 0.02, 0.3, 0.45, 58, 86, 21, 15,
-    [p(0.12, 0.7), p(0.1, 0.35), p(0.25, 0.15), p(0.5, 0.1), p(0.7, 0.2), p(0.9, 0.15), p(0.92, 0.45), p(0.7, 0.5), p(0.75, 0.7), p(0.6, 0.88), p(0.35, 0.8), p(0.25, 0.9)], rc(0.3, 0.45, 0.03), false, 'middleEast'),
+export const TRACKS: readonly Track[] = [
+  t('golparki', 'Göl Parkı', 'Avustralya', 'AUS', 'mixed', false, [0.36, 0.34, 0.3], 0.4, 0.45, 0.22, [0.5, 0.4, 0.16], 0.55, 58, 80, 19.5,
+    '24,80 70,86,7 85,76,7 79,63,4 89,50,7 85,30,9 67,16,11 58,27,3 49,20,3 33,15,11 16,31,11 23,45,5 12,58,8'),
+  t('inci', 'İnci Nehri', 'Çin', 'CHN', 'power', false, [0.34, 0.42, 0.24], 0.6, 0.7, 0.2, [0.35, 0.35, 0.05], 0.25, 56, 94, 22.5,
+    '30,86 72,86,8 87,78,9 85,65,6 75,64,4 71,72,3 61,67,5 64,51,7 91,44,5 93,31,5 20,13,4 9,22,5 17,33,5 41,36,6 39,50,6 18,52,6 11,68,9 15,83,7'),
+  t('kashima', 'Kashima', 'Japonya', 'JPN', 'flow', false, [0.5, 0.26, 0.24], 0.75, 0.35, 0.33, [0.35, 0.2, 0.1], 0.3, 53, 91, 22.5,
+    '80,90 28,82,7 12,72,8 23,61,5 14,51,5 27,42,5 20,31,5 35,22,7 48,33,3 58,19,5 75,11,8 91,18,9 84,35,7 62,43,4 67,55,5 93,63,10 95,82,8'),
+  t('rimal', 'El Rimal', 'Bahreyn', 'BHR', 'mixed', true, [0.28, 0.4, 0.32], 0.8, 0.75, 0.02, [0.3, 0.3, 0.05], 0.15, 57, 92, 22.8,
+    '16,88 82,88,4 92,78,5 74,60,3 80,48,5 94,40,4 90,28,5 66,34,3 62,46,3 50,42,4 54,14,6 42,9,5 34,40,5 22,52,6 8,62,6 8,82,6'),
+  t('kizilsahil', 'Kızıl Sahil', 'Suudi Arabistan', 'KSA', 'street', true, [0.38, 0.44, 0.18], 0.45, 0.6, 0.02, [0.6, 0.35, 0.2], 0.95, 50, 89, 20.5,
+    '88,84 88,26,5 82,10,7 70,8,5 64,18,3 56,10,4 46,20,4 38,12,4 27,22,5 15,16,6 8,28,6 14,44,5 9,60,5 18,72,5 34,66,5 46,76,5 60,68,5 70,80,4 74,92,4 84,93,4'),
+  t('bogaz', 'Boğaz Yokuşu', 'Türkiye', 'TUR', 'flow', false, [0.46, 0.3, 0.24], 0.78, 0.6, 0.28, [0.4, 0.3, 0.08], 0.2, 58, 86, 21.5,
+    '84,82 44,90,5 34,80,4 40,68,5 26,60,6 10,66,8 8,46,8 22,34,6 30,42,4 42,30,6 36,14,6 52,8,7 62,20,5 74,10,6 92,18,8 88,36,5 72,42,4 78,56,4 94,62,6 94,78,7'),
+  t('kuzeyadasi', 'Kuzey Adası', 'Kanada', 'CAN', 'power', false, [0.2, 0.44, 0.36], 0.35, 0.65, 0.35, [0.6, 0.35, 0.12], 0.75, 70, 73, 18.6,
+    '88,60 70,74,3 64,68,3 40,84,4 34,78,3 14,86,5 6,74,6 12,62,3 24,64,3 40,48,4 48,52,3 68,34,4 76,37,3 90,22,4 96,30,5 90,42,3 94,52,4'),
+  t('rocher', 'Rocher Limanı', 'Monako', 'MCO', 'twisty', false, [0.42, 0.08, 0.5], 0.2, 0.04, 0.2, [0.5, 0.35, 0.25], 1, 78, 72, 19.8,
+    '20,70 48,76,3 54,64,3 72,52,5 70,38,3 82,30,3 80,18,3 90,12,4 94,26,5 86,44,4 92,58,4 82,72,5 66,74,3 62,84,3 44,90,5 24,86,3 10,84,5 8,72,4'),
+  t('sierra', 'Sierra Blanca', 'İspanya', 'ESP', 'flow', false, [0.5, 0.28, 0.22], 0.8, 0.45, 0.1, [0.3, 0.25, 0.05], 0.15, 66, 78, 22.3,
+    '12,82 70,90,5 80,82,3 90,86,5 94,68,8 78,56,6 86,42,5 92,22,8 74,12,7 64,24,4 52,16,4 40,30,5 48,44,5 34,52,5 20,40,5 8,50,6 6,74,6'),
+  t('alpenring', 'Alpenring', 'Avusturya', 'AUT', 'power', false, [0.32, 0.46, 0.22], 0.45, 0.7, 0.3, [0.35, 0.35, 0.08], 0.2, 71, 66, 20.6,
+    '30,86 80,78,4 92,18,3 82,10,4 30,30,3 22,42,4 50,48,5 60,60,5 46,68,5 24,62,5 10,72,6 14,87,6'),
+  t('greystone', 'Greystone', 'Birleşik Krallık', 'GBR', 'flow', false, [0.52, 0.32, 0.16], 0.78, 0.55, 0.38, [0.45, 0.35, 0.1], 0.15, 52, 87, 20.8,
+    '30,88 58,90,8 72,80,5 66,68,3 76,62,3 88,72,5 95,60,6 80,40,8 88,24,8 76,12,6 66,24,4 56,14,4 44,28,8 26,14,7 12,24,8 22,44,8 8,58,7 14,78,8'),
+  t('tuna', 'Tuna Halkası', 'Macaristan', 'HUN', 'twisty', false, [0.46, 0.14, 0.4], 0.55, 0.2, 0.22, [0.3, 0.25, 0.06], 0.2, 70, 76, 20.9,
+    '14,80 72,88,5 84,80,5 78,68,4 60,66,5 66,54,4 84,54,5 92,40,5 82,28,4 88,14,6 70,8,5 60,20,4 48,12,4 36,24,5 46,36,4 34,46,4 18,34,6 8,48,6 6,72,7'),
+  t('ormanyolu', 'Yüksek Orman', 'Belçika', 'BEL', 'power', false, [0.38, 0.46, 0.16], 0.65, 0.75, 0.45, [0.5, 0.2, 0.15], 0.3, 44, 106, 18.9,
+    '90,78 94,92,3 84,94,3 66,72,5 60,76,3 14,30,6 10,14,5 22,10,4 30,20,4 42,12,5 54,20,5 48,32,5 60,42,6 76,30,7 90,38,7 80,52,5 86,64,4'),
+  t('kumtepe', 'Kumtepe', 'Hollanda', 'NED', 'twisty', false, [0.5, 0.18, 0.32], 0.6, 0.3, 0.3, [0.5, 0.35, 0.12], 0.45, 72, 71, 21.5,
+    '20,86 74,90,7 90,80,8 80,68,4 66,72,4 58,58,5 72,46,5 90,50,6 94,34,7 80,20,7 62,28,5 50,16,6 34,22,5 38,38,5 24,48,5 10,40,6 6,56,6 16,68,4 8,80,5'),
+  t('velocita', 'Velocità', 'İtalya', 'ITA', 'power', false, [0.18, 0.62, 0.2], 0.35, 0.75, 0.2, [0.4, 0.3, 0.1], 0.2, 53, 80, 23.6,
+    '88,88 28,90,3 24,84,2 10,80,8 8,40,3 14,36,2 14,18,6 26,10,6 40,24,3 46,20,3 84,58,4 95,64,8 96,82,7'),
+  t('plazanorte', 'Plaza Norte', 'İspanya', 'ESP', 'street', false, [0.36, 0.36, 0.28], 0.5, 0.5, 0.12, [0.5, 0.35, 0.15], 0.8, 57, 92, 22,
+    '10,90 56,90,3 58,78,3 74,76,3 78,88,3 92,88,4 92,56,8 74,60,8 66,46,6 84,40,5 90,16,4 62,10,4 58,26,3 40,28,3 36,12,3 16,12,4 18,44,3 34,48,3 32,66,3 10,68,3'),
+  t('hazar', 'Hazar Surları', 'Azerbaycan', 'AZE', 'street', false, [0.18, 0.54, 0.28], 0.35, 0.65, 0.08, [0.6, 0.35, 0.25], 0.95, 51, 102, 20.6,
+    '92,90 10,92,3 10,74,3 28,72,3 28,56,3 14,54,3 14,20,3 40,18,3 42,34,3 52,34,2 54,14,3 66,10,3 70,26,3 82,30,4 80,44,3 94,52,5'),
+  t('marina', 'Marina Işıkları', 'Singapur', 'SGP', 'street', true, [0.4, 0.16, 0.44], 0.6, 0.18, 0.35, [0.85, 0.35, 0.15], 0.95, 62, 95, 27,
+    '14,62 14,28,3 28,26,3 30,10,3 60,10,3 62,24,3 88,22,4 92,40,3 76,42,3 76,54,3 92,58,3 90,76,4 66,74,3 64,88,3 46,90,3 44,76,3 30,78,3 28,90,3 12,90,4'),
+  t('kizilmesa', 'Kızıl Mesa', 'ABD', 'USA', 'flow', false, [0.44, 0.34, 0.22], 0.65, 0.6, 0.18, [0.4, 0.35, 0.08], 0.15, 56, 95, 20.6,
+    '10,62 34,90,3 40,78,4 52,82,4 56,70,4 68,74,4 72,62,4 86,64,4 94,50,5 66,40,3 88,16,4 78,8,5 56,22,4 48,14,4 38,26,5 24,22,6 28,38,5 12,44,5'),
+  t('altiplano', 'Altiplano', 'Meksika', 'MEX', 'power', false, [0.24, 0.42, 0.34], 0.35, 0.6, 0.15, [0.45, 0.35, 0.1], 0.35, 71, 77, 22.4,
+    '84,88 16,86,4 12,76,3 20,70,3 8,28,5 20,22,4 28,36,4 40,30,5 50,42,5 62,32,5 72,46,4 86,34,4 90,44,3 80,56,3 92,64,4 95,82,7'),
+  t('serraalta', 'Serra Alta', 'Brezilya', 'BRA', 'mixed', false, [0.34, 0.36, 0.3], 0.55, 0.7, 0.45, [0.6, 0.35, 0.18], 0.3, 71, 70, 20.6,
+    '94,56 84,14,6 70,10,5 66,24,4 50,18,5 14,50,6 14,66,5 28,68,4 40,50,5 52,48,4 50,62,4 36,72,4 44,84,5 58,72,4 66,82,4 56,92,3 74,94,6 92,80,9'),
+  t('neon', 'Neon Bulvarı', 'ABD', 'USA', 'street', true, [0.16, 0.58, 0.26], 0.3, 0.7, 0.05, [0.5, 0.45, 0.1], 0.9, 50, 94, 20.3,
+    '18,92 18,76,3 8,72,3 10,58,4 30,54,3 26,38,4 40,28,8 54,34,4 58,12,4 92,10,3 92,86,3 78,88,3 74,78,3 60,80,3 56,92,3'),
+  t('colgulu', 'Çöl Gülü', 'Katar', 'QAT', 'flow', true, [0.54, 0.28, 0.18], 0.9, 0.45, 0.02, [0.4, 0.3, 0.06], 0.1, 57, 84, 26,
+    '14,90 78,90,6 92,78,8 82,64,6 92,50,7 84,34,6 90,18,7 74,10,7 62,24,6 50,12,6 38,22,5 46,38,6 60,42,6 58,56,6 40,56,6 28,40,6 12,46,7 20,62,5 8,72,7'),
+  t('lagun', 'Lagün', 'Birleşik Arap Emirlikleri', 'ARE', 'mixed', true, [0.34, 0.38, 0.28], 0.4, 0.55, 0.02, [0.4, 0.45, 0.05], 0.4, 58, 85, 21.9,
+    '34,88 14,80,6 8,62,6 18,52,3 14,40,3 22,30,3 84,10,4 90,20,4 58,36,3 60,44,3 92,40,4 94,56,6 78,62,4 82,74,4 68,82,4 60,72,4 48,76,4 46,88,3'),
 ];
 
-for (const track of calendar) track.raceControl.yellow = Math.round((2 + 3 * track.attrition) * 10) / 10;
-
-// ── Session clock ──────────────────────────────────────────────────────────
-
-export type SessionKey = 'FP1' | 'FP2' | 'FP3' | 'SQ' | 'SPRINT' | 'Q' | 'RACE';
-
-export interface ScheduledSession {
-  key: SessionKey;
-  /** Turkish label. */
-  label: string;
-  /** Start, minutes after 00:00 UTC on race day. */
-  startUtcMin: number;
-}
-
-/**
- * Every circuit is one game day; the day sits in its region's evening so
- * the league's managers can be at the wall. Real weekends spread this over
- * three days (2026 Zandvoort: FP1 Fri 09:30, SQ 13:30, Sprint Sat 10:00, Q
- * 14:00, race Sun 13:00); here the same order is compressed with the gaps the
- * owner asked for — an hour between practices, half an hour before
- * qualifying, ninety minutes before the race.
- */
-const REGION_FP1_UTC_MIN: Record<TrackRegion, number> = {
-  europe: 12 * 60,
-  middleEast: 13 * 60,
-  asiaPacific: 5 * 60,
-  americas: 17 * 60,
+const BY_KEY = new Map(TRACKS.map((x) => [x.key, x]));
+export const trackOf = (key: string): Track => {
+  const x = BY_KEY.get(key);
+  if (!x) throw new Error(`unknown track ${key}`);
+  return x;
 };
 
-export function weekendSchedule(track: Track): ScheduledSession[] {
-  const t0 = REGION_FP1_UTC_MIN[track.region];
-  if (track.sprint) {
-    return [
-      { key: 'FP1', label: 'Antrenman 1', startUtcMin: t0 },
-      { key: 'SQ', label: 'Sprint Sıralaması', startUtcMin: t0 + 60 },
-      { key: 'SPRINT', label: 'Sprint', startUtcMin: t0 + 120 },
-      { key: 'Q', label: 'Sıralama', startUtcMin: t0 + 180 },
-      { key: 'RACE', label: 'Yarış', startUtcMin: t0 + 270 },
-    ];
+export const KIND_LABEL: Record<Track['kind'], string> = {
+  street: 'Sokak pisti', power: 'Hız pisti', flow: 'Akıcı pist', mixed: 'Karma pist', twisty: 'Dar ve virajlı',
+};
+
+// ── Outline ────────────────────────────────────────────────────────────────
+
+export interface Outline {
+  /** SVG path on the 100x100 sheet. */
+  path: string;
+  /** Points at even distances along the lap, the first on the start line. */
+  points: [number, number][];
+}
+
+const cache = new Map<string, Outline>();
+
+/** The corners rounded off, as a path to draw and as points to move cars along. */
+export function outlineOf(track: Track, steps = 240): Outline {
+  const hit = cache.get(track.key);
+  if (hit) return hit;
+  const v = track.shape.split(' ').map((s) => s.split(',').map(Number));
+  const n = v.length;
+  const corner = v.map(([x, y, r], i) => {
+    const [px, py] = v[(i + n - 1) % n];
+    const [nx, ny] = v[(i + 1) % n];
+    const la = Math.hypot(px - x, py - y);
+    const lb = Math.hypot(nx - x, ny - y);
+    const ua = [(px - x) / la, (py - y) / la];
+    const ub = [(nx - x) / lb, (ny - y) / lb];
+    const half = Math.acos(clamp(ua[0] * ub[0] + ua[1] * ub[1], -1, 1)) / 2;
+    const want = (r ?? 5) / Math.max(0.2, Math.tan(half));
+    const cut = Math.min(want, la * 0.48, lb * 0.48);
+    return { x, y, a: [x + ua[0] * cut, y + ua[1] * cut], b: [x + ub[0] * cut, y + ub[1] * cut] };
+  });
+  // The start line lies in the middle of the first side.
+  const s0 = [(corner[0].b[0] + corner[1].a[0]) / 2, (corner[0].b[1] + corner[1].a[1]) / 2];
+  const raw: [number, number][] = [[s0[0], s0[1]]];
+  let path = `M${s0[0].toFixed(1)} ${s0[1].toFixed(1)}`;
+  for (let k = 1; k <= n; k++) {
+    const c = corner[k % n];
+    path += `L${c.a[0].toFixed(1)} ${c.a[1].toFixed(1)}Q${c.x} ${c.y} ${c.b[0].toFixed(1)} ${c.b[1].toFixed(1)}`;
+    raw.push([c.a[0], c.a[1]]);
+    for (let j = 1; j <= 10; j++) {
+      const u = j / 10;
+      const w = 1 - u;
+      raw.push([w * w * c.a[0] + 2 * w * u * c.x + u * u * c.b[0], w * w * c.a[1] + 2 * w * u * c.y + u * u * c.b[1]]);
+    }
   }
-  return [
-    { key: 'FP1', label: 'Antrenman 1', startUtcMin: t0 },
-    { key: 'FP2', label: 'Antrenman 2', startUtcMin: t0 + 60 },
-    { key: 'FP3', label: 'Antrenman 3', startUtcMin: t0 + 120 },
-    { key: 'Q', label: 'Sıralama', startUtcMin: t0 + 150 },
-    { key: 'RACE', label: 'Yarış', startUtcMin: t0 + 240 },
-  ];
+  path += 'Z';
+  raw.push([s0[0], s0[1]]);
+  const dist = [0];
+  for (let i = 1; i < raw.length; i++) dist.push(dist[i - 1] + Math.hypot(raw[i][0] - raw[i - 1][0], raw[i][1] - raw[i - 1][1]));
+  const total = dist[dist.length - 1];
+  const points: [number, number][] = [];
+  let i = 1;
+  for (let k = 0; k < steps; k++) {
+    const d = (k / steps) * total;
+    while (dist[i] < d) i++;
+    const u = (d - dist[i - 1]) / Math.max(1e-6, dist[i] - dist[i - 1]);
+    points.push([raw[i - 1][0] + (raw[i][0] - raw[i - 1][0]) * u, raw[i - 1][1] + (raw[i][1] - raw[i - 1][1]) * u]);
+  }
+  const out = { path, points };
+  cache.set(track.key, out);
+  return out;
 }
 
-/**
- * "18:30" in the device's local time for a UTC minute-of-day. Varsayılanı
- * YOKTUR — hangi anın kastedildiğini çağıran söylemek zorunda (bkz. `dayKey`
- * içindeki aynı gerekçe, `economy.ts`).
- */
-export function localClock(startUtcMin: number, now: Date): string {
-  const d = new Date(Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate(), 0, startUtcMin));
-  return `${d.getHours().toString().padStart(2, '0')}:${d.getMinutes().toString().padStart(2, '0')}`;
+/** Where a car is on the sheet, `u` laps after the start line. */
+export function pointAt(track: Track, u: number): [number, number] {
+  const { points } = outlineOf(track);
+  const n = points.length;
+  const x = (((u % 1) + 1) % 1) * n;
+  const i = Math.floor(x) % n;
+  const f = x - Math.floor(x);
+  const a = points[i];
+  const b = points[(i + 1) % n];
+  return [a[0] + (b[0] - a[0]) * f, a[1] + (b[1] - a[1]) * f];
 }
 
-/** Sprint distance: about a third of the Grand Prix. */
-export const sprintLaps = (track: Track): number => Math.max(15, Math.round(track.laps / 3));
-
-/** Rounds are 1-based; a round past the end wraps, so a 24th round is a new season's opener. */
-export const trackForRound = (round: number): Track =>
-  calendar[(((round - 1) % calendar.length) + calendar.length) % calendar.length];
-
-export const trackByKey = (key: string): Track =>
-  calendar.find((c) => c.key === key) ?? calendar[0];
-
-/**
- * How well one stat suits this circuit.
- *
- * The bar a stat has to clear scales with how much the track leans on it: a
- * power track asks a lot of MOTOR and forgives a weak AERO. A third of the
- * demand (an even split) needs a tier-two car (60); each extra tenth of demand
- * moves the bar by about seven points.
- */
-export function fitOf(value: number, demandShare: number): TrackFit {
-  const required = 60 + (demandShare - 1 / 3) * 75;
-  if (value >= required) return 'green';
-  if (value >= required - 10) return 'yellow';
-  return 'red';
-}
-
-/** 0-100: how much of the circuit's demand the car's stats cover. */
-export function fitScore(stats: TrackDemand, track: Track): number {
-  const { demand } = track;
-  return Math.round(stats.motor * demand.motor + stats.aero * demand.aero + stats.grip * demand.grip);
-}
-
-/** Per-stat demand as a percentage bar (the race-week "Track Fit" panel). */
-export const demandPct = (track: Track): Record<keyof TrackDemand, number> => ({
-  motor: Math.round(track.demand.motor * 100),
-  aero: Math.round(track.demand.aero * 100),
-  grip: Math.round(track.demand.grip * 100),
-});
-
-/**
- * A point along the lap, `progress` 0-1 from the start line, on the smoothed
- * loop (Catmull-Rom through the layout points). Used to place cars on the map.
- */
-export function pointAlong(layout: Point[], progress: number): Point {
-  const n = layout.length;
-  const u = ((progress % 1) + 1) % 1;
-  const scaled = u * n;
-  const i = Math.floor(scaled);
-  const s = scaled - i;
-  const p0 = layout[(i - 1 + n) % n];
-  const p1 = layout[i % n];
-  const p2 = layout[(i + 1) % n];
-  const p3 = layout[(i + 2) % n];
-  const cr = (a: number, b: number, c: number, d: number) =>
-    0.5 * (2 * b + (-a + c) * s + (2 * a - 5 * b + 4 * c - d) * s * s + (-a + 3 * b - 3 * c + d) * s * s * s);
-  return { x: cr(p0.x, p1.x, p2.x, p3.x), y: cr(p0.y, p1.y, p2.y, p3.y) };
+/** Which tracks a season visits. `order` is a shuffled list of indexes; home and finale are always in, and no kind crowds out the others. */
+export function calendarFor(count: number, order: readonly number[]): string[] {
+  const rest = order.map((i) => TRACKS[i].key).filter((k) => k !== 'bogaz' && k !== 'lagun');
+  const need = Math.max(0, Math.min(rest.length, count - 2));
+  const cap = Math.max(1, Math.ceil(need / 5) + 1);
+  const seen = new Map<string, number>();
+  const first: string[] = [];
+  const later: string[] = [];
+  for (const k of rest) {
+    const kind = trackOf(k).kind;
+    const n = seen.get(kind) ?? 0;
+    seen.set(kind, n + 1);
+    (n < cap ? first : later).push(k);
+  }
+  const chosen = [...first, ...later].slice(0, need);
+  chosen.splice(Math.floor(chosen.length * 0.45), 0, 'bogaz');
+  chosen.push('lagun');
+  return chosen.slice(-count);
 }
