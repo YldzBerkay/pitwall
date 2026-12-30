@@ -7,6 +7,7 @@ from mathutils.bvhtree import BVHTree
 from .geo import A, norm, material, lerp, pchip
 from .body import PODS, cover_net
 from .wings import SPOT
+from .dims import XS
 
 
 def bvh_of(obs):
@@ -19,7 +20,7 @@ def bvh_of(obs):
 
 def patch(name, bv, c, D, U, size, parent, nu=14, nv=5, lift=.0032, rot=0.0, reach=.35, zone=None, share=None):
     """c: tohum, D: yuzeyden disari bakis yonu, U: okuma yonu. share: ayni mesh'e eklenecek onceki yamalar."""
-    c, D, U = A(c, float), norm(D), norm(U)
+    c, D, U = A(c, float) * A([XS, 1, 1]), norm(D), norm(U)
     U = norm(U - (U @ D) * D); V = np.cross(D, U)      # U x V = D (disari)
     if rot:
         r = math.radians(rot); U, V = U * math.cos(r) + V * math.sin(r), V * math.cos(r) - U * math.sin(r)

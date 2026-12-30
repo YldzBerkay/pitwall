@@ -28,7 +28,7 @@ export function Page({ head, children, tab, share, ground = C.sheet, pad, foot, 
   if (l.wide) {
     return (
       <View style={{ flex: 1, flexDirection: 'row', backgroundColor: ground }}>
-        <ColumnContext.Provider value={{ side: 'head', width: a - (tab ? 0 : l.left) }}>
+        <ColumnContext.Provider value={{ side: 'head', width: a - (tab ? 0 : l.left), gutter: tab ? 0 : l.left }}>
           <ScrollView style={{ width: a, flexGrow: 0, backgroundColor: t.main }} contentContainerStyle={{ flexGrow: 1, paddingLeft: tab ? 0 : l.left }} showsVerticalScrollIndicator={false} bounces={false} keyboardShouldPersistTaps="handled">{head}</ScrollView>
         </ColumnContext.Provider>
         <ColumnContext.Provider value={{ side: 'body', width: b - l.right, gutter: l.right }}>
@@ -135,6 +135,12 @@ export function Band({ tone = 'white', title, right, children, style, first, flu
       {children}
     </View>
   );
+}
+
+/** Inside a band: a picture that reaches both edges of the screen, the safe strip included. */
+export function Bleed({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  const { marginLeft, marginRight } = useBleed(0);
+  return <View style={[{ marginLeft: marginLeft - S.edge, marginRight: marginRight - S.edge }, style]}>{children}</View>;
 }
 
 /** Nothing here, and what to do about it. */

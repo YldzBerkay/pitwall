@@ -57,7 +57,7 @@ function Market() {
   const name: Record<Sort, string> = { power: 'Güce göre', cheap: 'Ucuza göre', young: 'Yaşa göre' };
   return (
     <View style={{ flex: 1, backgroundColor: C.sheet }}>
-      <Page stay share={0.32} head={<Head title="Pazar" right={<T tab c={t.on} style={{ fontFamily: F.tightBold, fontSize: 20 }}>{money(v.me.money)}</T>} style={{ paddingBottom: 0 }}><View style={{ marginLeft: -6, marginTop: 6 }}><PaintTabs items={[{ key: 'driver', label: 'Sürücüler' }, { key: 'staff', label: 'Teknik ekip' }]} value={tab} onChange={setTab} up={page.wide} /></View></Head>}>
+      <Page stay ground={C.card} share={0.32} head={<Head title="Pazar" right={<T tab c={t.on} style={{ fontFamily: F.tightBold, fontSize: 20 }}>{money(v.me.money)}</T>} style={{ paddingBottom: 0 }}><View style={{ marginLeft: -6, marginTop: 6 }}><PaintTabs items={[{ key: 'driver', label: 'Sürücüler' }, { key: 'staff', label: 'Teknik ekip' }]} value={tab} onChange={setTab} up={page.wide} /></View></Head>}>
         {tab === 'driver' && <Offers first />}
         {tab === 'driver' && mine.map((x) => (
           <View key={x.id} style={{ height: 96, backgroundColor: t.second, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', borderBottomWidth: 1, borderBottomColor: t.main }}>

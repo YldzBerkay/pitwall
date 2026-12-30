@@ -11,10 +11,12 @@ import { useSession } from '@/store/session';
 import { themeOf } from '@/theme';
 import { useLayout } from '@/ui/layout';
 import { CAR_STILL, STAGE_PAGE, TITLE_POSTER } from './assets';
+import { hand } from './pixels';
 import { Page } from './web';
 import type { PageHandle } from './web';
 
-const FIRST = 'erguvan';
+/** The team on the posters: the scene begins where they end. */
+const FIRST = 'kestrel';
 const EACH = 6200;
 
 /** The start lights as our own drawing, for as long as the scene has not taken over. */
@@ -31,6 +33,7 @@ export function TitleScene({ hold, onTeam }: { /** somebody is typing: the light
   const calm = useSession((s) => s.settings.calm);
   const page = useRef<PageHandle>(null);
   const [live, setLive] = useState(false);
+  const [begun, setBegun] = useState(0);
   const [team, setTeam] = useState(FIRST);
   const [lamp, setLamp] = useState(0);
   const mix = useSharedValue(1);
@@ -65,24 +68,28 @@ export function TitleScene({ hold, onTeam }: { /** somebody is typing: the light
     return () => clearInterval(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `change` only touches state
   }, [live, hold, calm]);
-  useEffect(() => { if (live) send({ type: 'title', hold, calm }); }, [live, hold, calm]);
+  useEffect(() => { if (begun) send({ type: 'title', hold, calm }); }, [begun, hold, calm]);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => send({ type: s === 'active' ? 'play' : 'pause' }));
     return () => sub.remove();
   }, []);
-  const insets = l.wide ? { left: l.left / l.width, right: l.right / l.width, top: 0, bottom: 0 } : { top: l.top / l.height, bottom: 0.2, left: 0, right: 0 };
+  useEffect(() => {
+    if (begun) send({ type: 'scene', scene: 'title', insets: l.wide ? { left: l.left / l.width, right: l.right / l.width, top: 0, bottom: 0 } : { top: l.top / l.height, bottom: 0, left: 0, right: 0 } });
+  }, [begun, l.wide, l.left, l.right, l.top, l.width, l.height]);
   const poster = TITLE_POSTER[l.wide ? 'landscape' : 'portrait'];
   const w = l.wide ? l.width * 0.56 : l.width * 1.04;
   return (
     <Animated.View style={[StyleSheet.absoluteFill, flood, { overflow: 'hidden' }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Page
-        ref={page} page={STAGE_PAGE} touch={false} label="Pit yolu" style={StyleSheet.absoluteFill}
+        ref={page} page={STAGE_PAGE} before={`window.PITWALL_STAGE = { scene: 'title' }; true;`} touch={false} label="Pit yolu" style={StyleSheet.absoluteFill}
         onMessage={(m) => {
           if (m.type === 'ready') {
-            send({ type: 'scene', scene: 'title', insets });
             send({ type: 'title', team: FIRST, hold, calm });
+            setBegun((n) => n + 1);
           }
-          if (m.type === 'title') setLive(true);
+          // The two on the pit wall arrive a moment after the rest; the poster, which has them, waits for that.
+          if (m.type === 'ready') setTimeout(() => setLive(true), 1400);
+          if (m.type === 'need') hand(m.names, send);
           if (m.type === 'team' && typeof m.key === 'string') change(m.key);
         }}
       />

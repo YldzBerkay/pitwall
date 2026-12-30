@@ -13,7 +13,7 @@ import { Face } from '@/scene/portrait';
 import { useView } from '@/store/league';
 import { C, F, S, useTheme } from '@/theme';
 import { blend } from '@/theme/color';
-import { useColumn, useLayout } from '@/ui/layout';
+import { useBleed, useColumn, useLayout } from '@/ui/layout';
 import { Kerb, Paint } from '@/ui/marks';
 import { Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
@@ -67,7 +67,7 @@ export function TeamLanes({ onOpen }: { onOpen: (key: string) => void }) {
   const mine = v.me.points;
   const gapText = place <= goal ? (place < 11 ? `Hedeftesin. Hedefin dışındaki ilk takım ${mine - points(goal)} puan arkada.` : '') : `Hedefe ${points(goal - 1) - mine} puan var.`;
   return (
-    <View style={{ backgroundColor: C.card }}>
+    <View style={{ backgroundColor: C.card, ...useBleed(0) }}>
       {v.table.map((key, i) => {
         const x = v.teams.find((q) => q.key === key)!;
         const me = key === v.me.key;
@@ -115,7 +115,7 @@ export function DriverLanes() {
   const list = v.teams.flatMap((x) => (x.key === v.me.key ? v.me.drivers : x.seats).map((d) => ({ d, team: x.key }))).sort((a, b) => b.d.stats.points - a.d.stats.points || b.d.stats.wins - a.d.stats.wins).slice(0, 24);
   const top = Math.max(1, list[0]?.d.stats.points ?? 1);
   return (
-    <View style={{ backgroundColor: C.card }}>
+    <View style={{ backgroundColor: C.card, ...useBleed(0) }}>
       {list.map(({ d, team }, i) => {
         const me = team === v.me.key;
         const { wins, podiums, points } = d.stats;

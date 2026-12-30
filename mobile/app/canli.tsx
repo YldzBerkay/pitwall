@@ -14,7 +14,7 @@ import { get, post } from '@/api/client';
 import type { LeagueBody, LiveBody } from '@/api/types';
 import { haptic } from '@/lib/haptics';
 import { ENGINEER_NAME } from '@/lib/next';
-import { Bust, Face } from '@/scene/portrait';
+import { Bust } from '@/scene/portrait';
 import { SaySheet, WireRow } from '@/screens/paddock';
 import { RaceMap } from '@/screens/race-map';
 import { Tower } from '@/screens/tower';
@@ -105,12 +105,12 @@ function Command({ car, live, frame }: { car: 0 | 1; live: LiveView; frame: LapF
     <View style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', height: 30 }}>
         <View style={{ width: 44, height: 28, marginRight: 10, alignItems: 'center', paddingTop: 3 }}><Paint color={t.on} full /><T style={{ ...wide, fontSize: 19 }}>{i >= 0 && !out ? i + 1 : ''}</T></View>
-        <T numberOfLines={1} style={[wide, { flex: 1 }]}>{lastName(mine.driver)}</T>
+        <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[wide, side ? { fontFamily: F.tightBold, fontSize: 21, letterSpacing: 0 } : null, { flex: 1, marginRight: 8 }]}>{lastName(mine.driver)}</T>
         {row && !out ? <><T tab style={{ ...fact, marginRight: 13 }}>{i === 0 ? 'Lider' : `+${num(row[1], 1)}`}</T><Tyre c={COMPOUNDS[row[3]]} size={23} /><T tab style={{ ...fact, marginLeft: 6 }}>{row[4]} tur</T></> : out ? <T style={fact}>Yarış dışı</T> : null}
       </View>
       {out ? <View style={{ height: 44, justifyContent: 'center' }}><T c={t.onSoft}>{row![6] === 2 ? 'Arabayı kenara çekti.' : 'Kaza yaptı, sürücü iyi.'}</T></View> : pit ? (
         <View style={{ flexDirection: 'row', gap: 6, height: 52 }}>
-          {COMPOUNDS.map((c) => <View key={c} style={{ flex: 1 }}><Tap feel="light" accessibilityLabel={`${lastName(mine.driver)} pite, ${COMPOUND_LABEL[c]} lastik`} onPress={() => void call(c)} style={{ height: 52, borderRadius: 6, backgroundColor: t.deep, alignItems: 'center', justifyContent: 'center', gap: 2 }}><Tyre c={c} size={24} /><T c="#FFFFFF" style={{ fontFamily: F.tight, fontSize: 13, lineHeight: 16 }}>{COMPOUND_LABEL[c]}</T></Tap></View>)}
+          {COMPOUNDS.map((c) => <View key={c} style={{ flex: 1 }}><Tap feel="light" accessibilityLabel={`${lastName(mine.driver)} pite, ${COMPOUND_LABEL[c]} lastik`} onPress={() => void call(c)} style={{ height: 52, borderRadius: 6, backgroundColor: t.deep, alignItems: 'center', justifyContent: 'center', gap: 2 }}><Tyre c={c} size={24} /><T c="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: F.tight, fontSize: 13, lineHeight: 16, paddingHorizontal: 2 }}>{COMPOUND_LABEL[c]}</T></Tap></View>)}
           <Tap accessibilityLabel="Vazgeç" onPress={() => setPit(false)} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center' }}><Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M5 5l14 14M19 5L5 19" stroke={t.on} strokeWidth={3} /></Svg></Tap>
         </View>
       ) : (
@@ -207,9 +207,9 @@ function Live() {
     return (
       <View style={{ flex: 1, backgroundColor: t.night, paddingLeft: l.left, paddingRight: l.right }}>
         <StatusBar style="light" />
-        {bar}
-        <View style={{ flex: 1, justifyContent: 'center', padding: 30, gap: 16 }}>
-          {!wide && <Face id="p1" team={null} size={96} />}
+        <View style={{ marginTop: wide ? 2 : top + 4, height: 48, alignItems: 'flex-end', paddingRight: 8 }}><Tap accessibilityLabel="Kapat" onPress={leave} style={{ width: 44, height: 48, alignItems: 'center', justifyContent: 'center' }}><Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M5 9l7 7 7-7" fill="none" stroke={C.nightInk} strokeWidth={3} /></Svg></Tap></View>
+        <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 30, paddingBottom: wide ? 40 : 90, gap: 14 }}>
+          <Bust alive id="p1" team={null} width={120} height={wide ? 96 : 120} style={{ marginLeft: -14 }} />
           <T v="h1" c={C.nightInk}>{over ? 'Şu an yayın yok' : 'Yayına bağlanıyoruz'}</T>
           {over ? <><T c={C.nightInk2}>{ENGINEER_NAME} yarıştan beş dakika önce haber verir.</T><Btn label="Son yarışın sonucu" kind="light" onPress={() => void finish()} style={{ maxWidth: 420 }} /></> : null}
         </View>
@@ -223,7 +223,7 @@ function Live() {
   const others = watching.filter((k) => k !== v.me.key);
   /** The wire over the race: the newest word, who is there, and a button to answer. */
   const radio = (
-    <View style={{ borderTopWidth: 1, borderTopColor: t.night3, paddingTop: 6, paddingRight: 12, gap: 2 }}>
+    <View style={{ borderTopWidth: 1, borderTopColor: t.night3, paddingTop: 6, paddingRight: 12, paddingBottom: wide ? 8 : 0, gap: 2 }}>
       {foe && best(v.me.key) > 0 && best(foe) > 0 ? <T c={best(v.me.key) < best(foe) ? C.up : C.down} style={{ fontFamily: F.tightBold, fontSize: 14, lineHeight: 18 }}>Düello, {teamInfo(foe).short}: {best(v.me.key)}. ve {best(foe)}.</T> : null}
       {live.wire[0] ? <WireRow w={live.wire[0]} dark /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>

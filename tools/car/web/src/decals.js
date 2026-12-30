@@ -7,7 +7,7 @@ function fit(g, text, W, H, weight = 900, italic = '') {
 const linLum = (h) => { let x = String(h).replace('#', ''); if (x.length < 6) x = x.replace(/./g, '$&$&'); const c = parseInt(x.slice(0, 6), 16) || 0; const f = (v) => { v /= 255; return v <= .04045 ? v / 12.92 : Math.pow((v + .055) / 1.055, 2.4); }; return .2126 * f(c >> 16 & 255) + .7152 * f(c >> 8 & 255) + .0722 * f(c & 255); };
 const contrast = (a, b) => (Math.max(a, b) + .05) / (Math.min(a, b) + .05);
 export function drawSponsor(cv, sp, col, under = [0]) {
-  const g = cv.getContext('2d'), W = cv.width, H = cv.height; g.clearRect(0, 0, W, H); if (!sp) return;
+  const g = cv.getContext('2d', { willReadFrequently: true }), W = cv.width, H = cv.height; g.clearRect(0, 0, W, H); if (!sp) return;
   const pad = H * .10;
   if (sp.bg) { g.fillStyle = sp.bg; const r = H * .16; g.beginPath(); g.roundRect ? g.roundRect(1, 1, W - 2, H - 2, r) : g.rect(1, 1, W - 2, H - 2); g.fill(); }
   let x0 = pad, w = W - 2 * pad; // zeminsiz logoda murekkep okunmuyorsa siyah/beyaza dus
@@ -18,7 +18,7 @@ export function drawSponsor(cv, sp, col, under = [0]) {
   const m = g.measureText(t), dy = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2; if (edge) { g.lineJoin = 'round'; g.lineWidth = H * .09; g.strokeStyle = edge; g.strokeText(t, x0 + w / 2, H / 2 + dy); } g.fillText(t, x0 + w / 2, H / 2 + dy);
 }
 export function drawNumber(cv, n, col) {
-  const g = cv.getContext('2d'), W = cv.width, H = cv.height; g.clearRect(0, 0, W, H);
+  const g = cv.getContext('2d', { willReadFrequently: true }), W = cv.width, H = cv.height; g.clearRect(0, 0, W, H);
   fit(g, n, W * .86, H * .96, 'wide'); g.textAlign = 'center'; g.textBaseline = 'middle'; const m = g.measureText(n), dy = (m.actualBoundingBoxAscent - m.actualBoundingBoxDescent) / 2;
   g.lineJoin = 'round'; g.lineWidth = H * .11; g.strokeStyle = 'rgba(12,12,16,.92)'; g.strokeText(n, W / 2, H / 2 + dy); g.fillStyle = '#fff'; g.fillText(n, W / 2, H / 2 + dy);
 }

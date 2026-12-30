@@ -133,8 +133,8 @@ def build_cockpit(g, edge):
 
 
 def build_halo(g):
-    h = A([[-.205, .250, .700], [-.150, .264, .775], [-.095, .276, .828], [.030, .288, .876], [.190, .288, .915], [.350, .266, .938], [.480, .208, .948],
-           [.565, .112, .952], [.590, 0, .953]])
+    h = A([[-.205, .250, .690], [-.150, .264, .762], [-.095, .276, .812], [.030, .286, .858], [.190, .284, .893], [.350, .260, .912], [.480, .202, .921],
+           [.565, .108, .925], [.590, 0, .926]])
     P = np.concatenate([h, (h[:-1] * A([1, -1, 1]))[::-1]])
     path = curve(P, 52)
     a = np.linspace(0, 2 * math.pi, 14, endpoint=False)
@@ -146,7 +146,7 @@ def build_halo(g):
         return (lerp(.026, .037, smooth(0, .3, e)), lerp(.022, .028, smooth(0, .3, e)))
     g.tube(path, rr, prof=pr, mat="Carbon")
     # on dikme: ince bicak, iki ucta yayilir
-    q = curve([[.578, 0, .952], [.640, 0, .912], [.725, 0, .838], [.800, 0, .760], [.862, 0, .690]], 16)
+    q = curve([[.578, 0, .925], [.640, 0, .890], [.725, 0, .826], [.800, 0, .760], [.862, 0, .690]], 16)
     g.tube(q, lambda s: (lerp(.015, .030, smooth(.35, 0, s)) + .010 * smooth(.75, 1, s), lerp(.030, .042, smooth(.6, 1, s))), 14, "Carbon")
 
 
@@ -166,7 +166,8 @@ def shell(g, M, th, mat="Carbon", mat2=None, edge=None):
 
 
 # -------------------------------------------------------------------- pilot
-HC = A([.215, 0, .762])
+HC = A([.215, 0, .748])
+HS = .90                       # kask: 262 mm genis (gercek olcu)
 
 
 def _helmet(th, ph, off=0.0):
@@ -181,7 +182,7 @@ def _helmet(th, ph, off=0.0):
     if z > 0:
         p[0] -= .012 * z
     n = norm(p)
-    return p + n * off
+    return p * HS + n * off
 
 
 def build_driver(gh, gv, gs):
@@ -198,13 +199,13 @@ def build_driver(gh, gv, gs):
     gh.tube(curve(ring, 70, closed=True), .0042, 6, "Dark", closed=True)
     # tepe spoyleri + hava girisi
     for s in (-1, 1):
-        gh.tube(curve(A([[.055, s * .030, .148], [.0, s * .036, .163], [-.06, s * .036, .158], [-.12, s * .032, .118]]) + HC, 10),
+        gh.tube(curve(A([[.055, s * .030, .148], [.0, s * .036, .163], [-.06, s * .036, .158], [-.12, s * .032, .118]]) * HS + HC, 10),
                 (.008, .006), 8, "Helmet")
     sp = A([[[-.075, y, .146], [-.125, y * 1.02, .132], [-.172, y * .96, .120]] for y in np.linspace(-.075, .075, 9)])
     sp[:, :, 2] -= (np.linspace(-1, 1, 9) ** 2)[:, None] * .030
-    shell(gh, sp + HC, .006, "Helmet")
+    shell(gh, sp * HS + HC, .006, "Helmet")
     # HANS + boyun + omuzlar + gogus + kollar
-    neck = [[.205, 0, .665], [.20, 0, .60]]
+    neck = [[.205, 0, .655], [.20, 0, .60]]
     gs.tube(curve(neck, 4), (.085, .085), 18, "Suit", up=(1, 0, 0))
     sh = []
     for x, hw, zt, d in ((-.02, .17, .60, .03), (.06, .205, .640, .06), (.14, .215, .650, .075), (.24, .205, .630, .08), (.34, .18, .575, .08), (.42, .15, .50, .08)):

@@ -270,11 +270,11 @@ def cover_net(p):
     """Motor kapagi yarim kesiti: 0 tepe ... 7 kutunun icine gomulu alt."""
     P = {
         #  agiz: yari gen, tepe, taban ; govde sisligi ; kuyruk yuksekligi
-        1: dict(mw=.082, mt=1.010, mb=.868, k=1.10, tail=.500, bl=.0),
-        2: dict(mw=.086, mt=1.022, mb=.866, k=1.04, tail=.485, bl=.0),
-        3: dict(mw=.092, mt=1.030, mb=.862, k=1.0, tail=.470, bl=.012),
-        4: dict(mw=.100, mt=1.034, mb=.862, k=.94, tail=.455, bl=.022),
-        5: dict(mw=.108, mt=1.040, mb=.860, k=.88, tail=.440, bl=.034),
+        1: dict(mw=.082, mt=.972, mb=.846, k=1.10, tail=.500, bl=.0),
+        2: dict(mw=.086, mt=.982, mb=.844, k=1.04, tail=.485, bl=.0),
+        3: dict(mw=.092, mt=.988, mb=.842, k=1.0, tail=.470, bl=.012),
+        4: dict(mw=.100, mt=.992, mb=.842, k=.94, tail=.455, bl=.022),
+        5: dict(mw=.108, mt=.998, mb=.838, k=.88, tail=.440, bl=.034),
     }[p]
     k, t, b = P["k"], P["tail"], P["bl"]; mw, mt, mb = P["mw"], P["mt"], P["mb"]
     # x, tepe z, sonra (y,z) x6
@@ -407,21 +407,21 @@ def suspension(p):
     yo = .640
     ins = lambda x, z: [x, tub_side(x, z) - .03, z]
     # on ust salincak
-    arm(g, ins(1.80, .462 + ad * .35), [1.590, yo, .520], ch, t); arm(g, ins(1.36, .585 - ad), [1.560, yo, .520], ch, t)
+    arm(g, ins(1.80, .462 + ad * .35), [1.590, yo, .520 + DZ], ch, t); arm(g, ins(1.36, .585 - ad), [1.560, yo, .520 + DZ], ch, t)
     # on alt salincak
-    arm(g, ins(1.83, .330 + ad * .3), [1.590, yo, .262], ch, t); arm(g, ins(1.32, .345 - ad), [1.555, yo, .262], ch * 1.1, t)
+    arm(g, ins(1.83, .330 + ad * .3), [1.590, yo, .262 + DZ], ch, t); arm(g, ins(1.32, .345 - ad), [1.555, yo, .262 + DZ], ch * 1.1, t)
     # direksiyon kolu + itme cubugu
-    arm(g, ins(1.70, .420), [1.700, yo, .390], ch * .62, t * .9)
-    arm(g, ins(1.52, .560), [1.560, yo - .035, .285], ch * .52, t)
+    arm(g, ins(1.70, .420), [1.700, yo, .390 + DZ], ch * .62, t * .9)
+    arm(g, ins(1.52, .560), [1.560, yo - .035, .285 + DZ], ch * .52, t)
     # arka
     r = lambda x: .07 + .05 * smooth(-1.9, -1.2, x)
-    arm(g, [-1.28, .10, .455 + ad * .3], [-1.555, .565, .525], ch, t); arm(g, [-1.80, .04, .400], [-1.60, .565, .525], ch, t)
-    arm(g, [-1.20, .10, .235 - ad * .2], [-1.560, .565, .235], ch * 1.1, t); arm(g, [-1.84, .05, .285], [-1.590, .565, .235], ch, t)
-    arm(g, [-1.80, .05, .325], [-1.745, .565, .345], ch * .6, t)
-    arm(g, [-1.36, .10, .42], [-1.52, .540, .265], ch * .5, t)
-    g.tube([[-1.575, .04, .355], [-1.575, .20, .365], [-1.575, .56, .383]], .024, 14, "Metal" if p < 3 else "Carbon")
+    arm(g, [-1.28, .10, .455 + ad * .3], [-1.555, .565, .525 + DZ], ch, t); arm(g, [-1.80, .04, .400], [-1.60, .565, .525 + DZ], ch, t)
+    arm(g, [-1.20, .10, .235 - ad * .2], [-1.560, .565, .235 + DZ], ch * 1.1, t); arm(g, [-1.84, .05, .285], [-1.590, .565, .235 + DZ], ch, t)
+    arm(g, [-1.80, .05, .325], [-1.745, .565, .345 + DZ], ch * .6, t)
+    arm(g, [-1.36, .10, .42], [-1.52, .540, .265 + DZ], ch * .5, t)
+    g.tube([[-1.575, .04, .355], [-1.575, .20, .365], [-1.575, .56, .383 + DZ]], .024, 14, "Metal" if p < 3 else "Carbon")
     if p >= 4:       # tahrik mili kaportasi
-        arm(g, [-1.575, .10, .362], [-1.575, .56, .383], .120 if p == 4 else .150, .058)
+        arm(g, [-1.575, .10, .362], [-1.575, .56, .383 + DZ], .120 if p == 4 else .150, .058)
     g.mirror()
     br, cov = {}, {}
     for w, x, yc, wd in (("F", XF, YF, WF), ("R", XR, YR, WR)):

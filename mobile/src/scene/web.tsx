@@ -5,9 +5,9 @@ import type { StyleProp, ViewStyle } from 'react-native';
 import { Asset } from 'expo-asset';
 
 export interface PageHandle { send: (m: object) => void }
-export interface PageProps { page: number; onMessage: (m: Record<string, unknown>) => void; onLoad?: () => void; style?: StyleProp<ViewStyle>; touch?: boolean; label?: string }
+export interface PageProps { /** settings the page reads before it starts, on phones */ before?: string; page: number; onMessage: (m: Record<string, unknown>) => void; onLoad?: () => void; style?: StyleProp<ViewStyle>; touch?: boolean; label?: string }
 
-export const Page = forwardRef<PageHandle, PageProps>(function Page({ page, onMessage, onLoad, style, touch = true, label }, ref) {
+export const Page = forwardRef<PageHandle, PageProps>(function Page({ page, before, onMessage, onLoad, style, touch = true, label }, ref) {
   const [uri, setUri] = useState<string | null>(null);
   const [life, setLife] = useState(0);
   const web = useRef<{ postMessage: (s: string) => void } | null>(null);
@@ -50,7 +50,7 @@ export const Page = forwardRef<PageHandle, PageProps>(function Page({ page, onMe
       <WebView
         key={life} ref={web as never} source={{ uri }} originWhitelist={['*']} allowFileAccess allowFileAccessFromFileURLs allowUniversalAccessFromFileURLs allowingReadAccessToURL={uri.slice(0, uri.lastIndexOf('/'))}
         style={{ flex: 1, backgroundColor: 'transparent' }} scrollEnabled={false} bounces={false} overScrollMode="never" setSupportMultipleWindows={false} androidLayerType="hardware"
-        onLoadEnd={onLoad} onMessage={(e) => got(e.nativeEvent.data)}
+        injectedJavaScriptBeforeContentLoaded={before} onLoadEnd={onLoad} onMessage={(e) => got(e.nativeEvent.data)}
         // The system may take the page away when memory is short; it simply starts again.
         onContentProcessDidTerminate={() => setLife((n) => n + 1)} onRenderProcessGone={() => setLife((n) => n + 1)}
       />

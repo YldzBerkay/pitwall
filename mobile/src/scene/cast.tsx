@@ -12,7 +12,7 @@ import type { RaceResultRow } from '@pitwall/shared';
 import { useIsFocused } from 'expo-router';
 import { useSession } from '@/store/session';
 import { useTheme } from '@/theme';
-import { useColumn } from '@/ui/layout';
+import { useBleed, useColumn } from '@/ui/layout';
 import { PEOPLE_PAGE } from './assets';
 import { Desk } from './desk';
 import { hand } from './pixels';
@@ -63,9 +63,11 @@ function Live({ scene, more, still, style, label }: { scene: object; /** sent wh
 export function LiveDesk({ mood, talking, height }: { mood: 'neutral' | 'excited' | 'serious'; talking: 'p1' | 'p2' | null; height: number }) {
   const t = useTheme();
   const width = useColumn();
+  // The desk reaches both edges of the wall, under the island too.
+  const { marginLeft } = useBleed(0);
   return (
     <Live
-      label="Defne ve Kerem yayın masasında" style={{ height, marginHorizontal: -16 }} scene={{ type: 'scene', scene: 'desk', mood, colors: { primary: t.floor, secondary: '#FFFFFF', accent: t.accent } }} more={{ type: 'speaker', who: talking }}
+      label="Defne ve Kerem yayın masasında" style={{ height, marginLeft: marginLeft - 16, marginRight: -16 }} scene={{ type: 'scene', scene: 'desk', mood, colors: { primary: t.floor, secondary: '#FFFFFF', accent: t.accent } }} more={{ type: 'speaker', who: talking }}
       still={<View style={{ paddingHorizontal: 16 }}><Desk mood={mood} width={Math.min(width, 560, height / 0.52)} /></View>}
     />
   );

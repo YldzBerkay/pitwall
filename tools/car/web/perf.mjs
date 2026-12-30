@@ -1,0 +1,27 @@
+// Suruklerken kare maliyeti: JS suresi, gecis basina cizim cagrisi ve ucgen, GPU dahil toplam, kare basina cop.
+//   node perf.mjs [stage.html yolu] [--json]
+import path from 'node:path'; import { fileURLToPath } from 'node:url'; import { open } from './shoot.mjs'; import { TEAMS, msg } from './teams.mjs';
+const D = path.dirname(fileURLToPath(import.meta.url)); const P = process.argv.slice(2).find((a) => !a.startsWith('--')) || process.env.STAGE_PAGE || path.resolve(D, '../../../mobile/assets/stage/stage.html');
+const SP = { noseTop: 'VOLTA', frontWingFlap: 'ORBIT', sidepodL: 'MERIDIAN', sidepodR: 'MERIDIAN', engineCoverL: 'HALDEN', engineCoverR: 'HALDEN', rearWingMain: 'KORVEX', rearWingEndplateL: 'NOVA', rearWingEndplateR: 'NOVA', halo: 'ORBIT', mirrors: 'NOVA' };
+const SC = [{ scene: 'studio' }, { scene: 'garage', garageLevel: 5, wall: '6' }, { scene: 'track', time: 'day', wet: false }, { scene: 'track', time: 'night', wet: true }, { scene: 'title' }]; const out = {};
+for (const size of [[390, 420], [852, 393]]) {
+  const s = await open({ size, dpr: 3, page: P, args: ['--enable-precise-memory-info', '--js-flags=--expose-gc'] }); const { page } = s; await s.send(msg(TEAMS[8], 5, { tyre: 'medium', sponsors: Object.fromEntries(Object.entries(SP).map(([k, t]) => [k, { text: t, bg: null, fg: '#fff' }])) }));
+  for (const m of SC) {
+    await s.send({ type: 'scene', ...m }); await page.waitForTimeout(1400); const has = await page.evaluate((n) => __stage.name === n, m.scene); if (!has) continue; const cdp = await page.context().newCDPSession(page);
+    const run = () => page.evaluate(async () => {
+      const st = __stage, r = st.renderer, gl = r.getContext(), px = new Uint8Array(4), c = st.canvas; st.paused = true; const real = r.render.bind(r), sm = r.shadowMap, sr = sm.render.bind(sm); let P = {}, tag = null; const names = new Map(); let nested = null;
+      const pass = () => { const rt = r.getRenderTarget(); if (!rt) return 'ana'; if (st.cur.mirror && (rt === st.cur.mirror.rt || rt === st.cur.mirror.a || rt === st.cur.mirror.b)) return 'ayna'; if (st.cur.contact && (rt === st.cur.contact.a || rt === st.cur.contact.b)) return 'temas'; return 'diger'; };
+      const reset0 = r.info.autoReset; r.info.autoReset = true; sm.render = (...a) => { const i = r.info.render, c0 = i.calls, t0 = i.triangles; sr(...a); nested = [i.calls - c0, i.triangles - t0]; };
+      r.render = (...a) => { const k = pass(); nested = null; const T = performance.now(); real(...a); const i = r.info.render, q = (P[k] ||= { calls: 0, tris: 0, js: 0 }), g = nested || [0, 0]; q.calls += i.calls - g[0]; q.tris += i.triangles - g[1]; q.js += performance.now() - T; if (g[0]) { const z = (P.golge ||= { calls: 0, tris: 0, js: 0 }); z.calls += g[0]; z.tris += g[1]; } };
+      const N = 90; let x = innerWidth * .3, y = innerHeight * .5; const ev = (t, X, Y) => c.dispatchEvent(new PointerEvent(t, { pointerId: 7, clientX: X, clientY: Y, bubbles: true, pointerType: 'touch', isPrimary: true })); ev('pointerdown', x, y);
+      const fin = () => gl.readPixels(0, 0, 1, 1, gl.RGBA, gl.UNSIGNED_BYTE, px); const go = (n) => { for (let i = 0; i < n; i++) { x += 2.2; y += Math.sin(i * .2) * .6; ev('pointermove', x, y); st.step(1 / 60); st.cur.render(); } };
+      go(20); fin(); P = {}; globalThis.gc?.(); const h0 = performance.memory?.usedJSHeapSize || 0; const a = performance.now(); let upd = 0, ren = 0; for (let i = 0; i < N; i++) { x += i < 45 ? 2.2 : -2.2; const t0 = performance.now(); ev('pointermove', x, y + Math.sin(i * .2) * 4); st.step(1 / 60); const t1 = performance.now(); st.cur.render(); ren += performance.now() - t1; upd += t1 - t0; if (i % 6 === 5) fin(); } fin(); const tot = performance.now() - a, h1 = performance.memory?.usedJSHeapSize || 0;
+      const A = performance.now(); st.cur.anchors && st.cur.anchors(); const anc = performance.now() - A; const Z = performance.now(); st.cur.resize(st.w, st.h); const rez = performance.now() - Z; ev('pointerup', x, y); r.render = real; sm.render = sr; r.info.autoReset = reset0; st.paused = false; st.wake(3); for (const k in P) for (const f in P[k]) P[k][f] = +(P[k][f] / N).toFixed(f === 'js' ? 2 : 0);
+      return { js: +((upd + ren) / N).toFixed(2), guncelle: +(upd / N).toFixed(2), ciz: +(ren / N).toFixed(2), toplam: +(tot / N).toFixed(2), copKB: +Math.max(0, (h1 - h0) / N / 1024).toFixed(1), capa: +anc.toFixed(1), boyut: +rez.toFixed(1), gecis: P, cagri: Object.values(P).reduce((q, v) => q + v.calls, 0), ucgen: Object.values(P).reduce((q, v) => q + v.tris, 0), dpr: +r.getPixelRatio().toFixed(2), programs: r.info.programs.length };
+    });
+    await run(); const a = await run(); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 4 }); const b = await run(); await cdp.send('Emulation.setCPUThrottlingRate', { rate: 1 }); const k = `${size.join('x')} ${m.scene}${m.wet ? ' yagmur' : ''}`; out[k] = { ...a, js4: b.js };
+    console.log(k.padEnd(24), `js ${a.js} ms (guncelle ${a.guncelle} + ciz ${a.ciz}), 4x yavas islemci ${b.js} ms | toplam ${a.toplam} ms | cagri ${a.cagri} ucgen ${a.ucgen} | cop ${a.copKB} KB/kare | capa ${a.capa} ms, boyut ${a.boyut} ms | dpr ${a.dpr}`); console.log('   ', Object.entries(a.gecis).map(([n, v]) => `${n}: ${v.calls} cagri, ${v.tris} ucgen, ${v.js} ms`).join(' · '));
+  }
+  if (s.log.length) console.log(s.log.slice(0, 4).join('\n')); await s.b.close();
+}
+if (process.argv.includes('--json')) console.log(JSON.stringify(out));

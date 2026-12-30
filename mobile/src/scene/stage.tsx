@@ -14,7 +14,7 @@ import { useSession } from '@/store/session';
 import { themeOf } from '@/theme';
 import { Page } from './web';
 import type { PageHandle } from './web';
-import { figureOf, hand } from './pixels';
+import { hand } from './pixels';
 import { CAR_STILL, STAGE_PAGE } from './assets';
 
 interface Spot { x: number; y: number; h?: number }
@@ -56,9 +56,16 @@ export function carMessage(team: string, car: Car, sponsors: Partial<Record<Zone
   };
 }
 
-export function Stage({ team, car, sponsors, no, level, night, wet, wall, left, right, style, touch }: { left: string; right: string; wall: string; team: string; car: Car; sponsors: Partial<Record<ZoneKey, SponsorDeal>>; no: number; level: number; night: boolean; wet: boolean; style?: StyleProp<ViewStyle>; touch?: boolean }) {
+/** Who stands beside the car, by their name in the cast, and what they are doing. */
+export interface Someone { id: string; clip?: string }
+/** More hands in a bigger garage. */
+const CREW = [0, 1, 1, 2, 3, 3];
+
+export function Stage({ team, car, sponsors, no, level, night, wet, wall, left, right, style, touch }: { left: Someone; right: Someone; wall: string; team: string; car: Car; sponsors: Partial<Record<ZoneKey, SponsorDeal>>; no: number; level: number; night: boolean; wet: boolean; style?: StyleProp<ViewStyle>; touch?: boolean }) {
   const page = useRef<PageHandle>(null);
-  const [ready, setReady] = useState(false);
+  // Counts how often the page has started: the system may take it away and it comes back empty.
+  const [ready, setReady] = useState(0);
+  const [shown, setShown] = useState(false);
   const { scene, focus, fit, aero, live } = useStage();
   const calm = useSession((s) => s.settings.calm);
   const message = useMemo(() => carMessage(team, car, sponsors, no), [team, car, sponsors, no]);
@@ -69,11 +76,8 @@ export function Stage({ team, car, sponsors, no, level, night, wet, wall, left, 
   useEffect(() => { if (ready) send(JSON.parse(key) as object); }, [ready, key]);
   // The two who stand beside the car: the player on the left, Selin on the right.
   useEffect(() => {
-    if (!ready || scene !== 'garage') return;
-    let on = true;
-    void Promise.all([figureOf(left, team, 0.5), figureOf(right, team, 0.47)]).then(([a, b]) => { if (on) send({ type: 'people', left: a, right: b }); });
-    return () => { on = false; };
-  }, [ready, scene, team, left, right]);
+    if (ready) send({ type: 'people', left: { id: left.id, clip: left.clip }, right: { id: right.id, clip: right.clip }, crew: CREW[level] ?? 1 });
+  }, [ready, left.id, left.clip, right.id, right.clip, level]);
   useEffect(() => { if (ready) send({ type: 'focus', part: focus }); }, [ready, focus, scene]);
   useEffect(() => { if (ready) send({ type: 'aero', mode: aero }); }, [ready, aero]);
   useEffect(() => {
@@ -91,12 +95,16 @@ export function Stage({ team, car, sponsors, no, level, night, wet, wall, left, 
       <Page
         ref={page} page={STAGE_PAGE} touch={touch} label={`${teamInfo(team).name} aracı`} style={StyleSheet.absoluteFill}
         onMessage={(m) => {
-          if (m.type === 'ready') setReady(true);
-          if (m.type === 'anchors') useStage.setState({ anchors: m as Anchors });
+          if (m.type === 'ready') setReady((n) => n + 1);
+          if (m.type === 'anchors') {
+            useStage.setState({ anchors: m as Anchors });
+            setShown(true);
+          }
           if (m.type === 'need') hand(m.names, send);
         }}
       />
-      {!ready && (
+      {/* Stands until the car wears this team's colours and the camera has come to rest. */}
+      {!shown && (
         <Animated.View exiting={FadeOut.duration(350)} style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: '66%', backgroundColor: themeOf(team).floor }} />
           {CAR_STILL[team] && <Image source={CAR_STILL[team]} style={{ position: 'absolute', left: '-14%', right: '-4%', bottom: '-2%', height: '69%', width: undefined }} resizeMode="contain" />}

@@ -36,7 +36,7 @@ OBJ = {}
 def put(g, parent, origin=(0, 0, 0), **kw):
     if not g.f:
         return None
-    o = to_object(g, parent, origin, **kw)
+    o = to_object(g, parent, origin, xs=dims.XS, **kw)
     OBJ[o.name] = o
     return o
 
@@ -48,8 +48,7 @@ g = Geo("core_cockpit", zone=0, sharp=45); core.build_cockpit(g, edge); put(g, C
 g = Geo("core_halo", zone=8, sharp=60); core.build_halo(g); put(g, C)
 gh, gv, gs = Geo("core_helmet", sharp=60), Geo("core_visor", sharp=60), Geo("core_suit", sharp=60)
 core.build_driver(gh, gv, gs)
-for q in (gh, gv, gs):
-    put(q, C)
+put(gh, C, keep=core.HC[0]); put(gv, C, keep=core.HC[0]); put(gs, C)
 g = Geo("core_mirrors", zone=9, sharp=45); core.build_mirrors(g); put(g, C)
 g, gl = Geo("core_tail", sharp=40), Geo("core_rainlight", sharp=40); core.build_tail(g, gl); put(g, C); put(gl, C)
 g = Geo("core_details", sharp=50); core.build_details(g); put(g, C)
@@ -59,9 +58,9 @@ log("core")
 WH = {}
 for ax, x, yc, w in (("F", dims.XF, dims.YF, dims.WF), ("R", dims.XR, dims.YR, dims.WR)):
     ty = core.build_tyre("tyre_" + ax, w); rm = core.build_rim("rim_" + ax, w); sp = core.build_spokes("spokes_" + ax, w)
-    to, ro, so = to_object(ty), to_object(rm), to_object(sp)
+    to, ro, so = (to_object(q, rs=dims.RS) for q in (ty, rm, sp))
     for sd, s in (("L", 1), ("R", -1)):
-        hub = empty(f"hub_{ax}{sd}", (x, s * yc, dims.R), root)      # on hub'lar direksiyonla doner
+        hub = empty(f"hub_{ax}{sd}", (x * dims.XS, s * yc, dims.R), root)      # on hub'lar direksiyonla doner
         if s < 0:
             hub.rotation_euler = (0, 0, math.pi)
         wn = empty(f"wheel_{ax}{sd}", (0, 0, 0)); wn.parent = hub; wn.location = (0, 0, 0)
@@ -94,7 +93,7 @@ for part in only:
                 for q, tag, par in ((br[ax], "brake", 0), (cov[ax], "cover", 1)):
                     if not q.f:
                         continue
-                    src = to_object(q)
+                    src = to_object(q, rs=dims.RS)
                     for sd in "LR":
                         o = bpy.data.objects.new(f"{tag}_{n}_{ax}{sd}", src.data); bpy.context.scene.collection.objects.link(o)
                         o.parent = WH[ax + sd][par]; o["zone"] = q.zone; OBJ[o.name] = o

@@ -18,7 +18,7 @@ export function Sheet({ open, onClose, title, note, children, foot }: { open: bo
     ? { width: w + l.right, height: '100%' as const, paddingRight: l.right, backgroundColor: C.sheet, borderTopLeftRadius: 16, borderBottomLeftRadius: 16 }
     : { maxHeight: height * 0.88, backgroundColor: C.sheet, borderTopLeftRadius: 20, borderTopRightRadius: 20, width: '100%' as const, maxWidth: 620, alignSelf: 'center' as const };
   return (
-    <Modal visible={open} transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
+    <Modal supportedOrientations={['portrait', 'landscape', 'landscape-left', 'landscape-right']} visible={open} transparent animationType="none" statusBarTranslucent onRequestClose={onClose}>
       <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={l.wide ? { flex: 1, flexDirection: 'row', justifyContent: 'flex-end' } : { flex: 1, justifyContent: 'flex-end' }}>
         <Animated.View entering={FadeIn.duration(140)} style={[StyleSheet.absoluteFill, { backgroundColor: 'rgba(12,12,14,0.55)' }]}>
           <Pressable accessibilityLabel="Kapat" style={{ flex: 1 }} onPress={onClose} />

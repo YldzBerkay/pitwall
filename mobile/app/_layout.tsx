@@ -3,6 +3,7 @@ import { useFonts } from 'expo-font';
 import { Stack } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
+import { LogBox } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { finishOpenPurchases } from '@/lib/iap';
@@ -13,6 +14,9 @@ import { C, ThemeContext, themeOf } from '@/theme';
 import { Toasts, say } from '@/ui/toast';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
+
+// Development only: the core's modules know each other in circles on purpose, nothing is read while they load.
+LogBox.ignoreLogs(['Require cycle']);
 
 export default function Root() {
   const [fonts, broken] = useFonts({

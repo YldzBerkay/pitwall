@@ -32,7 +32,8 @@ export const CAR_TOP: Record<string, ImageSourcePropType> = {
 };
 /** The first frame of the title scene, for the moment before it lives. */
 export const TITLE_POSTER: { portrait?: ImageSourcePropType; landscape?: ImageSourcePropType } = {
-
+  portrait: require('../../assets/stage/title_portrait.webp'),
+  landscape: require('../../assets/stage/title_landscape.webp'),
 };
 export const PEOPLE_PAGE: number = require('../../assets/stage/people.html');
 /** The packed pieces the live people are put together from. */

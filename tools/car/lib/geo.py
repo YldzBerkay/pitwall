@@ -423,13 +423,19 @@ def material(name):
     return m
 
 
-def to_object(g, parent=None, origin=(0, 0, 0), carbon=0.0, weld=1e-5, fix=True):
+def to_object(g, parent=None, origin=(0, 0, 0), carbon=0.0, weld=1e-5, fix=True, xs=1.0, rs=1.0, keep=None):
     """Geo -> Blender nesnesi. origin verilirse mil noktasi oraya tasinir."""
     me = bpy.data.meshes.new(g.name)
-    o = A(origin, float)
+    V = np.asarray(g.v, float).copy()
+    if keep is not None:             # bicimi bozmadan yalniz yerini tasi (kask)
+        V[:, 0] += keep * (xs - 1)
+    else:
+        V[:, 0] *= xs
+    V[:, [0, 2]] *= rs               # tekerlek: yalniz yaricap
+    o = A(origin, float) * A([xs, 1, 1]); origin = tuple(o)
     if not np.isfinite(np.asarray(g.v, float)).all():
         raise SystemExit(f"{g.name}: sayi olmayan nokta (NaN) var")
-    me.from_pydata((np.asarray(g.v) - o).tolist(), [], g.f)
+    me.from_pydata((V - o).tolist(), [], g.f)
     used = []
     for m in g.m:
         if m not in used:

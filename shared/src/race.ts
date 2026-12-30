@@ -354,9 +354,11 @@ export function runRace(recipe: RaceRecipe, orders: readonly LiveOrder[] = [], u
         const nextWet = lapWetness(recipe, Math.min(laps, lap + 1));
         const eager = x.e.plan.rain === 'early' ? -0.05 : x.e.plan.rain === 'late' ? 0.07 : 0;
         const doubt = (1 - wall) * 0.12 * (((mix(seed, 'doubt', x.e.car) % 200) / 100) - 1);
-        const need = tyreFor(clamp(nextWet - eager - doubt, 0, 1));
+        // What this wall believes the next lap will be like; a poor one is wrong, an eager one is early.
+        const felt = clamp(nextWet - eager - doubt, 0, 1);
+        const need = tyreFor(felt);
         const have = isDry(x.compound) ? 'dry' : x.compound;
-        if (need !== have && left >= 3 && !(have === 'wet' && need === 'inter' && nextWet > 0.5) && x.age > 1) on = need === 'dry' ? lasting(left, x.wear, scale, x.used) : need;
+        if (need !== have && left >= 3 && !(have === 'wet' && need === 'inter' && felt > 0.5) && x.age > 1) on = need === 'dry' ? lasting(left, x.wear, scale, x.used) : need;
         else if (have === 'dry') {
           const due = x.queue[0];
           const life = (LIFE[x.compound] * scale) / x.wear;

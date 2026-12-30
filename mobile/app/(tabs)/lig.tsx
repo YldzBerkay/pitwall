@@ -9,7 +9,7 @@ import { serverNow } from '@/store/session';
 import { C, F, S, useTheme } from '@/theme';
 import { PaintTabs, TeamMark, TrackLine } from '@/ui/bits';
 import { Kerb, Paint } from '@/ui/marks';
-import { useLayout, usePage } from '@/ui/layout';
+import { useBleed, useLayout, usePage } from '@/ui/layout';
 import { Page } from '@/ui/screen';
 import { Btn } from '@/ui/tap';
 import { T, fit } from '@/ui/text';
@@ -24,7 +24,7 @@ function Calendar() {
   const cols = page.wide ? 2 : 1;
   const today = Math.floor((serverNow() + v.config.utcOffset * 60_000) / DAY);
   return (
-    <View style={{ backgroundColor: C.card, flexDirection: page.wide ? 'row' : 'column', flexWrap: 'wrap' }}>
+    <View style={{ backgroundColor: C.card, ...useBleed(0), flexDirection: page.wide ? 'row' : 'column', flexWrap: 'wrap' }}>
       {v.rounds.map((r, i) => {
         const x = trackOf(r.track);
         const done = v.results.find((q) => q.round === r.n);

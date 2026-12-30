@@ -15,7 +15,7 @@ import { useSession } from '@/store/session';
 import { C, F, S, useTheme } from '@/theme';
 import { Kerb } from '@/ui/marks';
 import { useColumn, useLayout } from '@/ui/layout';
-import { Band, Empty, Head, Page } from '@/ui/screen';
+import { Band, Bleed, Empty, Head, Page } from '@/ui/screen';
 import { Btn, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { say } from '@/ui/toast';
@@ -85,8 +85,10 @@ function Result() {
     <Page share={0.44} ground={t.second} contentContainerStyle={{ paddingBottom: 0 }} head={
       <Head title={`${track.name} bitti`} close small right={<T c={t.on} v="small" style={{ fontSize: 14 }}>Hedef ilk {target}, {met ? 'tuttu' : 'kaçtı'}</T>}>{mine.map((r) => <Mine key={r.car} r={r} />)}</Head>}>
       <Band style={{ paddingTop: 10, paddingBottom: 18 }}>
+        <Bleed>
         <LivePodium rows={s.rows.slice(0, 3)} height={250} />
         <View style={{ flexDirection: 'row' }}>{[1, 0, 2].map((i) => { const r = s.rows[i]; return <View key={i} style={{ flex: 1 }}><T v="strong" center numberOfLines={1} style={{ marginTop: 6 }}>{lastName(r.driver)}</T><T v="small" center c={C.ink2} tab style={{ fontSize: 14 }}>{i === 0 ? teamInfo(r.team).short : `+${num(r.gap ?? 0, 1)}`}</T></View>; })}</View>
+        </Bleed>
       </Band>
       <Band tone="sheet" title="Neden böyle bitti">
         <View style={{ marginBottom: -10 }}>{why.map((w, i) => <View key={i} style={{ flexDirection: 'row', gap: 13, paddingVertical: 13, borderTopWidth: 1, borderTopColor: C.line }}><Mark good={w.good} /><T style={{ flex: 1, fontSize: 16, lineHeight: 22 }}>{w.text}</T></View>)}</View>
