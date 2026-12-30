@@ -7,6 +7,7 @@ Tuval: https://claude.ai/artifact/FqgqA1eA62KSdgMtebJdZJ, sayfa "Revize". Tarif:
 - `sahne.mjs`, `parca.mjs`: garaj ve parçalar, `tools/car/web` sahnesinden.
 - `topla*.py`, `yap.py`, `dizin.py`: resimleri kırpar, ekranları ve tuval düzenini üretir.
 - `bak.mjs`, `olc.mjs`, `kontrast.mjs`: ekran resmi, dokunma alanı ve yazı ölçümü.
+- `gece.js`, `durak.mjs`, `durak.json`, `birles.py`, `lobi_paket.py`: lobinin gece pit yolu. `durak.json` garajları, kişileri ve kamerayı anlatır; `node durak.mjs 0,1 2 e` durakları, 0.143 gibi ara değerler yürüyüş karelerini çizer; `lobi_paket.py` birleştirip resim yapar. `yuru.mjs` kaydırmayı ve imzayı dener.
 - `ekranlar/`: ekranların kaynağı.
 - `dunya.mjs`, `tel.mjs`: her oyuncuya ayrı veritabanı, ayrı sunucu, ayrı telefon açar; komutlar `tel.mjs` ile verilir.
 

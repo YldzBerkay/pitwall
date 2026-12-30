@@ -27,3 +27,6 @@ for f in sorted(glob.glob('src/*.dc.html')):
         return m.get(n,'/_blob/_local_'+n)
     t=re.sub(r'@@(\w+)@@',r,t); open('project/'+os.path.basename(f),'w',encoding='utf8').write(t)
 if miss: print('yuklenmemis:',sorted(miss))
+
+L=open('project/RLobi.dc.html',encoding='utf8').read()
+for i,n in ((1,'Kitsune'),(2,'Jaguare'),(3,'Montclair'),(4,'Bos')): open(f'project/RLobi{n}.dc.html','w',encoding='utf8').write(L.replace('const ILK = 0;',f'const ILK = {i};'))

@@ -9,78 +9,79 @@
 <x-dc>
 <helmet>
 <!--@basr-->
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Big+Shoulders:opsz,wght@10..72,500&display=swap">
 </helmet>
-<div ref="{{kok}}" class="metin" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #55636A; color: #FFFFFF; user-select: none; -webkit-user-select: none; touch-action: manipulation">
-<div style="position: absolute; inset: 0; background: radial-gradient(110% 60% at 26% 4%, rgba(255,255,255,.20), transparent 62%), linear-gradient(rgba(0,0,0,0) 40%, rgba(0,0,0,.28))"></div>
-
-<img data-a="patron" alt="Senin karakterin" src="@@r_patron@@" style="position: absolute; left: 14px; top: 52px; width: 104px; filter: drop-shadow(5px 6px 8px rgba(0,0,0,.34))">
-<div data-a="kunye" class="lev" style="position: absolute; left: 132px; top: 60px; width: 200px; height: 82px; background: linear-gradient(#FAF7EC,#E9E5D6); color: #22282B; transform: rotate(.7deg); transform-origin: 50% -60px"><span class="boya" style="position: absolute; left: 14px; top: 12px; font-size: 25px">BEŞİNCİ IŞIK</span><span class="elyazi" style="position: absolute; left: 14px; top: 34px; font-size: 14.5px">Çaylak patron</span><span class="duz" style="position: absolute; left: 14px; top: 55px; font-size: 18px; line-height: 20px; display: flex; align-items: center; gap: 5px"><svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11.4" fill="#C98A12"/><circle cx="12" cy="11.4" r="10" fill="#F2B22E"/><path d="M12 5.4l5.4 3.1v6.2L12 17.8l-5.4-3.1V8.5z" fill="#8A5B06"/><circle cx="12" cy="11.6" r="2.7" fill="#F2B22E"/></svg>60 jeton</span></div>
-<button aria-label="Ayarlar" style="position: absolute; right: 6px; top: 56px; width: 46px; height: 46px; border: 0; background: none; color: #FFFFFF; padding: 0; cursor: pointer"><svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button>
-
-<div style="position: absolute; left: 0; top: 162px; width: 390px; height: 214px; background: linear-gradient(#3E4A50, #333D42)"><div class="boru" style="position: absolute; left: 0; right: 0; top: -6px; height: 12px"></div></div>
-<button onClick="{{gir}}" aria-label="Albion Works, Slipstream 65, 6. sıra, sıralamaya 4 saat 19 dakika, 2 iş bitti. Garaja gir" style="position: absolute; left: 14px; top: 178px; width: 216px; height: 184px; border: 0; padding: 0; background: #0F6B46; border-radius: 6px 6px 0 0; overflow: hidden; color: #FFFFFF; text-align: left; cursor: pointer; box-shadow: 0 0 0 5px #23292C">
-<img alt="" src="@@r_arka_albion@@" style="position: absolute; left: -66px; top: -252px; width: 300px; height: 523px">
-<img data-a="kapi" alt="" src="@@r_kapi@@" style="position: absolute; left: 0; top: 0; width: 216px; height: 184px; transform: translateY(-170px)">
-<span style="position: absolute; left: 0; right: 0; top: 0; height: 62px; background: linear-gradient(#0B4A31, #0B4A31D9)"></span>
-<span class="boya" style="position: absolute; left: 12px; top: 21px; font-size: 22px; color: #D7F05B">ALBION WORKS</span><span style="position: absolute; left: 12px; top: 40px; font-size: 15.5px; line-height: 18px">Slipstream 65, 6. sırada</span>
-<span class="lev boya" style="position: absolute; right: 8px; top: 72px; font-size: 19px; line-height: 29px; padding: 0 10px; background: linear-gradient(#D4472F,#BB351F); transform: rotate(-3deg)">2 İŞ BİTTİ</span>
-<span class="duz" style="position: absolute; left: 0; right: 0; bottom: 0; height: 34px; line-height: 34px; padding-left: 12px; font-size: 17px; background: linear-gradient(rgba(6,32,22,.2), rgba(6,32,22,.9))">Sıralamaya 4 sa 19 dk</span>
-</button>
-<sc-for list="{{kapilar}}" as="k" hint-placeholder-count="2"><button onClick="{{k.bas}}" aria-label="{{k.ses}}" style="position: absolute; left: 246px; top: {{k.y}}; width: 130px; height: 84px; border: 0; padding: 0; background: #1D2326; border-radius: 5px 5px 0 0; overflow: hidden; cursor: pointer; box-shadow: 0 0 0 5px #23292C"><img data-a="{{k.a}}" alt="" src="@@r_kapi@@" style="position: absolute; left: 0; top: 0; width: 130px; height: 116px; transform: translateY({{k.acik}}); transition: transform .35s"><span class="{{k.sinif}}" style="position: absolute; left: 50%; top: {{k.ty}}; transform: translateX(-50%) rotate({{k.don}}); white-space: nowrap; font-size: {{k.fs}}; line-height: 28px; padding: 0 11px; background: {{k.zemin}}; color: {{k.renk}}">{{k.yaz}}</span></button></sc-for>
-
-<div style="position: absolute; left: 0; top: 376px; width: 390px; height: 468px; background: linear-gradient(#4A575D, #394448 60%)"></div>
-<div style="position: absolute; left: 0; top: 390px; width: 390px; text-align: center"><span class="boya" style="font-size: 26px">SENİ İSTEYEN ÜÇ TAKIM</span></div>
-<div style="position: absolute; left: 0; top: 420px; width: 390px; height: 210px; overflow: hidden">
-<sc-for list="{{teklif}}" as="o" hint-placeholder-count="3"><button data-a="aday" onClick="{{o.bas}}" aria-label="{{o.ses}}" style="position: absolute; left: {{o.x}}; top: {{o.y}}; width: {{o.w}}; height: {{o.h}}; border: 0; padding: 0; background: none; cursor: pointer; transform-origin: 50% 100%"><span style="position: absolute; inset: 0; transform: translateY({{o.kalk}}); transition: transform .3s cubic-bezier(.2,1.5,.4,1)"><img alt="" src="{{o.resim}}" style="position: absolute; left: 0; top: 0; width: {{o.w}}; height: {{o.h}}; filter: drop-shadow(5px 7px 8px rgba(0,0,0,.34))"><span class="boya" style="position: absolute; left: {{o.yx}}; top: {{o.yy}}; width: {{o.lw}}; height: {{o.lh}}; line-height: {{o.lhy}}; text-align: center; font-size: {{o.fs}}; color: #FFFFFF; transform: rotate({{o.a}})">{{o.ad}}</span></span></button></sc-for>
+<div ref="{{kok}}" onPointerDown="{{bas}}" onPointerUp="{{birak2}}" class="metin" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: #1B2529; color: #FFFFFF; user-select: none; -webkit-user-select: none; touch-action: pan-y">
+<div data-a="yer" role="img" aria-label="{{d.gor}}" style="position: absolute; inset: 0">
+<sc-for list="{{duraklar}}" as="k" hint-placeholder-count="5"><img alt="" src="{{k.r}}" draggable="false" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; opacity: {{k.o}}"></sc-for>
+<sc-for list="{{yollar}}" as="k" hint-placeholder-count="4"><span data-a="{{k.a}}" aria-hidden="true" style="position: absolute; left: 0; top: 0; width: 390px; height: 844px; background-image: {{k.r}}; background-size: 2340px 844px; opacity: 0"></span></sc-for>
 </div>
-<div style="position: absolute; left: 0; top: 626px; width: 390px; height: 136px; background: linear-gradient(#2E383C, #232B2E)"><div class="boru" style="position: absolute; left: 0; right: 0; top: -6px; height: 13px; box-shadow: 0 5px 8px rgba(0,0,0,.40)"></div>
-<sc-for list="{{teklif}}" as="o" hint-placeholder-count="3"><button onClick="{{o.bas}}" aria-label="{{o.ses}}" class="kart" style="position: absolute; left: {{o.kx}}; top: 20px; width: 114px; height: 100px; border: 0; padding: 10px 6px 0; text-align: center; cursor: pointer; transform: rotate({{o.kd}})"><span class="duz" style="display: block; font-size: 19px; line-height: 21px">{{o.zor}}</span><span style="display: block; margin-top: 5px; font-size: 15.5px; line-height: 19px">{{o.lig}}<br>{{o.kisi}}</span></button></sc-for>
-</div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 318px; background: linear-gradient(rgba(16,20,22,0), rgba(16,20,22,.72) 34%, rgba(16,20,22,.88))"></div>
 
-<div style="position: absolute; left: 0; bottom: 0; width: 390px; height: 82px; background: linear-gradient(#1B2123, #14191A); display: flex; gap: 8px; padding: 12px 12px 0; box-sizing: border-box; box-shadow: 0 1px 0 rgba(255,255,255,.12) inset"><button class="dug" style="flex: 1.15; height: 48px; background: linear-gradient(#F6F3E6,#E2DECE); color: #22282B; font-size: 19px">Bütün ligler</button><button class="metin" style="flex: 1; height: 48px; border: 0; background: none; color: #FFFFFF; font-size: 17.5px; cursor: pointer">Kodla katıl</button><button class="metin" style="flex: 1.1; height: 48px; border: 0; background: none; color: #FFFFFF; font-size: 17.5px; cursor: pointer">Kendi ligini kur</button></div>
+<div style="position: absolute; left: 20px; top: 54px"><span style="display: block; font-size: 20px; line-height: 22px">Beşinci Işık</span><span style="display: block; font-size: 16px; line-height: 20px; font-weight: 500; color: #D3DBDE">60 jeton</span></div>
+<div style="position: absolute; right: 8px; top: 51px; display: flex; align-items: center"><button style="height: 46px; padding: 0 10px; border: 0; background: none; font-size: 18px; font-weight: 500; cursor: pointer">Kodla katıl</button><button style="height: 46px; padding: 0 10px; border: 0; background: none; font-size: 18px; font-weight: 500; cursor: pointer">Ligler</button><button aria-label="Ayarlar" style="width: 46px; height: 46px; border: 0; background: none; padding: 0; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/></svg></button></div>
 
-<div onClick="{{kapat}}" style="position: absolute; inset: 0; background: rgba(12,16,18,.62); opacity: {{perde}}; pointer-events: {{perdeEl}}; transition: opacity .2s"></div>
-<div data-a="soz" style="position: absolute; left: 14px; top: 190px; width: 362px; height: 632px; transform: translateY({{sozY}}) rotate({{sozA}}); transition: transform .42s cubic-bezier(.2,1.15,.4,1); pointer-events: {{perdeEl}}">
-<div class="kart" style="position: absolute; left: 0; right: 0; top: 0; bottom: 0; padding: 24px 22px"><span aria-hidden="true" style="position: absolute; left: 50%; top: -12px; width: 104px; height: 29px; margin-left: -52px; border-radius: 7px 7px 4px 4px; background: linear-gradient(#EEF1F3,#B9C0C6 45%,#858C92); box-shadow: 0 4px 6px rgba(0,0,0,.36)"></span>
-<button onClick="{{kapat}}" aria-label="Kapat" style="position: absolute; right: 6px; top: 8px; width: 46px; height: 46px; border: 0; background: none; color: #22251F; cursor: pointer; font-size: 0"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button>
-<span class="boya" style="display: block; font-size: 34px; line-height: 34px; color: {{s.renk}}; padding-right: 40px">{{s.tam}}</span><span class="elyazi" style="display: block; margin-top: 6px; font-size: 17px; line-height: 23px">{{s.soz}}</span>
-<div style="display: flex; gap: 10px; margin-top: 18px"><sc-for list="{{s.sart}}" as="q" hint-placeholder-count="3"><span class="lev" style="flex: {{q.g}}; height: 84px; background: linear-gradient(#FFFFFF,#F0EDE1); text-align: center"><span style="display: block; margin-top: 9px; font-size: 15px; line-height: 17px; color: #4C5047">{{q.ad}}</span><span class="duz" style="display: block; font-size: {{q.fs}}; line-height: 46px">{{q.d}}</span></span></sc-for></div>
-<div style="margin-top: 18px; font-size: 17.5px; line-height: 25px">{{s.lig}}, {{s.kisi}}<br>Sürücülerin {{s.sur}}<br>Her akşam 21.00’de yarış</div>
-<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 236px; overflow: hidden"><img alt="{{s.tam}} arabası" src="{{s.araba}}" style="position: absolute; left: -34px; bottom: 26px; width: 318px; filter: drop-shadow(3px 12px 9px rgba(0,0,0,.34))"></div>
-<div style="position: absolute; left: 24px; bottom: 214px; width: 196px; height: 46px; border-bottom: 2.5px solid #6C7065"><svg aria-hidden="true" width="190" height="52" viewBox="0 0 190 52" style="position: absolute; left: 0; top: -4px"><path data-a="imza" d="M8 36C16 8 30 4 28 22S14 44 24 40 44 14 48 26s-6 18 2 12 14-18 18-8-2 16 8 8 10-14 18-6 4 12 14 4 12-20 20-8 0 16 10 8 22-12 34-10" fill="none" stroke="{{s.renk}}" stroke-width="3.6" stroke-linecap="round" pathLength="1" stroke-dasharray="1" style="stroke-dashoffset: {{imza}}; transition: stroke-dashoffset .8s"/></svg></div>
+<button onClick="{{ileri}}" aria-label="{{d.sonra}}" style="position: absolute; left: 262px; top: 196px; width: 128px; height: 210px; border: 0; background: none; cursor: pointer; display: {{d.varSonra}}"></button>
+
+<div data-a="yazi" style="position: absolute; left: 20px; right: 20px; top: 562px; height: 120px; opacity: {{yaziO}}">
+<p style="margin: 0; font-size: 25px; line-height: 28px; font-weight: 900; text-wrap: balance">{{d.soz}}</p>
+<p style="margin: 8px 0 0; font-size: 18px; line-height: 23px; font-weight: 500; color: #DCE2E4; text-wrap: balance">{{d.bilgi}}</p>
 </div>
-<div style="position: absolute; right: -4px; bottom: 62px; width: 124px; height: 124px; overflow: visible"><img alt="" src="@@r_lolipop_ak@@" style="position: absolute; left: 0; top: 0; width: 124px; height: 242px; filter: drop-shadow(6px 8px 8px rgba(0,0,0,.42)); clip-path: inset(0 0 60px 0)"><button onClick="{{imzala}}" aria-label="İmzala" style="position: absolute; left: 0; top: 0; width: 124px; height: 124px; border: 0; padding: 0; background: none; border-radius: 50%; cursor: pointer; color: #23282C"><span class="boya" style="font-size: {{imzaBoy}}">{{imzaYaz}}</span></button></div>
+<button onClick="{{yap}}" style="position: absolute; left: 20px; top: 688px; height: 50px; padding: 0 24px; border: 0; border-radius: 4px; background: #FFFFFF; color: #171D20; font-size: 20px; font-weight: 900; cursor: pointer; opacity: {{yaziO}}">{{d.dugme}}</button>
+
+<span style="position: absolute; left: 20px; top: 749px; font-size: 15px; line-height: 18px; font-weight: 500; color: #B4BFC3">Takımın</span><span style="position: absolute; left: 97px; top: 749px; font-size: 15px; line-height: 18px; font-weight: 500; color: #B4BFC3">Seni istiyorlar</span>
+<div role="tablist" aria-label="Pit yolu" style="position: absolute; left: 0; top: 768px; width: 390px; height: 54px"><sc-for list="{{takimlar}}" as="k" hint-placeholder-count="5"><button role="tab" aria-selected="{{k.sec}}" onClick="{{k.git}}" style="position: absolute; left: {{k.x}}; top: 0; width: {{k.w}}; height: 54px; padding: 0; border: 0; background: none; text-align: left; cursor: pointer"><span aria-hidden="true" style="position: absolute; left: 0; right: 4px; top: {{k.by}}; height: {{k.bh}}; background: {{k.serit}}"></span><span style="position: absolute; left: 0; top: 12px; font-size: 18px; line-height: 22px; color: {{k.renk}}">{{k.ad}}</span><span style="position: absolute; left: 0; top: 33px; font-size: 15px; line-height: 18px; font-weight: 500; white-space: nowrap; color: {{k.altRenk}}">{{k.alt}}</span></button></sc-for></div>
+
+<div onClick="{{kapat}}" style="position: absolute; inset: 0; background: rgba(8,11,12,.18); opacity: {{perde}}; pointer-events: {{perdeEl}}; transition: opacity .22s"></div>
+<div role="dialog" aria-label="Sözleşme" style="position: absolute; left: 0; right: 0; bottom: 0; height: 478px; background: #F1F3F2; color: #1B2124; transform: translateY({{sozY}}); transition: transform .38s cubic-bezier(.2,.9,.25,1); pointer-events: {{perdeEl}}; box-shadow: 0 -10px 30px rgba(0,0,0,.35)">
+<div style="position: absolute; left: 0; right: 0; top: 0; height: 60px; background: {{s.zemin}}; color: {{s.on}}"><span class="boya" style="position: absolute; left: 20px; top: 17px; font-size: 32px">{{s.tam}}</span><button onClick="{{kapat}}" aria-label="Kapat" style="position: absolute; right: 8px; top: 7px; width: 46px; height: 46px; border: 0; background: none; cursor: pointer; padding: 0"><svg aria-hidden="true" width="20" height="20" viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20" stroke="currentColor" stroke-width="3" stroke-linecap="round"/></svg></button></div>
+<p style="position: absolute; left: 20px; right: 20px; top: 78px; margin: 0; font-size: 27px; line-height: 31px; font-weight: 900; text-wrap: balance">{{s.hedef}}</p>
+<div style="position: absolute; left: 20px; right: 20px; top: 156px"><sc-for list="{{s.madde}}" as="m" hint-placeholder-count="4"><div style="display: flex; align-items: baseline; height: 32px; line-height: 32px"><span style="width: 96px; font-size: 17px; font-weight: 500; color: #4E595E">{{m.ad}}</span><span style="font-size: 19px">{{m.d}}</span></div></sc-for></div>
+<p style="position: absolute; left: 20px; right: 20px; top: 292px; margin: 0; font-size: 17px; line-height: 22px; font-weight: 500; color: #4E595E">{{s.alt}}</p>
+<button onClick="{{imzala}}" aria-label="Sözleşmeyi imzala" style="position: absolute; left: 20px; right: 20px; top: 338px; height: 96px; border: 0; padding: 0; background: none; text-align: left; cursor: pointer"><span style="position: absolute; left: 0; right: 0; bottom: 26px; border-bottom: 2px solid #1B2124"></span><span style="position: absolute; left: 0; bottom: 32px; font-size: 21px; color: #1D3E9E; opacity: {{s.imzaYok}}">İmzalamak için dokun</span><span style="position: absolute; left: 0; bottom: 2px; font-size: 15.5px; line-height: 18px; font-weight: 500; color: #4E595E">Beşinci Işık, takım patronu</span><svg aria-hidden="true" width="220" height="60" viewBox="0 0 190 52" style="position: absolute; left: 6px; bottom: 22px"><path d="M8 36C16 8 30 4 28 22S14 44 24 40 44 14 48 26s-6 18 2 12 14-18 18-8-2 16 8 8 10-14 18-6 4 12 14 4 12-20 20-8 0 16 10 8 22-12 34-10" fill="none" stroke="#1D3E9E" stroke-width="3.2" stroke-linecap="round" pathLength="1" stroke-dasharray="1" style="opacity: {{s.imzaVar}}; stroke-dashoffset: {{imza}}; transition: stroke-dashoffset .8s"/></svg></button>
 </div>
 </div>
 </x-dc>
 <script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
 /*@inc hareket*/
-/*@inc gercek*/
-const YER = @@@olcu_lobi@@@;
-const TEKLIF = [
-  { k: 'montclair', zor: 'Kolay sayılır', lig: 'Kerb Kulübü', kisi: '5 kişi', sart: [['Hedef', 'ilk 4', 1], ['Kasa', '41 M', 1], ['İlk yarış', 'bu akşam', 1.25]], sur: 'Moreau ve Petit', resim: '@@r_koro_montclair@@', araba: '@@r_car_montclair@@' },
-  { k: 'kitsune', zor: 'Ortası', lig: 'Beş Işık', kisi: '3 kişi', sart: [['Hedef', 'ilk 8', 1], ['Kasa', '35 M', 1], ['İlk yarış', 'bu akşam', 1.25]], sur: 'Aoki ve Reinholt', resim: '@@r_koro_kitsune@@', araba: '@@r_car_kitsune@@' },
-  { k: 'jaguare', zor: 'En zoru', lig: 'Son Tur 42', kisi: '7 kişi', sart: [['Hedef', 'ilk 10', 1], ['Kasa', '29 M', 1], ['İlk yarış', 'yarın', 1.25]], sur: 'Silva ve Drummond', resim: '@@r_koro_jaguare@@', araba: '@@r_car_jaguare@@' }
+const ILK = 0;
+const D = [
+  { ad: 'Albion', alt: '2 iş bitti', gor: 'Albion Works garajı. Mühendisin Selin elinde tabletle bekliyor, araban arkasında.', soz: 'Selin: “İki parça hazır, takmak için seni bekliyoruz.”', bilgi: 'Slipstream 65 liginde 6. sıradasın. Sıralama 4 saat 19 dakika sonra.', dugme: 'Garaja gir', r: '@@l_durak0@@' },
+  { ad: 'Kitsune', alt: 'hedef ilk 8', gor: 'Kitsune garajı. Takımın adamı eliyle arabayı gösteriyor.', soz: '“Gridin en genç sürücüleri bizde. Bir tek patronumuz yok.”', bilgi: 'Araba 11 takım içinde 5. sırada, kasada 35 milyon var. İlk yarış bu akşam.', dugme: 'Sözleşmeye bak', r: '@@l_durak1@@', tam: 'KITSUNE RACING', zemin: '#C9430E', on: '#FFFFFF', hedef: 'Senden sezonu ilk 8’de bitirmeni istiyorlar.', madde: [['Kasa', '35 milyon'], ['Lig', 'Kuru Hat 31, 11 takım, 3 oyuncu'], ['Sürücüler', 'Aoki ve Reinholt'], ['İlk yarış', 'Bu akşam 21.00']] },
+  { ad: 'Jaguaré', alt: 'hedef ilk 10', gor: 'Jaguaré garajı. Kepenk yarı inik, araba tekerleksiz sehpada, takımın adamı yanına kadar gelmiş.', soz: '“Arabamız yarım, paramız az. Gel.”', bilgi: 'Araba 11 takım içinde sonuncu, kasada 29 milyon var. İlk yarış yarın.', dugme: 'Sözleşmeye bak', r: '@@l_durak2@@', tam: 'JAGUARÉ RACING', zemin: '#14361F', on: '#FFE58A', hedef: 'Senden sezonu ilk 10’da bitirmeni istiyorlar.', madde: [['Kasa', '29 milyon'], ['Lig', 'Son Tur 42, 11 takım, 7 oyuncu'], ['Sürücüler', 'Silva ve Drummond'], ['İlk yarış', 'Yarın 21.00']] },
+  { ad: 'Montclair', alt: 'hedef ilk 4', gor: 'Montclair garajı. Dolabın üstünde üç kupa, takımın adamı kollarını kavuşturmuş, arabanın yanında.', soz: '“Geçen sezon üçüncü olduk. Kimse sevinmedi.”', bilgi: 'Araba 11 takım içinde 2. sırada, kasada 41 milyon var. İlk yarış bu akşam.', dugme: 'Sözleşmeye bak', r: '@@l_durak3@@', tam: 'MONTCLAIR', zemin: '#12233F', on: '#FFFFFF', hedef: 'Senden sezonu ilk 4’te bitirmeni istiyorlar.', madde: [['Kasa', '41 milyon'], ['Lig', 'Kerb Kulübü, 11 takım, 5 oyuncu'], ['Sürücüler', 'Moreau ve Petit'], ['İlk yarış', 'Bu akşam 21.00']] },
+  { ad: 'Boş', alt: 'lig kur', gor: 'Boş garaj, kepengi aralık.', soz: 'Bu garaj boş. Kendi ligini kur, arkadaşlarını çağır.', bilgi: 'Yarış saatini sen seçersin. 200 jeton gerekiyor, sende 60 var.', dugme: 'Jeton kazan', r: '@@l_durak4@@' }
 ];
+const YOL = ['url(@@l_yol0@@)', 'url(@@l_yol1@@)', 'url(@@l_yol2@@)', 'url(@@l_yol3@@)'];
 class Component extends DCLogic {
-state = { ac: -1, son: 0, imza: false, bak: false };
+state = { t: ILK, yuru: false, ac: false, son: ILK || 1, imza: false };
 /*@inc yontem*/
-componentDidMount() {
-  this.oyna('patron', [{ transform: 'translateX(-140px)' }, { transform: 'none' }], 460, { easing: TOK }); this.oyna('kunye', [{ transform: 'translateY(-170px)' }, { transform: 'none' }], 520, { easing: TOK, delay: 120 }); this.oyna('kunye', [{ transform: 'rotate(5deg)' }, { transform: 'rotate(.7deg)' }], 1200, { easing: AGIR, delay: 560, fill: 'none' });
-  this.oyna('kapi', [{ transform: 'none' }, { transform: 'translateY(-170px)' }], 620, { delay: 420, easing: 'cubic-bezier(.5,0,.2,1)' });
-  this.hepsi('aday').forEach((e, i) => this.oyna(e, [{ transform: 'translateY(260px)' }, { transform: 'none' }], 560, { easing: TOK, delay: 760 + i * 130 }));
-  this.oyna('bos', [{ transform: 'none' }, { transform: 'translateY(-26px)', offset: .5 }, { transform: 'none' }], 900, { delay: 1900, fill: 'none', easing: 'cubic-bezier(.4,0,.3,1)' });
+componentDidMount() { this.yazGel(260); }
+yazGel(d) { this.oyna('yazi', [{ opacity: 0, transform: 'translateY(10px)' }, { opacity: 1, transform: 'none' }], 320, { delay: d || 0 }); }
+// pit yolunda bir garaj yürür; uzaktaki garaja aynı yoldan gider
+git(h) {
+  const t = this.state.t; if (h === t || h < 0 || h > 4 || this.state.yuru) return;
+  if (sakin()) { this.setState({ t: h }); return; }
+  const y = h > t ? 1 : -1, i = y > 0 ? t : t - 1, e = this.q('yol' + i), ms = Math.abs(h - t) > 1 ? 300 : 540; this.setState({ yuru: true });
+  const k = [{ backgroundPositionX: '0px', opacity: 1 }, { backgroundPositionX: '-1950px', opacity: 1 }]; if (y < 0) k.reverse();
+  const a = e.animate(k, { duration: ms, easing: 'steps(6, jump-none)' }); 
+  this.sonra(ms - 30, () => { this.setState({ t: t + y, yuru: false }); if (t + y === h) this.yazGel(0); else this.sonra(20, () => this.git(h)); });
 }
-gir = () => this.oyna('kapi', [{ transform: 'none' }, { transform: 'translateY(-170px)' }], 520, { easing: 'cubic-bezier(.5,0,.2,1)' });
-ac(i) { this.setState({ ac: i, son: i, imza: false }); }
-kapat = () => this.setState({ ac: -1 });
+bas = (e) => { this.x0 = e.clientX; this.y0 = e.clientY; };
+birak2 = (e) => { if (this.state.ac || this.x0 == null) return; const dx = e.clientX - this.x0, dy = e.clientY - this.y0; this.x0 = null; if (Math.abs(dx) > 44 && Math.abs(dx) > Math.abs(dy)) this.git(this.state.t + (dx < 0 ? 1 : -1)); };
+ileri = () => this.git(this.state.t + 1);
+yap = () => { const t = this.state.t; if (t > 0 && t < 4) this.setState({ ac: true, son: t, imza: false }); };
+kapat = () => this.setState({ ac: false });
 imzala = () => this.setState({ imza: true });
 renderVals() {
-  const s = this.state, px = (n) => n.toFixed(1) + 'px', o = TEKLIF[s.son], g = GERCEK[o.k];
-  return { kok: this.kok, gir: this.gir, kapat: this.kapat, imzala: this.imzala, perde: s.ac < 0 ? 0 : 1, perdeEl: s.ac < 0 ? 'none' : 'auto', sozY: s.ac < 0 ? '700px' : '0px', sozA: s.ac < 0 ? '5deg' : '-.5deg', imza: s.imza ? 0 : 1, imzaYaz: s.imza ? 'HAYIRLI OLSUN' : 'İMZALA', imzaBoy: s.imza ? '23px' : '33px',
-    s: { ...o, tam: g.adB, soz: g.soz, renk: g.duvar, sart: o.sart.map(([ad, d, w]) => ({ key: ad, ad, d, g: w, fs: d.length > 6 ? '22px' : '30px' })) },
-    kapilar: [{ a: 'bos', y: '178px', yaz: 'Boş garaj', ses: 'Boş garaj, takım al', sinif: 'bant', zemin: 'linear-gradient(#F6F1DF,#E9E3CC)', renk: '#2A2C22', ty: '30px', don: '-2deg', fs: '16.5px', acik: s.bak ? '-52px' : '0', bas: () => this.setState({ bak: !s.bak }) }, { a: 'kilit', y: '278px', yaz: '150 JETON', ses: 'Kilitli garaj, 150 jeton', sinif: 'lev boya', zemin: 'linear-gradient(#D4472F,#BB351F)', renk: '#FFFFFF', ty: '30px', don: '2deg', fs: '20px', acik: '0', bas: () => this.oyna('kilit', [{ transform: 'translateY(-5px)' }, { transform: 'none' }], 300, { easing: TOK }) }].map((k) => ({ key: k.a, ...k })),
-    teklif: TEKLIF.map((q, i) => { const m = YER[i]; return { key: q.k, ...q, ad: GERCEK[q.k].kisa, ses: GERCEK[q.k].ad + ', ' + q.zor + ', ' + q.lig + ', ' + q.kisi, bas: () => this.ac(i), x: px(m.x), y: px(m.y), w: px(m.w), h: px(m.h), yx: px(m.lx - m.lw / 2), yy: px(m.ly - m.lh / 2), lw: px(m.lw), lh: px(m.lh), lhy: px(m.lh + 1), a: m.a + 'deg', fs: q.k === 'montclair' ? '20px' : '23px', kalk: s.ac === i ? '-10px' : '0', kx: (12 + i * 126) + 'px', kd: [-1.2, .6, 1.1][i] + 'deg' }; }) };
+  const s = this.state, d = D[s.t], o = D[s.son > 0 && s.son < 4 ? s.son : 1], v = s.t < 4;
+  return { kok: this.kok, bas: this.bas, birak2: this.birak2, ileri: this.ileri, yap: this.yap, kapat: this.kapat, imzala: this.imzala,
+    d: { ...d, sonra: v ? D[s.t + 1].ad + ' garajına yürü' : '', varSonra: v ? 'block' : 'none' }, yaziO: s.yuru ? 0 : 1,
+    duraklar: D.map((k, i) => ({ key: k.ad, ad: k.ad, r: k.r, o: i === s.t ? 1 : 0 })),
+    takimlar: D.map((k, i) => ({ key: 't' + i, ad: k.ad, alt: k.alt, git: () => this.git(i), sec: i === s.t ? 'true' : 'false', x: [20, 97, 170, 247, 334][i] + 'px', w: [77, 73, 77, 78, 48][i] + 'px', by: i === s.t ? '0' : '3px', bh: i === s.t ? '8px' : '3px', serit: ['#1E9468', '#F2622A', '#7BC043', '#5AA9E6', '#8C979C'][i], renk: i === s.t ? '#FFFFFF' : '#A3AFB4', altRenk: i === 0 ? '#D7F05B' : i === s.t ? '#FFFFFF' : '#A3AFB4' })),
+    yollar: YOL.map((r, i) => ({ key: 'y' + i, a: 'yol' + i, r })),
+    perde: s.ac ? 1 : 0, perdeEl: s.ac ? 'auto' : 'none', sozY: s.ac ? '0px' : '520px', imza: s.imza ? 0 : 1,
+    s: { tam: o.tam, zemin: o.zemin, on: o.on, madde: o.madde.map(([ad, q]) => ({ key: ad, ad, d: q })), hedef: o.hedef, imzaYok: s.imza ? 0 : 1, imzaVar: s.imza ? 1 : 0, alt: s.imza ? 'Hayırlı olsun. Garajın hazır, ekip içeride.' : 'Albion Works da sende kalır, ikisini birden yönetirsin.' } };
 }
 }
 </script>
