@@ -36,7 +36,7 @@ function Card({ m, now }: { m: OnSale; now: number }) {
   const d = m.person as Driver;
   const up = lift(v, m);
   return (
-    <Tap accessibilityLabel={`${d.name}, gücü ${overall(d)}, ${money(m.price)}${up > 0 ? `, koltuğundan ${up} güçlü` : ''}`} onPress={() => router.push({ pathname: '/pazar', params: { kim: m.id } })} style={{ width: 128, borderRadius: 6, overflow: 'hidden', backgroundColor: t.nav }}>
+    <Tap accessibilityLabel={`${d.name}, gücü ${overall(d)}, ${money(m.price)}${up > 0 ? `, sürücünden ${up} puan güçlü` : ''}`} onPress={() => router.push({ pathname: '/pazar', params: { kim: m.id } })} style={{ width: 128, borderRadius: 6, overflow: 'hidden', backgroundColor: t.nav }}>
       <View style={{ height: 104, alignItems: 'center', justifyContent: 'flex-end' }}><Bust id={d.face} team={m.seller} width={118} height={98} /><View style={{ position: 'absolute', left: 6, top: 6 }}><Mark m={m} now={now} /></View></View>
       <View style={{ backgroundColor: C.card, paddingHorizontal: 9, paddingTop: 6, paddingBottom: 8 }}>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}><T style={{ fontFamily: F.say, fontSize: 25, lineHeight: 28 }}>{overall(d)}</T>{up > 0 ? <T c={C.good} style={{ fontFamily: F.big, fontSize: 17, lineHeight: 21 }}>+{up}</T> : null}</View>

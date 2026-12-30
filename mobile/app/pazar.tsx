@@ -31,7 +31,7 @@ function Row({ x, now, weak, onPress }: { x: OnSale; now: number; weak: number; 
   const cheaper = !!x.first && x.first - x.price > 0.05;
   const line = p.kind === 'driver' ? `${p.age} yaş${x.seller ? `, ${teamInfo(x.seller).short}` : ''}` : ROLE_LABEL[p.role];
   return (
-    <Tap accessibilityLabel={`${p.name}, gücü ${power}, ${money(x.price)}${up > 0 ? `, koltuğundan ${up} güçlü` : ''}${x.wanted ? `, ${x.wanted} takım bakıyor` : ''}`} onPress={onPress} style={{ height: 112, flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line, backgroundColor: x.star ? '#FFF6DE' : C.card }}>
+    <Tap accessibilityLabel={`${p.name}, gücü ${power}, ${money(x.price)}${up > 0 ? `, sürücünden ${up} puan güçlü` : ''}${x.wanted ? `, ${x.wanted} takım bakıyor` : ''}`} onPress={onPress} style={{ height: 112, flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line, backgroundColor: x.star ? '#FFF6DE' : C.card }}>
       <Bust id={p.face} team={x.seller} width={98} height={104} style={{ alignSelf: 'flex-end' }} />
       <View style={{ flex: 1, justifyContent: 'center' }}>
         <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.say, fontSize: 21, lineHeight: 24 }}>{p.name}</T>
@@ -45,7 +45,7 @@ function Row({ x, now, weak, onPress }: { x: OnSale; now: number; weak: number; 
         <Mark m={x} now={now} />
         <T style={{ fontFamily: F.say, fontSize: 22, lineHeight: 26 }}>{money(x.price)}</T>
         {cheaper ? <T c={C.ink2} style={{ fontFamily: F.lean, fontSize: 16, lineHeight: 19, textDecorationLine: 'line-through' }}>{money(x.first!)}</T> : null}
-        {up > 0 ? <T c={C.good} style={{ fontFamily: F.big, fontSize: 17, lineHeight: 20 }}>koltuğuna +{up}</T> : x.wanted ? <T c={C.bad} style={{ fontFamily: F.big, fontSize: 16.5, lineHeight: 20 }}>{x.wanted} takım bakıyor</T> : null}
+        {up > 0 ? <T c={C.good} style={{ fontFamily: F.big, fontSize: 17, lineHeight: 20 }}>sürücünden +{up}</T> : x.wanted ? <T c={C.bad} style={{ fontFamily: F.big, fontSize: 16.5, lineHeight: 20 }}>{x.wanted} takım bakıyor</T> : null}
       </View>
     </Tap>
   );

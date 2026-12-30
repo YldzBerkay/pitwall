@@ -56,6 +56,11 @@ export function tyreLoss(c: Compound, age: number, wear: number, scale: number):
   return FRESH[c] + (DEG[c] * age * wear) / scale + over * over * 0.00042 + over * 0.0006;
 }
 
+/** Seconds a stop costs more when nobody looks where the car comes out. */
+const TRAFFIC = 4.2;
+/** A good strategist makes the tyres last: from 5% more wear without one to 5% less with the best. */
+export const wallWear = (wall: number): number => 1 + (0.7 - wall) * 0.19;
+
 /** Share of a lap lost because the tyre does not fit the water on the road. */
 export function wetLoss(c: Compound, w: number): number {
   if (c === 'inter') return w < 0.22 ? (0.22 - w) * 0.17 : w > 0.62 ? (w - 0.62) * 0.2 : 0;
@@ -274,7 +279,7 @@ export function runRace(recipe: RaceRecipe, orders: readonly LiveOrder[] = [], u
     const launch = gauss(r) * 0.42 - (e.driver.skills.start - 75) * 0.022;
     const compound = startTyre === 'dry' ? e.plan.stints[0].compound : startTyre === 'inter' ? 'inter' : 'wet';
     return {
-      e, t: i * 0.27 + launch, pace: basePace(e, track) + dayForm(seed, e), compound, age: 0, wear: wearOf(track, e.axes, e.driver, e.plan.pace, e.tyreKnow), used: [compound], stops: 0,
+      e, t: i * 0.27 + launch, pace: basePace(e, track) + dayForm(seed, e), compound, age: 0, wear: wearOf(track, e.axes, e.driver, e.plan.pace, e.tyreKnow) * wallWear(e.wall), used: [compound], stops: 0,
       queue: queueOf(e.plan), mode: e.plan.pace, out: null, outLap: 0, best: Infinity, last: 0, call: null, cliffTold: false, held: 0,
     };
   });
@@ -305,7 +310,7 @@ export function runRace(recipe: RaceRecipe, orders: readonly LiveOrder[] = [], u
       if (o.kind === 'pit' && o.compound) x.call = o.compound;
       if (o.kind === 'pace' && o.pace) {
         x.mode = o.pace;
-        x.wear = wearOf(track, x.e.axes, x.e.driver, x.mode, x.e.tyreKnow);
+        x.wear = wearOf(track, x.e.axes, x.e.driver, x.mode, x.e.tyreKnow) * wallWear(x.e.wall);
       }
       if (o.kind === 'cancel' && x.queue[0]) x.queue[0] = { ...x.queue[0], lap: Math.max(x.queue[0].lap, lap) + 5 };
       events.push({ lap, kind: 'order', car: o.car, compound: o.compound, text: o.kind === 'pace' ? o.pace : o.kind });
@@ -327,7 +332,9 @@ export function runRace(recipe: RaceRecipe, orders: readonly LiveOrder[] = [], u
       const match = wetLoss(x.compound, w);
       let time = L * (1 + x.pace + PACE_TIME[x.mode] + tyreLoss(x.compound, x.age, x.wear, scale) + FUEL * left + w * (0.115 + (100 - skills.wet) * 0.00055) + match);
       time += L * d[0] * 0.0015 * (1.6 - skills.focus / 100);
-      const risk = PACE_RISK[x.mode] * (1.75 - skills.focus / 100) * (1 + w * 1.1 + match * 14);
+      // A tyre that is driven past its end lets go sooner or later.
+      const dead = isDry(x.compound) ? clamp((x.age - (LIFE[x.compound] * scale) / x.wear - 2) / 8, 0, 2) : 0;
+      const risk = PACE_RISK[x.mode] * (1.75 - skills.focus / 100) * (1 + w * 1.1 + match * 14 + dead * 3.5);
       if (!neutral) {
         if (d[1] < 0.0062 * risk) {
           const lost = 1.2 + d[2] * 4.5;
@@ -380,7 +387,8 @@ export function runRace(recipe: RaceRecipe, orders: readonly LiveOrder[] = [], u
         if (slip) stop += 1.8 + d[7] * 6;
         const loss = track.pitLoss * (flag === 'sc' ? 0.46 : flag === 'vsc' ? 0.62 : 1);
         const same = pitted.get(x.e.team) ?? 0;
-        time += loss + stop + (same ? 2.6 : 0);
+        // The strategist finds the gap in the traffic, or does not.
+        time += loss + stop + (same ? 2.6 : 0) + (1 - wall) * TRAFFIC;
         pitted.set(x.e.team, same + 1);
         events.push({ lap, kind: slip ? 'slowPit' : 'pit', car: x.e.car, value: round2(stop), compound: on });
         x.compound = on;
