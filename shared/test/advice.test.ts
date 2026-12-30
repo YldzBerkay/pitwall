@@ -25,7 +25,8 @@ it('ana düğme çıkmaza girmez: her önerdiği hamle kabul edilir ve gün sonu
           const s = nextStep(v, at);
           seen.add(s.label.replace(/\d/g, 'N'));
           let cmd: Command | null = null;
-          if (s.act === 'repair') cmd = { do: 'repair', car: s.car! };
+          if (s.act === 'crew') cmd = { do: 'crew' };
+          else if (s.act === 'repair') cmd = { do: 'repair', car: s.car! };
           else if (s.open && 'session' in s.open) cmd = { do: 'practice', session: s.open.session, program: 'setup' };
           else if (s.open && 'parcels' in s.open) cmd = { do: 'seen', ids: v.me.results.filter((x) => !x.seen).map((x) => x.id) };
           else if (s.open) cmd = { do: 'plan', quali: v.me.plan.quali, drivers: v.me.plan.drivers };

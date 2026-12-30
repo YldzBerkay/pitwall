@@ -7,7 +7,9 @@ const last = (name: string) => {
   let v: (typeof VOWELS)[string] = 'e';
   for (const c of s) if (VOWELS[c]) v = VOWELS[c];
   const end = s[s.length - 1] ?? 'e';
-  return { v, open: end !== 'y' && !!VOWELS[end], hard: 'fstkçşhpx'.includes(end) };
+  // A y after a consonant is a vowel (McCready'nin), after a vowel it closes the word (Kayseri Bey'in).
+  const open = end === 'y' ? s.length > 1 && !VOWELS[s[s.length - 2]] : !!VOWELS[end];
+  return { v, open, hard: 'fstkçşhpx'.includes(end) };
 };
 const high = (v: string) => (v === 'a' || v === 'ı' ? 'ı' : v === 'o' || v === 'u' ? 'u' : v === 'ö' || v === 'ü' ? 'ü' : 'i');
 const low = (v: string) => (v === 'a' || v === 'ı' || v === 'o' || v === 'u' ? 'a' : 'e');

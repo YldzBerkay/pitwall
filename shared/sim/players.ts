@@ -1,7 +1,7 @@
 /** Stand-ins for people, to measure the balance: how often they look in and how well they choose. */
 import { act } from '../src/act';
 import { AXIS_PARTS, axesOf, MAX_LEVEL, need, partGain } from '../src/car';
-import { DAY, HOUR, MIN, SKILL_WEIGHT, buildCost, driverValue, overall, partCost, partSlots, trainGain } from '../src/economy';
+import { DAY, HOUR, MIN, SKILL_WEIGHT, buildCost, driverValue, overall, partCost, partSlots, trainGain, wantsEngine } from '../src/economy';
 import { leanFor } from '../src/bot';
 import { trustOf } from '../src/car';
 import { advance, roundNow, seatDrivers, standingOf, standings } from '../src/league';
@@ -50,7 +50,7 @@ export function visit(l: League, t: TeamState, h: Habit, now: number): void {
   if (l.step !== 2) for (const car of [0, 1] as const) if (t.condition[car] < 90) go({ do: 'repair', car });
   if (l.step === 0) {
     const here = trackOf(roundNow(l).track);
-    for (const car of [0, 1] as const) if (left > 1 && (t.spares[car] > 0 ? t.engines[car] < (h.smart ? (here.demand.straight >= 0.4 ? 45 : 28) : 26) : h.smart && t.engines[car] < 24 && here.passing > 0.6)) go({ do: 'engine', car });
+    for (const car of [0, 1] as const) if (left > 1 && (t.spares[car] > 0 ? wantsEngine(t.engines[car], t.spares[car], l.rounds.length, left, h.smart && here.demand.straight >= 0.4 ? 45 : 28) : h.smart && t.engines[car] < 24 && here.passing > 0.6)) go({ do: 'engine', car });
   }
   for (const zone of new Set(t.offers.map((o) => o.zone))) {
     const best = t.offers.filter((o) => o.zone === zone).map((o) => {

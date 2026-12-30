@@ -348,6 +348,8 @@ export interface TeamState {
   started: number;
   /** The bonus for watching an ad after the last race: money, or 0 once taken. */
   raceAd: number;
+  /** The questions of the last days, so that none comes back too soon. */
+  asked?: string[];
 }
 
 // ── Market ─────────────────────────────────────────────────────────────────

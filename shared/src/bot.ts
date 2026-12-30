@@ -8,7 +8,7 @@
 import { HEAD_START } from './market';
 import { AXIS_PARTS, LEAN_CARE, MAX_LEVEL, axesOf, leanWish, need, partGain, trustOf } from './car';
 import {
-  ENGINE_COST, FUTURE_FROM, HOUR, MAX_FACILITY, SKILL_WEIGHT, buildCost, driverValue, overall, partCost, partHours, partSlots, prizeOf, repairCost, trainGain, valueOfPerson,
+  ENGINE_COST, wantsEngine, FUTURE_FROM, HOUR, MAX_FACILITY, SKILL_WEIGHT, buildCost, driverValue, overall, partCost, partHours, partSlots, prizeOf, repairCost, trainGain, valueOfPerson,
 } from './economy';
 import { act, MAX_DRIVERS } from './act';
 import { botSuspects } from './scrutiny';
@@ -115,7 +115,7 @@ function engines(l: League, t: TeamState, at: number): void {
   for (const car of [0, 1] as const) {
     const h = t.engines[car];
     if (left <= 1 && h > 12) continue;
-    if (t.spares[car] > 0 ? h < (track.demand.straight >= 0.4 ? 46 : 30) : h < 24 && track.passing >= 0.6) act(l, t.key, { do: 'engine', car }, at);
+    if (t.spares[car] > 0 ? wantsEngine(h, t.spares[car], l.rounds.length, left + 1, track.demand.straight >= 0.4 ? 46 : 30) : h < 24 && track.passing >= 0.6) act(l, t.key, { do: 'engine', car }, at);
   }
 }
 
@@ -228,9 +228,16 @@ function weekend(l: League, t: TeamState, r: Rand, at: number): void {
 
 /** A bot that wants a driver from somebody who is really playing says so, with a fair price. */
 function courting(l: League, t: TeamState, r: Rand, at: number): void {
-  if (l.step !== 0 || roundsLeft(l) < 4 || t.drivers.length >= MAX_DRIVERS || r() > 0.05 || l.bids.some((b) => b.from === t.key)) return;
+  if (l.step !== 0 || roundsLeft(l) < 4 || r() > 0.05 || l.bids.some((b) => b.from === t.key)) return;
   const [a, b] = seatDrivers(t);
   const weak = Math.min(overall(a), overall(b));
+  // Whoever has only two drivers cannot sell one: to them the offer is a swap, their driver for ours and the difference in money.
+  const ours = t.drivers.filter((d) => !d.injured && !l.market.some((m) => m.person.id === d.id)).sort((x, y) => overall(x) - overall(y))[0];
+  const swap = Object.values(l.teams).filter((x) => x.userId && x.drivers.length === 2).flatMap((x) => x.drivers.map((d) => ({ x, d })))
+    .filter(({ d }) => ours && !d.injured && overall(d) > overall(ours) && overall(d) <= overall(ours) + 9)
+    .map(({ x, d }) => ({ x, d, price: round2(driverValue(d) * (1.12 + r() * 0.26) - driverValue(ours)) })).filter((q) => q.price >= 0 && q.price < t.money - 3).sort((p, q) => overall(q.d) - overall(p.d))[0];
+  if (swap) return void act(l, t.key, { do: 'bid', team: swap.x.key, person: swap.d.id, price: swap.price, give: ours.id }, at);
+  if (t.drivers.length >= MAX_DRIVERS) return;
   const wish = Object.values(l.teams).filter((x) => x.userId && x.drivers.length > 2).flatMap((x) => x.drivers.map((d) => ({ x, d }))).filter(({ d }) => overall(d) >= weak + 2 && !d.injured)
     .map(({ x, d }) => ({ x, d, price: round2(driverValue(d) * (1.08 + r() * 0.24)) })).filter((q) => q.price < t.money - 5).sort((p, q) => overall(q.d) - overall(p.d))[0];
   if (wish) act(l, t.key, { do: 'bid', team: wish.x.key, person: wish.d.id, price: wish.price }, at);

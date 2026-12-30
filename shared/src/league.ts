@@ -46,6 +46,8 @@ export const RAIN_LEVELS = 10;
 // ── Small helpers ──────────────────────────────────────────────────────────
 
 export const teamList = (l: League): TeamState[] => Object.values(l.teams);
+/** Whatever a request says: "constructor" is a key of every object, but not a team. */
+export const isTeam = (l: Pick<League, 'teams'>, key: unknown): key is TeamKey => typeof key === 'string' && Object.hasOwn(l.teams, key);
 export const roundNow = (l: League): Round => l.rounds[Math.min(l.now, l.rounds.length - 1)];
 export const nextRand = (l: League) => rng(mix(l.seed, 'draw', l.draws++));
 
@@ -67,13 +69,17 @@ export const seatDrivers = (t: TeamState): [Driver, Driver] => {
   return [a, b];
 };
 
+/** The test drivers who step in for the injured. */
+const STAND_INS = ['Milan Hradec', 'Joel Ekström', 'Pedro Vasconcelos', 'Ruben Claes', 'Arne Tveit', 'Sam Holloway', 'Luca Ferrante', 'Deniz Akıncı', 'Hugo Marchand', 'Kofi Mensah', 'Ivo Dragan'];
+const anybody = (l: League, id: string): Driver | undefined => [...teamList(l).flatMap((t) => t.drivers), ...l.pool, ...l.market.map((m) => m.person)].find((x): x is Driver => x.kind === 'driver' && x.id === id);
+
 /** Who really drives: an injured driver gives the seat to the best healthy one on the bench, or to a stand-in. */
 export function racingDrivers(l: League, t: TeamState): [Driver, Driver] {
   const [a, b] = seatDrivers(t);
   const bench = t.drivers.filter((d) => d.id !== a.id && d.id !== b.id && !d.injured).sort((x, y) => overall(y) - overall(x));
   const stand = (n: number): Driver => {
     const r = rng(mix(l.seed, 'standin', t.key, n));
-    const d = makeDriver(r, { face: 'd43', name: 'Test sürücüsü', nat: teamInfo(t.key).nat, sex: 'm', age: 24 }, 64, 90 + n, 0, `x-${t.key}-${n}`);
+    const d = makeDriver(r, { face: 'd43', name: STAND_INS[(TEAMS.findIndex((x) => x.key === t.key) * 2 + n) % STAND_INS.length], nat: teamInfo(t.key).nat, sex: 'm', age: 24 }, 64, 90 + n, 0, `x-${t.key}-${n}`);
     return d;
   };
   const one = a.injured ? bench.shift() ?? stand(0) : a;
@@ -380,6 +386,17 @@ export function finishJob(l: League, t: TeamState, job: Job): void {
   t.results = t.results.filter((x, i) => i < 24 || !x.seen).slice(0, 40);
 }
 
+/** What is known about the setup becomes the bands on the page, and the car follows them unless a hand is on it. */
+function narrow(l: League, t: TeamState): void {
+  const k = t.knowledge;
+  k.bands = bandsOf(roundNow(l), k.setup);
+  if (!t.plan.hand) for (const s of SETUP) t.plan.setup[s] = midOf(k.bands[s]);
+}
+export function learnSetup(l: League, t: TeamState, by: number): void {
+  t.knowledge.setup = clamp(t.knowledge.setup + by, 0, 100);
+  if (l.step === 0) narrow(l, t);
+}
+
 // ── Practice ───────────────────────────────────────────────────────────────
 
 /** One practice session for both cars. By the assistant it is worth a little more than half. */
@@ -398,8 +415,7 @@ export function practise(l: League, t: TeamState, session: 0 | 1 | 2, program: '
     prove(t.car, TRUST_PROGRAM * worth);
     addXp(t.car, part, Math.round(30 * worth * (1 + (12 - tunnelPlace(l, t)) * -0.02 + 0.2)));
   }
-  k.bands = bandsOf(roundNow(l), k.setup);
-  if (!t.plan.hand) for (const s of SETUP) t.plan.setup[s] = midOf(k.bands[s]);
+  narrow(l, t);
   // What was learnt about the tyres also moves the plan nobody has touched yet.
   if (!t.plan.own) t.plan.drivers = freshPlan(l, t).drivers;
 }
@@ -519,10 +535,17 @@ function settle(l: League, at: number): void {
       // Racing itself no longer has to be paid for with a tap every morning: only a crash breaks a car, and the engine ages by itself.
       const hit = row.status === 'heavy' ? between(r, 48, 62) : row.status === 'crash' ? between(r, 26, 40) : 0;
       t.condition[i] = Math.max(15, Math.round(t.condition[i] - hit));
+      // A repair that was under way was for smaller damage: it stops, and its money comes back.
+      const under = hit ? t.jobs.find((j) => j.kind === 'repair' && j.car === i) : undefined;
+      if (under) {
+        t.jobs = t.jobs.filter((j) => j !== under);
+        pay(t, at, round.n, 'repair', under.cost ?? 0);
+      }
       const share = Math.min(1, row.laps / l.race!.recipe.laps);
       t.engines[i] = Math.max(0, Math.round((t.engines[i] - engineWear(l.rounds.length, trackOf(round.track).demand.straight, t.plan.drivers[i].pace) * share - (row.status === 'mechanical' ? 22 : 0)) * 10) / 10);
       t.drop[i] = 0;
-      const d = t.drivers.find((x) => x.id === row.driverId);
+      // Sold between qualifying and the flag, a driver still takes the race along.
+      const d = t.drivers.find((x) => x.id === row.driverId) ?? anybody(l, row.driverId);
       if (!d) return;
       d.stats.races++;
       d.stats.points += row.points;
@@ -550,6 +573,8 @@ function settle(l: League, at: number): void {
       l.grants.push(g);
     }
   }
+
+  for (const p of [...l.pool, ...l.market.filter((m) => m.seller === null).map((m) => m.person)]) if (p.kind === 'driver' && p.injured) p.injured--;
 
   const top = s.rows.slice(0, 3);
   l.results.push({ round: round.n, track: round.track, podium: top.map((x) => x.driver) as [string, string, string], teams: top.map((x) => x.team) as [string, string, string], pole: nameOf(s, pole), fastest: s.fastest ? nameOf(s, s.fastest.car) : '' });
@@ -650,6 +675,8 @@ function endSeason(l: League, at: number): void {
     l.grants.push({ id: `${l.id}-${l.season}-end-${t.key}`, userId: t.userId, at, kind: 'season', jeton: Math.round(j.total * Math.min(1, whole * 1.25)), xp: Math.round(seasonXp(pos, t.expected, t.goal) * whole), season: l.season, round: l.rounds.length, team: t.key, data: { pos, goal: t.goal, expected: t.expected, met: pos <= t.goal ? 1 : 0, points: t.points } });
   });
   newsOf.season(l, table, at);
+  // The till is emptied in the winter: there is nothing left to double.
+  for (const t of table) t.raceAd = 0;
   l.phase = 'break';
   l.now = l.rounds.length - 1;
   // One quiet day, then the first practice morning of the new season.
@@ -674,7 +701,9 @@ function newSeason(l: League, at: number): void {
   Object.assign(l, { duels: [], bids: [], deals: [], sold: [], vote: null, rule: null });
   const redraw = l.nextRule;
   l.nextRule = null;
-  l.rounds = makeRounds(l, l.season, dayStart(at, l.config.utcOffset));
+  // Whoever opens the season late in the day still gets the whole first race day.
+  const today = dayStart(at, l.config.utcOffset);
+  l.rounds = makeRounds(l, l.season, at > today + (l.config.raceHour - PRACTICE_BEFORE[0]) * HOUR ? today + DAY : today);
   const winter = (d: Driver) => {
     d.age++;
     const drop = d.age >= 36 ? between(r, 2, 4.5) : d.age >= 34 ? between(r, 0.8, 2.6) : d.age >= 32 ? between(r, 0, 1.2) : 0;
@@ -685,14 +714,15 @@ function newSeason(l: League, at: number): void {
     d.wage = driverWage(d);
   };
   for (const p of l.pool) if (p.kind === 'driver') winter(p);
-  for (const m of l.market) if (m.person.kind === 'driver') winter(m.person);
+  for (const m of l.market) if (m.seller === null && m.person.kind === 'driver') winter(m.person);
   // Their days were counted in last season's races: everybody goes home and the market opens afresh.
   for (const m of l.market) if (m.seller === null) l.pool.push(m.person);
   l.market = [];
   table.forEach((t, i) => {
     // New rules every year: the car starts over, a part of what was learnt stays.
+    // The board remembers where the team came from: one good year does not make it a favourite.
+    t.goal = seasonGoal(Math.max(i + 1, Math.round((i + 1) * 0.55 + t.expected * 0.45)));
     t.expected = i + 1;
-    t.goal = seasonGoal(t.expected);
     const mean = PARTS.reduce((s, p) => s + t.car[p].level, 0) / PARTS.length;
     // The champion starts ahead, but not a season ahead: who thought about the new car stands beside it.
     const level = clamp(2.2 + (11 - t.expected) * 0.27 + mean * 0.08 + futureLevels(t.future), 1, MAX_LEVEL);
@@ -765,6 +795,8 @@ export function advance(l: League, now: number): boolean {
       if (l.phase === 'racing') {
         if (isMarketHour(l, at)) marketRound(l, at);
         outsideBuyers(l, at);
+        // Pay day fills the till without any job ending: what waited for money starts now.
+        for (const t of teamList(l)) if (t.queue.length) nextInQueue(l, t, at);
         paddockTick(l, at);
         for (const t of teamList(l)) {
           if (!t.userId) botTurn(l, t, at);

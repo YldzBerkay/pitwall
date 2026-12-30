@@ -40,6 +40,7 @@ export function MainButton() {
   const step = nextStep(v, now);
   const go = () => {
     if (step.act === 'stay') void act({ do: 'stay', stay: true });
+    else if (step.act === 'crew') void act({ do: 'crew' });
     else if (step.act === 'repair') void act({ do: 'repair', car: step.car ?? 0 });
     else if (step.open) useDesk.setState({ sheet: step.open });
     else if (step.part) toBench(router, v.me);

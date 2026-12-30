@@ -8,7 +8,7 @@
 import type { ActResult } from './act';
 import { takeXp } from './car';
 import { GREY_CHANCE, GREY_FINE, PROTEST_COST, PROTEST_REST, PROTEST_XP, pay } from './economy';
-import { roundNow, standings, teamList } from './league';
+import { isTeam, roundNow, standings, teamList } from './league';
 import { newsOf } from './news';
 import { mix, rng } from './rng';
 import { PARTS } from './types';
@@ -49,6 +49,7 @@ export function whispers(l: League, at: number): void {
 
 /** One suspicion a race, and the same team only every third one. */
 export function protest(l: League, t: TeamState, target: TeamKey, part: PartKey, at: number): ActResult {
+  if (!isTeam(l, target)) return no('invalid');
   const o = l.teams[target];
   if (!o || o === t || !PARTS.includes(part)) return no('invalid');
   if (l.step !== 0) return no('late');

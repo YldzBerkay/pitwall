@@ -1,13 +1,14 @@
 /** What the engineer would tell the player to do now: one thing, the most useful one. Whatever it proposes must be possible. */
 import { MAX_LEVEL, PART_LABEL, trustOf } from './car';
 import { MAX_DRIVERS } from './act';
-import { HOUR, money, overall, partCost, partSlots, repairCost } from './economy';
+import { ENGINE_COST, wantsEngine, FACILITY_LABEL, HOUR, MAX_FACILITY, ROLE_LABEL, buildCost, crewCost, money, overall, partCost, partSlots, repairCost, trainCost } from './economy';
 import { seatDrivers } from './league';
 import { ENGINEER, lastName } from './people';
+import { ZONE, openZones } from './sponsors';
 import { teamInfo } from './teams';
 import { trackOf } from './tracks';
 import { PARTS } from './types';
-import type { Driver, PartKey } from './types';
+import type { Driver, FacilityKey, PartKey, Staff } from './types';
 import { span } from './tr';
 import type { LeagueView } from './view';
 
@@ -18,7 +19,7 @@ export interface Step {
   label: string;
   /** Where the button leads, or the move it makes. */
   to?: string;
-  act?: 'stay' | 'repair';
+  act?: 'stay' | 'repair' | 'crew';
   /** The car a repair is for. */
   car?: 0 | 1;
   /** The part the car page should open on. */
@@ -27,6 +28,8 @@ export interface Step {
   open?: { plan: true } | { session: 0 | 1 | 2 } | { parcels: true };
 }
 const low = (s: string) => s.toLocaleLowerCase('tr');
+/** What pays back soonest comes first. */
+const BUILD_ORDER: readonly FacilityKey[] = ['marketing', 'tunnel', 'factory', 'simulator', 'pitHall'];
 
 /** The part an empty bench is best filled with: the cheapest one that is not being worked on. */
 /** Has this session been driven, or are the cars out for it right now? */
@@ -61,19 +64,32 @@ export function nextStep(v: LeagueView, now: number): Step {
     const wet = round.rainChance > 0.45 ? ` Yağmur ihtimali yüzde ${Math.round(round.rainChance * 100)}.` : '';
     return { say: `Sıralamaya ${span(left)} var ve planı daha onaylamadın.${wet}`, brief: wet ? `Plan onaysız, yağmur ihtimali %${Math.round(round.rainChance * 100)}.` : 'Yarış planı onayını bekliyor.', label: 'Yarış planına bak', open: { plan: true } };
   }
-  const tiredEngine = me.engines.findIndex((h, i) => h < 26 && me.spares[i] > 0 && !me.jobs.some((j) => j.kind === 'engine' && j.car === i));
-  if (tiredEngine >= 0) return { say: `${tiredEngine + 1}. aracın motoru yorgun: %${Math.round(me.engines[tiredEngine])}. Rafta yenisi var.`, brief: `${tiredEngine + 1}. motor yorgun, rafta yenisi var.`, label: 'Motorlara bak', to: '/arac' };
   const session = round.practice.findIndex((at, i) => now >= at && !drivenOr(me, i as 0 | 1 | 2));
   if (session >= 0) return { say: `${session + 1}. antrenman açık. ${session === 0 ? `${track.name} için ayar aramaya başlayalım.` : trustOf(me.car) < 60 ? 'Yeni parçalar daha yol görmedi, bir parça denemesi iyi olur.' : 'Biraz daha veri işimize yarar.'}`, brief: `${session + 1}. antrenman açık, ${session === 0 ? 'ayar arayalım' : trustOf(me.car) < 60 ? 'parçaları deneyelim' : 'veri toplayalım'}.`, label: `${session + 1}. antrenmana çık`, open: { session: session as 0 | 1 | 2 } };
+  // Money first: an empty place on the car is money that stays away every evening.
+  const zone = openZones(me.facilities.marketing).find((z) => !me.sponsors[z] && me.offers.some((o) => o.zone === z));
+  if (zone) {
+    const best = Math.max(...me.offers.filter((o) => o.zone === zone).map((o) => o.fee));
+    return { say: `${ZONE[zone].label} boş duruyor. Her yarış ${money(best)} getirebilir.`, brief: `${ZONE[zone].label} boş: her yarış ${money(best)}.`, label: 'Reklam al', to: '/sponsor' };
+  }
   const next = benchPart(me);
   if (free > 0 && next) {
-    if (me.money > partCost(me.car[next].level, 'bold')) return { say: free > 1 ? 'Tezgâhlar boş duruyor. Boş tezgâh, rakibe hediyedir.' : 'Bir tezgâh boş. Oraya da bir iş koyalım.', brief: free > 1 ? 'Tezgâhlar boş, iş koyalım.' : 'Bir tezgâh boş, iş koyalım.', label: 'Parça işi başlat', to: '/arac', part: next };
+    if (me.money >= partCost(me.car[next].level, 'normal')) return { say: free > 1 ? 'Tezgâhlar boş duruyor. Boş tezgâh, rakibe hediyedir.' : 'Bir tezgâh boş. Oraya da bir iş koyalım.', brief: free > 1 ? 'Tezgâhlar boş, iş koyalım.' : 'Bir tezgâh boş, iş koyalım.', label: 'Parça işi başlat', to: '/arac', part: next };
   }
+  const tiredEngine = me.engines.findIndex((h, i) => wantsEngine(h, me.spares[i], v.rounds.length, v.rounds.length - v.round + 1) && me.money >= ENGINE_COST && !me.jobs.some((j) => j.kind === 'engine' && j.car === i));
+  if (tiredEngine >= 0) return { say: `${tiredEngine + 1}. aracın motoru yorgun: %${Math.round(me.engines[tiredEngine])}. Rafta yenisi var.`, brief: `${tiredEngine + 1}. motor yorgun, rafta yenisi var.`, label: 'Motorlara bak', to: '/arac' };
   if (!me.plan.own) return { say: `${track.country} için ilk fikirlerim hazır. Bir göz at.`, brief: `${track.country} için planım hazır.`, label: 'Yarış planına bak', open: { plan: true } };
   const weak = Math.min(...seatDrivers(me).map(overall));
   const find = me.drivers.length < MAX_DRIVERS ? v.market.filter((m) => m.person.kind === 'driver' && m.seller !== me.key && now - m.at < 6 * HOUR && m.price <= me.money - 4 && overall(m.person) >= weak + 3).sort((a, b) => overall(b.person as Driver) - overall(a.person as Driver))[0] : undefined;
   if (find) return { say: `Pazara ${find.person.name} geldi. Zayıf koltuğumuzdan ${overall(find.person as Driver) - weak} güçlü, ${money(find.price)} istiyor.`, brief: `Pazarda ${lastName(find.person.name)}: koltuğuna +${overall(find.person as Driver) - weak}.`, label: 'Pazara bak', to: `/pazar?kim=${find.id}` };
-  const tired = me.drivers.find((d) => me.seats.includes(d.id) && d.energy > 80 && !me.jobs.some((j) => j.driverId === d.id) && d.potential > overall(d));
+  // What is left over works for tomorrow: in the winter the till is emptied.
+  const left2 = v.rounds.length - v.round;
+  const wall = left2 > 2 && !me.jobs.some((j) => j.kind === 'build') ? BUILD_ORDER.filter((f) => me.facilities[f] < MAX_FACILITY && me.money >= buildCost(me.facilities[f] + 1) + 4).sort((a, b) => me.facilities[a] - me.facilities[b])[0] : undefined;
+  if (wall) return { say: `Kasa dolu, ${low(FACILITY_LABEL[wall])} büyüyebilir. Kışın kasa sıfırlanır, tesisin çoğu kalır.`, brief: `Kasa dolu, ${low(FACILITY_LABEL[wall])} büyüsün.`, label: 'Tesis büyüt', to: '/tesis' };
+  const hire = v.market.filter((m) => m.person.kind === 'staff' && !me.staff[m.person.role] && m.price <= me.money - 4).sort((a, b) => (b.person as Staff).skill - (a.person as Staff).skill)[0];
+  if (hire) return { say: `${ROLE_LABEL[(hire.person as Staff).role]} koltuğumuz boş. ${hire.person.name} pazarda, ${money(hire.price)}.`, brief: `${ROLE_LABEL[(hire.person as Staff).role]} koltuğu boş.`, label: 'Ekibi tamamla', to: `/pazar?tab=staff&kim=${hire.id}` };
+  if (me.crew < 85 && !me.jobs.some((j) => j.kind === 'crew') && me.money >= crewCost(me.crew) + 2) return { say: 'Pit ekibi boşta. Bir durak çalışması yaptıralım mı?', brief: 'Pit ekibi boşta, çalışsınlar.', label: 'Pit ekibini çalıştır', act: 'crew' };
+  const tired = me.drivers.find((d) => me.seats.includes(d.id) && d.energy > 80 && !d.injured && !me.jobs.some((j) => j.driverId === d.id) && d.potential > overall(d) && me.money >= trainCost(d) + 1);
   if (tired && !me.tasks.includes('train')) return { say: `${tired.name.split(' ')[0]} dinç görünüyor. Bugün çalıştırmak için iyi gün.`, brief: `${tired.name.split(' ')[0]} dinç, bugün çalışsın.`, label: 'Sürücüyü çalıştır', to: '/kadro' };
   const soon = me.jobs.slice().sort((a, b) => a.endsAt - b.endsAt)[0];
   return { say: soon ? `Her şey yolunda. ${soon.kind === 'part' ? `${PART_LABEL[soon.part!]}` : 'Sıradaki iş'} ${span(soon.endsAt - now)} sonra biter, o zaman uğra.` : 'Her şey yolunda. Akşama yarışta görüşürüz.', brief: soon ? `${soon.kind === 'part' ? PART_LABEL[soon.part!] : 'Sıradaki iş'} ${span(soon.endsAt - now)} sonra biter.` : 'Akşama yarışta görüşürüz.', label: 'Bülteni oku', to: '/bulten' };
@@ -85,6 +101,6 @@ export function nextMoment(v: LeagueView, now: number): { label: string; at: num
   const r = v.rounds[v.round - 1];
   if (v.step === 0) return { label: 'Sıralamaya', at: r.qualiAt };
   if (v.step === 1 || now < (v.race?.startAt ?? r.raceAt)) return { label: 'Yarışa', at: v.race?.startAt ?? r.raceAt };
-  return { label: 'Damalı bayrağa', at: r.endAt - 30_000 };
+  return { label: 'Damalı bayrağa', at: r.endAt - 12_000 };
 }
 export const ENGINEER_NAME = ENGINEER.name.split(' ')[0];

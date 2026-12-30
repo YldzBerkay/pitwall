@@ -13,7 +13,7 @@ import { driverValue, driverWage, overall, pay } from './economy';
 import { newsOf } from './news';
 import { gauss, mix, rng, round2 } from './rng';
 import type { Rand } from './rng';
-import { fixSeats, roundNow, standings, teamList } from './league';
+import { fixSeats, isTeam, roundNow, standings, teamList } from './league';
 import { RULES } from './types';
 import type { Bid, Driver, Duel, League, RuleKey, TeamKey, TeamState } from './types';
 
@@ -64,7 +64,7 @@ const WIRE_KEEP = 60;
 
 export function say(l: League, t: TeamState, line: string, to: TeamKey | undefined, at: number): ActResult {
   const x = LINES.find((q) => q.key === line);
-  if (!x || (to !== undefined && (!l.teams[to] || to === t.key))) return no('invalid');
+  if (!x || (to !== undefined && (!isTeam(l, to) || to === t.key))) return no('invalid');
   if (x.text.includes('{to}') && !to) return no('invalid');
   if (t.said >= SAY_PER_ROUND) return no('limit');
   if (l.wire.some((w) => w.from === t.key && at - w.at < SAY_GAP)) return no('soon');
@@ -88,7 +88,7 @@ export function h2hOf(l: Pick<League, 'h2h'>, me: TeamKey, other: TeamKey): [num
 }
 
 export function askDuel(l: League, t: TeamState, target: TeamKey): ActResult {
-  if (!l.teams[target] || target === t.key) return no('invalid');
+  if (!isTeam(l, target) || target === t.key) return no('invalid');
   if (l.step !== 0) return no('late');
   if (duelOf(l, t.key)) return no('done');
   if (duelOf(l, target)) return no('busy');
@@ -167,8 +167,8 @@ export function dealt(l: League, from: TeamState, to: TeamState, driver: string)
 const find = (t: TeamState, id: string): Driver | undefined => t.drivers.find((d) => d.id === id);
 
 function possible(l: League, b: Pick<Bid, 'from' | 'to' | 'person' | 'price' | 'give'>): ActResult {
+  if (!isTeam(l, b.from) || !isTeam(l, b.to) || b.from === b.to) return no('invalid');
   const [from, to] = [l.teams[b.from], l.teams[b.to]];
-  if (!from || !to || from === to) return no('invalid');
   if (l.step !== 0) return no('late');
   const d = find(to, b.person);
   const g = b.give ? find(from, b.give) : undefined;

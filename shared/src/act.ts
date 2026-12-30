@@ -10,7 +10,7 @@ import {
   repairCost, repairHours, skipPrice, trainCost, valueOfPerson,
 } from './economy';
 import { quickPrice } from './market';
-import { finishJob, fixSeats, lapAt, midOf, personOf, roundNow, sell } from './league';
+import { finishJob, fixSeats, isTeam, lapAt, midOf, personOf, roundNow, sell } from './league';
 import { clamp, round2 } from './rng';
 import { openZones } from './sponsors';
 import { lookOf, validLook } from './teams';
@@ -254,7 +254,7 @@ function run(l: League, t: TeamState, c: Command, now: number, n: number): ActRe
       return yes;
     }
     case 'spy': {
-      if (!l.teams[c.target] || c.target === t.key) return no('invalid');
+      if (!isTeam(l, c.target) || c.target === t.key) return no('invalid');
       if (t.jobs.some((j) => j.kind === 'spy')) return no('busy');
       if (t.money < SPY_COST) return no('money');
       pay(t, now, n, 'spy', -SPY_COST, c.target);
@@ -447,8 +447,9 @@ export function nextInQueue(l: League, t: TeamState, at: number): void {
     if (i < 0) return;
     const [q] = t.queue.splice(i, 1);
     const res = run(l, t, { do: 'part', ...q }, at, roundNow(l).n);
-    if (res.ok) continue;
-    if (res.error === 'slot' || res.error === 'money') t.queue.splice(i, 0, q);
+    // A part that has reached the top falls out of the line; what only waits for a bench or for money keeps its place.
+    if (res.ok || res.error === 'max' || res.error === 'invalid') continue;
+    t.queue.splice(i, 0, q);
     return;
   }
 }

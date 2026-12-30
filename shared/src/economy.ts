@@ -140,6 +140,8 @@ export const INTEL_RACES = 3;
 /** Engines a car may use in a season; one more starts ten places back. */
 export const engineCount = (rounds: number): number => (rounds <= 12 ? 2 : rounds <= 20 ? 3 : 4);
 export const ENGINE_COST = 1.4;
+/** Engines are shared out over the season: a tired one goes when the fresh ones reach the last flag, a dead one always. */
+export const wantsEngine = (health: number, spares: number, rounds: number, left: number, tired = 26): boolean => spares > 0 && health < tired && (health < 12 || spares * (rounds / engineCount(rounds)) >= left);
 export const ENGINE_DROP = 10;
 /** What a full race takes out of an engine: long straights hurt it, a calm race spares it. */
 export const engineWear = (rounds: number, straight: number, pace: 'save' | 'normal' | 'push'): number => ((100 * engineCount(rounds)) / rounds) * (0.85 + 0.42 * straight) * (pace === 'push' ? 1.2 : pace === 'save' ? 0.8 : 1);

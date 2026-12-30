@@ -5,6 +5,7 @@
  */
 import { addXp, prove } from './car';
 import { money, pay } from './economy';
+import { learnSetup } from './league';
 import { ENGINEER, PRESENTERS, WHO } from './people';
 import { clamp, mix, rng, round1 } from './rng';
 import { PARTS } from './types';
@@ -89,6 +90,8 @@ export function signsOf(a: Answer): { text: string; good: boolean }[] {
   return out;
 }
 
+/** Some questions need a young or a tired driver: with this many left out there is always one that fits. */
+const ASK_MEMORY = 11;
 /** Lays a new question on the desk; not one of the last days again. */
 export function askQuestion(l: League, t: TeamState, round: number, at: number): void {
   const r = rng(mix(l.seed, 'question', l.season, round, t.key));
@@ -97,12 +100,14 @@ export function askQuestion(l: League, t: TeamState, round: number, at: number):
     const fit = kind === 'young' ? t.drivers.filter((d) => d.age <= 23) : kind === 'tired' ? two.filter((d) => d.energy < 88) : two;
     return fit.length ? fit[Math.floor(r() * fit.length)] : null;
   };
-  // A fixed walk through the list from a seat of its own, so that nothing repeats within seventeen days.
+  // A fixed walk through the list from a seat of its own. A question that was passed over comes later, so the last ones are kept in mind.
+  const asked = t.asked ?? [];
   const start = mix(l.seed, 'first', t.key, l.season) % QUESTIONS.length;
   for (let i = 0; i < QUESTIONS.length; i++) {
     const q = QUESTIONS[(start + round * 5 + i) % QUESTIONS.length];
     const d = q.who ? who(q.who) : null;
-    if (q.who && !d) continue;
+    if ((q.who && !d) || asked.includes(q.key)) continue;
+    t.asked = [...asked, q.key].slice(-ASK_MEMORY);
     t.choice = { key: q.key, round, pick: null, at, ...(d ? { driverId: d.id } : {}) };
     return;
   }
@@ -123,7 +128,7 @@ export function answerQuestion(l: League, t: TeamState, pick: 0 | 1, round: numb
   if (d && e.form) d.form = clamp(d.form + e.form, 5, 98);
   if (e.spirit) for (const x of t.drivers.filter((y) => t.seats.includes(y.id))) x.form = clamp(x.form + e.spirit, 5, 98);
   if (e.trust) prove(t.car, e.trust);
-  if (e.setup) t.knowledge.setup = clamp(t.knowledge.setup + e.setup, 0, 100);
+  if (e.setup) learnSetup(l, t, e.setup);
   if (e.tyre) t.knowledge.tyre = clamp(t.knowledge.tyre + e.tyre, 0, 100);
   if (e.crew) t.crew = round1(clamp(t.crew + e.crew, 1, 99));
   if (e.part) {
