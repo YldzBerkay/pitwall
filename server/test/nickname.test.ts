@@ -37,8 +37,19 @@ describe('validateBase', () => {
     assert.equal(validateBase('a'.repeat(17)), 'too_long');
   });
 
-  it('rejects spaces, hashes and punctuation', () => {
-    assert.equal(validateBase('Turbo Kral'), 'invalid_chars');
+  it('takes several words with one space between them', () => {
+    assert.equal(validateBase('Turbo Kral'), 'ok');
+    assert.equal(validateBase('Beşinci Işık'), 'ok');
+    for (const bad of [' Turbo', 'Turbo ', 'Turbo  Kral', 'Turbo\tKral', 'Turbo\u00a0Kral', 'Turbo\nKral']) assert.equal(validateBase(bad), 'invalid_chars', JSON.stringify(bad));
+  });
+
+  it('a space does not help a blocked word through', () => {
+    assert.equal(validateBase('a d m i n'), 'blocked');
+    assert.equal(validateBase('Pit Wall'), 'blocked');
+    assert.equal(validateBase('Turbo amk'), 'blocked');
+  });
+
+  it('rejects hashes and punctuation', () => {
     assert.equal(validateBase('Turbo#01'), 'invalid_chars');
     assert.equal(validateBase('Turbo-Kral'), 'invalid_chars');
   });

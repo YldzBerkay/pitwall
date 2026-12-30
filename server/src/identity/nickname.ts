@@ -15,8 +15,8 @@ export const BASE_MIN_LENGTH = 3;
 export const BASE_MAX_LENGTH = 16;
 export const DEFAULT_TAG_WIDTH = 4;
 
-/** Letters (any script), digits and underscore. No spaces, no punctuation. */
-const BASE_CHARS = /^[\p{L}\p{N}_]+$/u;
+/** Letters (any script), digits and underscore, in words with one plain space between them. No punctuation. */
+const BASE_CHARS = /^[\p{L}\p{N}_]+(?: [\p{L}\p{N}_]+)*$/u;
 
 export type BaseValidation = 'ok' | 'too_short' | 'too_long' | 'invalid_chars' | 'blocked';
 

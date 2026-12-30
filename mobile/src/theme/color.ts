@@ -21,3 +21,5 @@ export function readable(c: string, ground: string, need = 4.5): string {
   for (let i = 0; i < 20 && contrast(out, ground) < need; i++) out = blend(out, light(ground) > 0.4 ? '#000000' : '#FFFFFF', 0.08);
   return out;
 }
+/** Has hardly any colour of its own. */
+export const dull = (c: string): boolean => Math.max(...rgb(c)) - Math.min(...rgb(c)) < 40;

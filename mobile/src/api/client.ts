@@ -27,7 +27,7 @@ const PLAIN: Record<string, string> = {
   nickname_blocked: 'Bu ad kullanılamıyor. Başka bir ad dene.',
   nickname_too_short: 'Ad en az 3 harf olmalı.',
   nickname_too_long: 'Ad en çok 16 harf olabilir.',
-  nickname_invalid_chars: 'Adda yalnız harf ve rakam olabilir.',
+  nickname_invalid_chars: 'Adda yalnız harf, rakam ve tek boşluk olabilir.',
 };
 
 let token: string | null = null;

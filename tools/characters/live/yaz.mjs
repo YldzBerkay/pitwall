@@ -1,0 +1,8 @@
+// Writes a part file as scripts/parca.py does: gzip of [length of the header, header, data]; numbers as differences, folded, each byte in a row of its own. Put into its place in one step
+import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path'; import zlib from 'node:zlib';
+const KIND = { Int8Array: 'i1', Int16Array: 'i2', Uint8Array: 'u1', Uint16Array: 'u2' };
+export function pack(arrays, head = {}) {
+  const chunks = []; let o = 0; const a = {}; for (const [name, { data, k }] of Object.entries(arrays)) { const t = KIND[data.constructor.name]; const w = +t[1]; const n = data.length / k; a[name] = { t, n, k, o }; const mask = w === 1 ? 0xff : 0xffff; const top = w === 1 ? 0x80 : 0x8000; const b = Buffer.alloc(n * k * w); let at = 0; for (let c = 0; c < k; c++) { let was = 0; for (let i = 0; i < n; i++) { const v = data[i * k + c] & mask; let d = (v - was) & mask; was = v; if (d & top) d -= mask + 1; const z = ((d << 1) ^ (d >> 31)) & mask; b[at + i] = z & 255; if (w > 1) b[at + n + i] = z >> 8; } at += n * w; } chunks.push(b); o += b.length; }
+  const h = Buffer.from(JSON.stringify({ a, i: {}, ...head })); const len = Buffer.alloc(4); len.writeUInt32LE(h.length); return zlib.gzipSync(Buffer.concat([len, h, ...chunks]), { level: 9 });
+}
+export function place(file, bytes) { fs.mkdirSync(path.dirname(file), { recursive: true }); const t = path.join(os.tmpdir(), `${path.basename(file)}.${process.pid}`); fs.writeFileSync(t, bytes); try { fs.renameSync(t, file); } catch { fs.copyFileSync(t, `${file}.tmp~`); fs.renameSync(`${file}.tmp~`, file); fs.unlinkSync(t); } return fs.statSync(file).size; }

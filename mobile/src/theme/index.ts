@@ -6,7 +6,7 @@
 import { createContext, useContext } from 'react';
 import { teamInfo } from '@pitwall/shared';
 import type { Compound } from '@pitwall/shared';
-import { alpha, blend, contrast, readable } from './color';
+import { alpha, blend, contrast, dull, readable } from './color';
 
 export const C = {
   sheet: '#F3F3F0', card: '#FFFFFF', line: '#DBDBD5', faint: '#E9E9E4', ink: '#17181A', ink2: '#5E6064', ink3: '#7C7E83',
@@ -40,7 +40,7 @@ export interface TeamTheme {
   mural: string;
   /** The team's floor. */
   floor: string;
-  /** The main button: the team's colour, or the other way round for teams too light to stand on paper. */
+  /** The main button: the team's colour; for a silver team its dark, so that it does not look switched off. */
   btn: string;
   onBtn: string;
   /** The team's own dark: the race at night, the tower on it, lines on the tower. Never plain black. */
@@ -56,9 +56,11 @@ export interface TeamTheme {
 const make = (key: string | null, main: string, second: string, accent: string, on: string): TeamTheme => {
   const ink = readable(main, C.card, 5.6);
   const pale = contrast(main, C.sheet) < 3;
+  // Only a colourless team turns its button over: silver on paper would look switched off. A bright one keeps its colour with dark words on it.
+  const grey = pale && dull(main);
   const night = blend(main, '#101116', 0.84);
   const board = blend(main, '#0B0B0D', 0.62);
-  return { key, main, on, onSoft: alpha(on, 0.82), second, onSecond: contrast(second, C.ink) > 4.5 ? C.ink : '#FFFFFF', accent, deep: blend(main, '#0B0B0D', 0.55), floor: blend(main, '#0B0B0D', pale ? 0.2 : 0.34), btn: pale ? on : main, onBtn: pale ? (contrast(main, on) > 9 ? '#FFFFFF' : main) : on, ink, tint: blend(C.card, main, 0.12), pale: pale ? on : blend(ink, '#FFFFFF', 0.66), mural: blend(main, '#FFFFFF', 0.2), night, night2: blend(night, '#FFFFFF', 0.06), night3: blend(night, '#FFFFFF', 0.17), board, plate: blend(board, '#FFFFFF', 0.08), asphalt: blend(main, '#232428', 0.84) };
+  return { key, main, on, onSoft: alpha(on, 0.82), second, onSecond: contrast(second, C.ink) > 4.5 ? C.ink : '#FFFFFF', accent, deep: blend(main, '#0B0B0D', 0.55), floor: blend(main, '#0B0B0D', pale ? 0.2 : 0.34), btn: grey ? on : main, onBtn: grey ? '#FFFFFF' : on, ink, tint: blend(C.card, main, 0.12), pale: pale ? on : blend(ink, '#FFFFFF', 0.66), mural: blend(main, '#FFFFFF', 0.2), night, night2: blend(night, '#FFFFFF', 0.06), night3: blend(night, '#FFFFFF', 0.17), board, plate: blend(board, '#FFFFFF', 0.08), asphalt: blend(main, '#232428', 0.84) };
 };
 const BRAND = make(null, '#7E1226', '#F3D9C9', '#FFD23F', '#FFFFFF');
 const cache = new Map<string, TeamTheme>();

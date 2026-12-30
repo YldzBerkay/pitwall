@@ -33,12 +33,18 @@ export function useLayout(): Layout {
 }
 
 /** The column a part of a page stands in. */
-export const ColumnContext = createContext<{ side: 'head' | 'body' | null; width: number }>({ side: null, width: 0 });
+export const ColumnContext = createContext<{ side: 'head' | 'body' | null; width: number; /** the safe strip right of the column, which a band paints over */ gutter?: number }>({ side: null, width: 0 });
 /** The width a component may fill, padding not taken off. */
 export function useColumn(): number {
   const { width } = useWindowDimensions();
   const c = useContext(ColumnContext);
   return c.width || width;
+}
+
+/** Edges of a painted section that runs over the safe strip on its right while its words stay out of it. */
+export function useBleed(edge: number): { paddingLeft: number; paddingRight: number; marginRight: number } {
+  const { gutter = 0 } = useContext(ColumnContext);
+  return { paddingLeft: edge, paddingRight: edge + gutter, marginRight: gutter ? -gutter : 0 };
 }
 
 /** Head and body of a page held sideways. `tab`: the rail stands on its left. */

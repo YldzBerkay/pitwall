@@ -13,12 +13,12 @@ export function StagePage({ tab, children, foot, onPull, pulling }: { tab: 'gara
   const width = box.wide ? l.width - box.left - box.width - l.right : l.width;
   const pull = onPull ? <RefreshControl refreshing={!!pulling} progressViewOffset={box.wide ? 0 : box.height} onRefresh={onPull} /> : undefined;
   return (
-    <ColumnContext.Provider value={{ side: 'body', width }}>
+    <ColumnContext.Provider value={{ side: 'body', width, gutter: box.wide ? l.right : 0 }}>
       <View style={{ flex: 1, marginLeft: box.wide ? box.width : 0, backgroundColor: C.sheet }}>
         <Animated.ScrollView onScroll={box.wide ? undefined : scroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: box.wide ? 0 : box.height, paddingBottom: 26, paddingRight: box.wide ? l.right : 0 }} refreshControl={pull}>
           {children}
         </Animated.ScrollView>
-        {box.wide && foot ? <View style={{ paddingRight: l.right, backgroundColor: C.card }}>{foot}</View> : null}
+        {box.wide && foot ? <View style={{ paddingRight: l.right, backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line }}>{foot}</View> : null}
       </View>
     </ColumnContext.Provider>
   );

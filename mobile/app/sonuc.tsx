@@ -116,13 +116,13 @@ function Result() {
         })}
         <Tap accessibilityLabel={all ? 'Kısalt' : 'Bütün sonuçlar'} onPress={() => setAll(!all)} style={{ height: 46, justifyContent: 'center', paddingHorizontal: S.edge }}><T v="strong" c="#FFFFFF">{all ? 'Kısalt' : 'Hepsini göster'}</T></Tap>
       </Band>
-      <View style={{ backgroundColor: t.second, paddingHorizontal: S.edge, paddingBottom: bottom + 20 }}>
+      <Band tone="second" style={{ paddingTop: 0, paddingBottom: bottom + 20 }}>
         <View style={{ height: 196, justifyContent: 'center', paddingRight: 150 }}>
           <T c={t.onSecond} style={{ fontFamily: F.medium, fontSize: 14 }}>{by.name}</T><T c={t.onSecond} numberOfLines={3} style={{ fontFamily: F.wideBold, fontSize: 22, lineHeight: 27, letterSpacing: -0.3, paddingTop: 4 }}>{report?.title ?? 'Yarışın hikâyesi'}</T>
           <Bust alive id={by.face} team={null} width={170} height={190} style={{ position: 'absolute', right: -14, bottom: 0 }} />
         </View>
         <Btn label="Bülteni oku" onPress={() => router.replace('/bulten')} />
-      </View>
+      </Band>
     </Page>
   );
 }

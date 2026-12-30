@@ -5,7 +5,7 @@ import { RefreshControl, ScrollView, View } from 'react-native';
 import type { ScrollViewProps, StyleProp, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, S, useTheme } from '@/theme';
-import { ColumnContext, columnsOf, useLayout } from './layout';
+import { ColumnContext, columnsOf, useBleed, useLayout } from './layout';
 import { Tap } from './tap';
 import { T } from './text';
 import { useContext } from 'react';
@@ -31,7 +31,7 @@ export function Page({ head, children, tab, share, ground = C.sheet, pad, foot, 
         <ColumnContext.Provider value={{ side: 'head', width: a - (tab ? 0 : l.left) }}>
           <ScrollView style={{ width: a, flexGrow: 0, backgroundColor: t.main }} contentContainerStyle={{ flexGrow: 1, paddingLeft: tab ? 0 : l.left }} showsVerticalScrollIndicator={false} bounces={false} keyboardShouldPersistTaps="handled">{head}</ScrollView>
         </ColumnContext.Provider>
-        <ColumnContext.Provider value={{ side: 'body', width: b - l.right }}>
+        <ColumnContext.Provider value={{ side: 'body', width: b - l.right, gutter: l.right }}>
           <View style={{ flex: 1 }}>
             <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" {...rest} refreshControl={pull} contentContainerStyle={[inner, { paddingRight: (pad ? S.edge : 0) + l.right }, rest.contentContainerStyle]}>{children}</ScrollView>
             {foot ? <View style={{ paddingRight: l.right }}>{foot}</View> : null}
@@ -123,8 +123,9 @@ export function Band({ tone = 'white', title, right, children, style, first, flu
   const t = useTheme();
   const bg = tone === 'white' ? C.card : tone === 'sheet' ? C.sheet : tone === 'asphalt' ? t.asphalt : tone === 'second' ? t.second : t.main;
   const ink = tone === 'asphalt' ? '#FFFFFF' : tone === 'team' ? t.on : C.ink;
+  const edges = useBleed(flush ? 0 : S.edge);
   return (
-    <View style={[{ backgroundColor: bg, paddingHorizontal: flush ? 0 : S.edge, paddingTop: first ? 18 : 22, paddingBottom: 22 }, style]}>
+    <View style={[{ backgroundColor: bg, ...edges, paddingTop: first ? 18 : 22, paddingBottom: 22 }, style]}>
       {title ? (
         <View style={{ paddingHorizontal: flush ? S.edge : 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
           <T v="h2" c={ink} accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</T>

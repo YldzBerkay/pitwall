@@ -198,11 +198,11 @@ export default function CarScreen() {
   const go = full ? <Btn label={canQueue ? 'Sıraya koy' : 'Tezgâhlar dolu'} note={canQueue ? money(cost) : ' '} disabled={!canQueue || busy} onPress={() => void start(true)} />
     : <Btn label="İşi başlat" note={money(cost)} disabled={busy || me.money < cost} onPress={() => void start(false)} />;
   return (
-    <StagePage tab="arac" foot={open ? <View style={{ paddingHorizontal: S.edge, paddingVertical: 10, borderTopWidth: 1, borderTopColor: C.line }}>{go}</View> : null}>
+    <StagePage tab="arac" foot={open ? <View style={{ paddingHorizontal: S.edge, paddingVertical: 10 }}>{go}</View> : null}>
       <Band first>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
           <T style={{ fontFamily: F.wideBold, fontSize: 26, lineHeight: 30, letterSpacing: -0.5 }}>{level}. seviye</T>
-          <T v="small" c={C.ink2} style={{ fontSize: 14, flexShrink: 1 }} numberOfLines={1}>{level >= MAX_LEVEL ? 'En üst seviye' : phase < 5 ? `${PHASES[Math.min(4, phase)]} ${phase * PHASE_LEVELS + 1 - level} seviye sonra` : 'Son evre'}</T>
+          <T v="small" c={C.ink2} style={{ fontSize: 14, flexShrink: 1 }} numberOfLines={1}>{level >= MAX_LEVEL ? 'En üst seviye' : phase < 5 ? `${PHASES[Math.min(4, phase)]}: ${phase * PHASE_LEVELS + 1 - level} seviye` : 'Son evre'}</T>
         </View>
         <Ladder part={part} />
         <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13, marginTop: 14 }}>

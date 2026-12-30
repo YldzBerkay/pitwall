@@ -19,6 +19,7 @@ import { Board, Kerb, Paint, Tag } from '@/ui/marks';
 import { Band } from '@/ui/screen';
 import { Btn, Go, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
+import { useColumn } from '@/ui/layout';
 import { long, span, useNow } from '@/ui/time';
 
 function Now() {
@@ -29,6 +30,8 @@ function Now() {
   const busy = useLeague((s) => s.busy);
   const step = nextStep(v, now);
   const moment = nextMoment(v, now);
+  // Beside the board the words need a column of their own; where there is none they go under it.
+  const under = useColumn() < 370 && !!moment;
   const go = () => {
     if (step.act === 'stay') void act({ do: 'stay', stay: true });
     else if (step.act === 'repair') void act({ do: 'repair', car: v.me.condition[0] <= v.me.condition[1] ? 0 : 1 });
@@ -36,9 +39,9 @@ function Now() {
   };
   return (
     <Band first style={{ paddingBottom: 20 }}>
-      <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>
+      <View style={{ flexDirection: under ? 'column' : 'row', gap: under ? 9 : 16, alignItems: under ? 'stretch' : 'flex-start' }}>
         {moment && <Board title={moment.label} text={long(moment.at - now)} />}
-        <T style={{ flex: 1, paddingTop: 3, fontSize: 16, lineHeight: 22 }}><T style={{ fontFamily: F.bold, fontSize: 16, lineHeight: 22 }}>{ENGINEER_NAME}: </T>{step.say}</T>
+        <T style={{ flex: under ? undefined : 1, paddingTop: 3, fontSize: 16, lineHeight: 22 }}><T style={{ fontFamily: F.bold, fontSize: 16, lineHeight: 22 }}>{ENGINEER_NAME}: </T>{step.say}</T>
       </View>
       <Btn label={step.label} onPress={go} disabled={busy} style={{ marginTop: 18 }} />
     </Band>
@@ -120,9 +123,10 @@ function Benches() {
 
 function Condition() {
   const v = useView();
+  const tight = useColumn() < 370;
   const act = useLeague((s) => s.act);
   if (v.me.condition.every((c) => c >= 99)) return null;
-  const names = v.me.seats.map((id) => v.me.drivers.find((d) => d.id === id)?.name ?? '');
+  const names = v.me.seats.map((id) => (v.me.drivers.find((d) => d.id === id)?.name ?? '').split(' ').slice(-1)[0]);
   return (
     <Band title="Kaza hasarı">
       <View style={{ gap: 16 }}>
@@ -135,7 +139,7 @@ function Condition() {
                 <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T v="h3" numberOfLines={1} style={{ flexShrink: 1 }}>{names[i]}</T><T v="row">{c}</T></View>
                 <Bar value={c} color={c < 60 ? C.bad : c < 80 ? '#B97A00' : C.good} height={8} />
               </View>
-              {on ? <Tag text="onarımda" /> : <Btn size="s" wide={false} kind="quiet" disabled={v.step === 2 || v.me.money < repairCost(c)} label="Onar" note={`${money(repairCost(c))}, ${span(repairHours(c, v.me.facilities.pitHall, v.me.staff.chief?.skill ?? 0) * 3_600_000)}`} onPress={() => void act({ do: 'repair', car: i as 0 | 1 })} />}
+              {on ? <Tag text="onarımda" /> : <Btn size="s" wide={false} kind="quiet" disabled={v.step === 2 || v.me.money < repairCost(c)} label="Onar" note={tight ? money(repairCost(c)) : `${money(repairCost(c))}, ${span(repairHours(c, v.me.facilities.pitHall, v.me.staff.chief?.skill ?? 0) * 3_600_000)}`} onPress={() => void act({ do: 'repair', car: i as 0 | 1 })} />}
             </View>
           );
         })}

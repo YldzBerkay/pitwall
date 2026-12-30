@@ -12,7 +12,7 @@ import { useLeague, useView } from '@/store/league';
 import { serverNow } from '@/store/session';
 import { C, F, S, themeOf, useTheme } from '@/theme';
 import { Seg, TeamMark } from '@/ui/bits';
-import { useColumn } from '@/ui/layout';
+import { useBleed, useColumn } from '@/ui/layout';
 import { Paint } from '@/ui/marks';
 import { Band } from '@/ui/screen';
 import { Sheet } from '@/ui/sheet';
@@ -29,6 +29,7 @@ export function ChoiceCard() {
   const v = useView();
   const t = useTheme();
   const width = useColumn();
+  const edges = useBleed(S.edge);
   const act = useLeague((s) => s.act);
   const busy = useLeague((s) => s.busy);
   const c = v.me.choice;
@@ -40,8 +41,8 @@ export function ChoiceCard() {
   const face = d?.face ?? 'e1';
   const done = c.pick !== null;
   return (
-    <View style={{ backgroundColor: t.second, paddingTop: 18, paddingBottom: 18, paddingHorizontal: S.edge, overflow: 'hidden' }}>
-      <Bust alive id={face} team={v.me.key} width={118} height={112} style={{ position: 'absolute', right: 2, top: 8 }} />
+    <View style={{ backgroundColor: t.second, paddingTop: 18, paddingBottom: 18, ...edges, overflow: 'hidden' }}>
+      <Bust alive id={face} team={v.me.key} width={118} height={112} style={{ position: 'absolute', right: 2 - edges.marginRight, top: 8 }} />
       <View style={{ paddingRight: 116, minHeight: 100 }}>
         <T c={t.onSecond} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18 }}>Günün kararı</T>
         <T c={t.onSecond} accessibilityRole="header" style={{ fontFamily: F.wideBold, fontSize: 20, lineHeight: 25, letterSpacing: -0.2, paddingTop: 3 }}>{fill(q.title)}</T>
