@@ -29,6 +29,10 @@ before(async () => {
   process.env.EMAIL_HASH_PEPPER ??= 'test-pepper';
   ({ closePool } = await import('../src/db/pool.ts'));
   await (await import('../src/db/migrate.ts')).runMigrations();
+  // This file's own database outlives the run: start from an empty one every time.
+  const { query } = await import('../src/db/pool.ts');
+  await query('delete from leagues');
+  await query('delete from users');
   const app = await import('../src/index.ts');
   server = app.buildServer(app.buildRouter());
   await new Promise<void>((r) => { server.listen(0, '127.0.0.1', r); });

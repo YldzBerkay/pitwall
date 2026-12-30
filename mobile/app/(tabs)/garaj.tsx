@@ -1,15 +1,20 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
+import { create } from 'zustand';
 import Svg, { Path } from 'react-native-svg';
-import { APPROACH, FACILITIES, PART_LABEL, PRESENTERS, TASKS, money, openZones, partSlots, repairCost, repairHours } from '@pitwall/shared';
-import type { Job } from '@pitwall/shared';
+import { APPROACH, FACILITIES, PART_LABEL, PRESENTERS, TASKS, benchPart, lastName, money, openZones, partSlots, repairCost, repairHours } from '@pitwall/shared';
+import type { Job, LeagueView } from '@pitwall/shared';
 import { askForNotices } from '@/lib/notices';
 import { ENGINEER_NAME, nextMoment, nextStep } from '@/lib/next';
+import type { Step } from '@/lib/next';
 import { Bust } from '@/scene/portrait';
 import { Ballot, ChoiceCard, DuelCard, Offers } from '@/screens/paddock';
+import { PlanSheet } from '@/screens/plan-sheet';
+import { PracticeSheet } from '@/screens/practice-sheet';
 import { Recap } from '@/screens/recap';
 import { StagePage } from '@/screens/stage-page';
+import { useStage } from '@/scene/stage';
 import { useLeague, useView } from '@/store/league';
 import { serverNow, useSession } from '@/store/session';
 import { C, F, S, useTheme } from '@/theme';
@@ -21,6 +26,26 @@ import { Btn, Go, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { useColumn } from '@/ui/layout';
 import { long, span, useNow } from '@/ui/time';
+
+/** To the car page, on a part that can be worked on right away. */
+function toBench(router: ReturnType<typeof useRouter>, me: LeagueView['me']) {
+  const part = benchPart(me);
+  if (part) useStage.getState().show({ focus: part });
+  router.push('/arac');
+}
+
+/** What lies open on the desk: the engineer's button and the list of the day lead to the same sheets. */
+const useDesk = create<{ sheet: Step['open'] | null }>(() => ({ sheet: null }));
+function Desk() {
+  const sheet = useDesk((s) => s.sheet);
+  const close = () => useDesk.setState({ sheet: null });
+  return (
+    <>
+      <PlanSheet open={!!sheet && 'plan' in sheet} onClose={close} />
+      <PracticeSheet session={sheet && 'session' in sheet ? sheet.session : null} onClose={close} />
+    </>
+  );
+}
 
 function Now() {
   const v = useView();
@@ -34,12 +59,14 @@ function Now() {
   const under = useColumn() < 370 && !!moment;
   const go = () => {
     if (step.act === 'stay') void act({ do: 'stay', stay: true });
-    else if (step.act === 'repair') void act({ do: 'repair', car: v.me.condition[0] <= v.me.condition[1] ? 0 : 1 });
+    else if (step.act === 'repair') void act({ do: 'repair', car: step.car ?? 0 });
+    else if (step.open) useDesk.setState({ sheet: step.open });
+    else if (step.part) toBench(router, v.me);
     else if (step.to) router.push(step.to as never);
   };
   return (
     <Band first style={{ paddingBottom: 20 }}>
-      <View style={{ flexDirection: under ? 'column' : 'row', gap: under ? 9 : 16, alignItems: under ? 'stretch' : 'flex-start' }}>
+      <View style={{ flexDirection: under ? 'column' : 'row', gap: under ? 9 : 16, alignItems: under ? 'stretch' : 'flex-start', /* the button below keeps its place whatever she says */ minHeight: under ? 134 : 92 }}>
         {moment && <Board title={moment.label} text={long(moment.at - now)} />}
         <T style={{ flex: under ? undefined : 1, paddingTop: 3, fontSize: 16, lineHeight: 22 }}><T style={{ fontFamily: F.bold, fontSize: 16, lineHeight: 22 }}>{ENGINEER_NAME}: </T>{step.say}</T>
       </View>
@@ -59,6 +86,14 @@ function Today() {
   const open = TASKS.filter((x) => !v.me.tasks.includes(x.key));
   const done = TASKS.filter((x) => v.me.tasks.includes(x.key));
   const to: Record<string, string> = { choice: '/garaj', read: '/bulten', parts: '/arac', train: '/kadro', practice: '/yaris', plan: '/yaris' };
+  const tap = (key: string) => {
+    const at = serverNow();
+    const session = v.rounds[v.round - 1].practice.findIndex((p, i) => at >= p && !v.me.knowledge.runs.some((r) => r.session === i));
+    if (key === 'plan') useDesk.setState({ sheet: { plan: true } });
+    else if (key === 'practice' && session >= 0) useDesk.setState({ sheet: { session: session as 0 | 1 | 2 } });
+    else if (key === 'parts') toBench(router, v.me);
+    else router.push(to[key] as never);
+  };
   const words = done.map((x) => DONE[x.key]);
   const text = words.length > 1 ? `${words.slice(0, -1).join(', ')} ve ${words[words.length - 1]}` : words[0] ?? '';
   return (
@@ -66,7 +101,7 @@ function Today() {
       <Kerb value={done.length / TASKS.length} />
       <View style={{ marginTop: 14, marginBottom: -12 }}>
         {open.filter((x) => x.key !== 'choice').map((x) => (
-          <Tap key={x.key} accessibilityLabel={x.label} onPress={() => router.push(to[x.key] as never)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 52, borderTopWidth: 1, borderTopColor: C.line }}>
+          <Tap key={x.key} accessibilityLabel={x.label} onPress={() => tap(x.key)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 52, borderTopWidth: 1, borderTopColor: C.line }}>
             <T v="h3">{x.label}</T>
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{x.key === 'parts' ? <T v="row" c={C.ink2}>{Math.min(2, v.me.started)}/2</T> : null}<Go color={C.ink2} size={18} /></View>
           </Tap>
@@ -110,7 +145,7 @@ function Benches() {
         {all.map((j) => <View key={j.id} style={{ width: '46%', flexGrow: 1 }}><Bench job={j} /></View>)}
         {Array.from({ length: free }, (_, i) => (
           <View key={i} style={{ width: '46%', flexGrow: 1 }}>
-            <Tap accessibilityLabel="Boş tezgâh, iş koy" onPress={() => router.push('/arac')} style={{ height: 110, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+            <Tap accessibilityLabel="Boş tezgâh, iş koy" onPress={() => toBench(router, v.me)} style={{ height: 110, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
               <Paint color="#FFFFFF" />
               <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M12 4v16M4 12h16" stroke="#FFFFFF" strokeWidth={3} /></Svg><T v="h3" c="#FFFFFF">İş koy</T>
             </Tap>
@@ -126,7 +161,7 @@ function Condition() {
   const tight = useColumn() < 370;
   const act = useLeague((s) => s.act);
   if (v.me.condition.every((c) => c >= 99)) return null;
-  const names = v.me.seats.map((id) => (v.me.drivers.find((d) => d.id === id)?.name ?? '').split(' ').slice(-1)[0]);
+  const names = v.me.seats.map((id) => lastName(v.me.drivers.find((d) => d.id === id)?.name ?? ''));
   return (
     <Band title="Kaza hasarı">
       <View style={{ gap: 16 }}>
@@ -179,6 +214,7 @@ export default function Garage() {
     <StagePage tab="garaj" pulling={pulling} onPull={() => { setPulling(true); void Promise.all([useSession.getState().refresh(), useLeague.getState().load(v.id, true)]).finally(() => setPulling(false)); }}>
       <Recap />
       <Now />
+      <Desk />
       {v.phase === 'racing' && <Condition />}
       <ChoiceCard />
       <Offers />

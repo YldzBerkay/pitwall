@@ -86,7 +86,7 @@ export function Seg<K extends string>({ items, value, onChange, on, style }: { i
         const [bg, ink] = me ? (on ? [t.second, t.onSecond] : [t.main, t.on]) : ['transparent', on ? '#FFFFFF' : C.ink];
         return (
           <View key={x.key} style={{ flex: 1 }}>
-            <Tap accessibilityRole="tab" accessibilityState={{ selected: me }} onPress={() => onChange(x.key)} style={{ minHeight: 42, borderRadius: 4, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, backgroundColor: bg }}>
+            <Tap accessibilityRole="tab" accessibilityState={{ selected: me }} onPress={() => onChange(x.key)} style={{ minHeight: 44, borderRadius: 4, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 4, backgroundColor: bg }}>
               <T c={ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: me ? F.bold : F.medium, fontSize: 15, lineHeight: 20 }}>{x.label}</T>
             </Tap>
           </View>

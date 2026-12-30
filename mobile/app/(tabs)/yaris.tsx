@@ -3,30 +3,25 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useLayout, usePage } from '@/ui/layout';
-import { PARTS, PART_LABEL, SETUP, lapTime, lastName, outlineOf, raceTarget, seatDrivers, teamInfo, trackOf } from '@pitwall/shared';
-import type { DriverPlan, Program, QualiRisk, SetupKey } from '@pitwall/shared';
+import { SETUP, lapTime, lastName, outlineOf, raceTarget, seatDrivers, teamInfo, trackOf } from '@pitwall/shared';
+import type { DriverPlan, QualiRisk, SetupKey } from '@pitwall/shared';
 import { ENGINEER_NAME } from '@/lib/next';
 import { Bust } from '@/scene/portrait';
 import { DuelCard } from '@/screens/paddock';
 import { Strategy } from '@/screens/strategy';
+import { PROGRAM, PracticeSheet } from '@/screens/practice-sheet';
 import { useLeague, useView } from '@/store/league';
 import { C, F, S, useTheme } from '@/theme';
 import { blend } from '@/theme/color';
 import { Seg, TeamMark, TyreStrip } from '@/ui/bits';
 import { Kerb, Paint, Tag } from '@/ui/marks';
 import { Ground, Band, Page } from '@/ui/screen';
-import { Sheet } from '@/ui/sheet';
 import { Slider } from '@/ui/slider';
 import { Btn, Go, Tap } from '@/ui/tap';
 import { T, fit } from '@/ui/text';
 import { hhmm, long, span, useNow } from '@/ui/time';
 import { say } from '@/ui/toast';
 
-const PROGRAM: { key: Program; label: string; text: string }[] = [
-  { key: 'setup', label: 'Ayar turu', text: 'Mühendis doğru ayarı daha dar bir bantta söyler.' },
-  { key: 'long', label: 'Uzun sürüş', text: 'Lastiği öğrenirsin: yarışta daha geç biter, strateji hesabı tutar.' },
-  { key: 'parts', label: 'Parça denemesi', text: 'Yeni parçalar yolda denenir: hepsinin güveni artar, biri de gelişir.' },
-];
 const DIAL: Record<SetupKey, { label: string; ends: [string, string] }> = { wing: { label: 'Kanat açısı', ends: ['Düzlük hızı', 'Viraj tutuşu'] }, ride: { label: 'Yükseklik', ends: ['Bordürde rahat', 'Yere yakın'] }, gear: { label: 'Vites oranı', ends: ['Son hız', 'Kalkış'] } };
 const WORD = { bilinmiyor: 'Bu bir tahmin. İlk seanstan sonra doğrusunu söylerim.', kusursuz: 'Araba kusursuz. Bir daha dokunma.', iyi: 'Ayar iyi, küçük bir pay kaldı.', 'idare eder': 'İdare eder. Bir seans daha bandı daraltır.', uzak: 'Araba piste oturmadı, ayar turu şart.' };
 
@@ -88,11 +83,9 @@ function Weather() {
 function Practice() {
   const v = useView();
   const now = useNow(1000);
-  const act = useLeague((s) => s.act);
   const [open, setOpen] = useState<0 | 1 | 2 | null>(null);
   const round = v.rounds[v.round - 1];
   const k = v.me.knowledge;
-  const busy = v.me.jobs.find((j) => j.kind === 'part')?.part ?? PARTS.slice().sort((a, b) => v.me.car[a].level - v.me.car[b].level)[0];
   return (
     <Band tone="asphalt" title="Antrenman" right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><T v="small" c={C.asphaltInk2} style={{ fontSize: 14 }}>Sıralamaya</T><Tag text={long(round.qualiAt - now)} /></View>}>
       <View style={{ flexDirection: 'row', gap: 11 }}>
@@ -114,15 +107,7 @@ function Practice() {
       <View style={{ flexDirection: 'row', gap: 16, marginTop: 12 }}>
         {[{ l: 'Ayar bilgisi', x: k.setup }, { l: 'Lastik bilgisi', x: k.tyre }].map((q) => <View key={q.l} style={{ flex: 1, gap: 6 }}><View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T v="small" c={C.asphaltInk2}>{q.l}</T><T v="cell" c="#FFFFFF">%{q.x}</T></View><Kerb value={q.x / 100} height={8} dark /></View>)}
       </View>
-      <Sheet open={open !== null} onClose={() => setOpen(null)} title={`${(open ?? 0) + 1}. antrenman`} note="Ne için sürelim? Her seansta bir program.">
-        <View style={{ marginHorizontal: -S.edge }}>
-          {PROGRAM.map((p) => (
-            <Tap key={p.key} feel="light" accessibilityLabel={`${p.label}. ${p.text}`} onPress={() => { const s = open!; setOpen(null); void act({ do: 'practice', session: s, program: p.key }).then((ok) => ok && say(`Araçlar döndü, veriler ${ENGINEER_NAME}'de.`, 'good')); }} style={{ paddingHorizontal: S.edge, paddingVertical: 15, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: C.line }}>
-              <View style={{ flex: 1, gap: 2 }}><T v="h2">{p.label}</T><T c={C.ink2}>{p.text}{p.key === 'parts' ? ` Bugün: ${PART_LABEL[busy].toLocaleLowerCase('tr')}.` : ''}</T></View><Go color={C.ink} />
-            </Tap>
-          ))}
-        </View>
-      </Sheet>
+      <PracticeSheet session={open} onClose={() => setOpen(null)} />
     </Band>
   );
 }

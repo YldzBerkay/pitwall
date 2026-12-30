@@ -28,7 +28,7 @@ export function PlaceBar({ here, onGo, live }: { here: string; onGo: (name: Plac
                 {on && <View style={{ position: 'absolute', top: 6, bottom: 4, right: 5, left: 5 }}><Paint color={t.ink} full /></View>}
                 <PlaceIcon name={name} color={c} />
                 {live && name === 'yaris' && <View style={{ position: 'absolute', top: 12, right: 14, width: 10, height: 10, borderRadius: 5, backgroundColor: C.bad, borderWidth: 2, borderColor: C.card }} />}
-                <T c={c} style={{ fontFamily: on ? F.bold : F.medium, fontSize: 11, lineHeight: 14 }}>{label}</T>
+                <T c={c} style={{ fontFamily: on ? F.bold : F.medium, fontSize: 12.5, lineHeight: 16 }}>{label}</T>
               </Tap>
             </View>
           );
@@ -47,7 +47,7 @@ export function PlaceBar({ here, onGo, live }: { here: string; onGo: (name: Plac
               {on && <View style={{ position: 'absolute', top: -1, width: 52, height: 14 }}><Paint color={t.ink} full /></View>}
               <PlaceIcon name={name} color={c} />
               {live && name === 'yaris' && <View style={{ position: 'absolute', top: 7, right: '26%', width: 10, height: 10, borderRadius: 5, backgroundColor: C.bad, borderWidth: 2, borderColor: C.card }} />}
-              <T c={c} style={{ fontFamily: on ? F.bold : F.medium, fontSize: 11, lineHeight: 14 }}>{label}</T>
+              <T c={c} style={{ fontFamily: on ? F.bold : F.medium, fontSize: 12.5, lineHeight: 16 }}>{label}</T>
             </Tap>
           </View>
         );

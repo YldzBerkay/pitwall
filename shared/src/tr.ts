@@ -33,3 +33,11 @@ export const numEk = (n: number, c: 'e' | 'den'): string => {
   const word = n % 10 ? words[n % 10] : n % 100 ? tens[(n % 100) / 10] : 'yüz';
   return `${n}'${ek(word, c).split("'")[1]}`;
 };
+
+/** "3 sa 20 dk", "45 dk", "1 gün 4 sa" */
+export function span(left: number): string {
+  const m = Math.max(1, Math.round(left / 60_000));
+  const h = Math.floor(m / 60);
+  if (h >= 24) return `${Math.floor(h / 24)} gün${h % 24 ? ` ${h % 24} sa` : ''}`;
+  return h ? `${h} sa${m % 60 ? ` ${m % 60} dk` : ''}` : `${m} dk`;
+}

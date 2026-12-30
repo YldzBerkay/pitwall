@@ -7,7 +7,7 @@ import { ColumnContext, useLayout } from '@/ui/layout';
 import { stageScroll, useStageBox } from './stage-layer';
 import type { ReactNode } from 'react';
 
-export function StagePage({ tab, children, foot, onPull, pulling }: { tab: 'garaj' | 'arac'; children: ReactNode; /** stays at the lower edge, sideways only */ foot?: ReactNode; onPull?: () => void; pulling?: boolean }) {
+export function StagePage({ tab, children, foot, onPull, pulling }: { tab: 'garaj' | 'arac'; children: ReactNode; /** stays at the lower edge: the one thing this page is for */ foot?: ReactNode; onPull?: () => void; pulling?: boolean }) {
   const box = useStageBox(tab);
   const l = useLayout();
   const scroll = useAnimatedScrollHandler((e) => { stageScroll.value = e.contentOffset.y; });
@@ -21,7 +21,7 @@ export function StagePage({ tab, children, foot, onPull, pulling }: { tab: 'gara
         <Animated.ScrollView key={box.wide ? 'side' : 'tall'} onScroll={box.wide ? undefined : scroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: box.wide ? 0 : box.height, paddingBottom: 26, paddingRight: box.wide ? l.right : 0 }} refreshControl={pull}>
           {children}
         </Animated.ScrollView>
-        {box.wide && foot ? <View style={{ paddingRight: l.right, backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line }}>{foot}</View> : null}
+        {foot ? <View style={{ paddingRight: l.right, backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line }}>{foot}</View> : null}
       </View>
     </ColumnContext.Provider>
   );

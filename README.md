@@ -38,10 +38,11 @@ Uygulama açılınca `w` tarayıcıda, `i` iPhone simülatöründe açar (simül
 `server/` içinde, yalnız yerel veritabanında:
 
 ```bash
-npm run jump -- yaris
+npm run jump                    # yalnız ligleri ve kodlarını listeler
+npm run jump -- yaris ABC123    # o ligi yarış saatine alır
 ```
 
-`yaris` son lige yarıştan 20 saniye öncesini yaşatır. Ötekiler: `siralama`, `seans`, `bitis`, `sezon` ya da dakika sayısı.
+`yaris` ligi ışıkların sönmesinden hemen önceye alır. Ötekiler: `siralama`, `seans`, `bitis`, `sezon` ya da dakika sayısı.
 
 ## Sınamak
 

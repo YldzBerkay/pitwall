@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Switch, View } from 'react-native';
+import { Pressable, Switch, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { teamInfo } from '@pitwall/shared';
 import { post } from '@/api/client';
@@ -72,10 +72,10 @@ function Settings() {
     <View style={{ flex: 1 }}>
       <Page pad share={0.28} head={<Head title="Ayarlar" />}>
         {ROWS.map((r, i) => (
-          <View key={r.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
+          <Pressable key={r.key} accessible={false} onPress={() => set({ [r.key]: !settings[r.key] })} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
             <View style={{ flex: 1 }}><T v="h3">{r.label}</T><T v="small" c={C.ink2}>{r.note}</T></View>
             <Switch style={{ alignSelf: 'center' }} accessibilityLabel={r.label} value={settings[r.key]} onValueChange={(x) => set({ [r.key]: x })} trackColor={{ true: t.ink, false: '#CFCFC9' }} thumbColor="#FFFFFF" {...({ activeThumbColor: '#FFFFFF' } as object)} ios_backgroundColor="#CFCFC9" />
-          </View>
+          </Pressable>
         ))}
         <Part title="Ekran yönü"><Seg items={[{ key: 'auto', label: 'Telefonla döner' }, { key: 'tall', label: 'Dikey' }, { key: 'wide', label: 'Yatay' }]} value={settings.turn} onChange={(turn) => set({ turn })} /></Part>
         <Part title="Hesabın">

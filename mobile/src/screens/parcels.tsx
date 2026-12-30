@@ -84,13 +84,26 @@ function Inside({ r }: { r: JobResult }) {
   );
 }
 
+/** One line for each, for whoever does not want to unwrap them all. */
+function brief(r: JobResult): string {
+  if (r.kind === 'part') return `+${r.gain}${r.to! > r.from! ? `, ${r.to}. seviye` : ''}${r.gain! >= r.expected! * 1.08 ? ', beklenenden iyi' : r.gain! < r.expected! * 0.9 ? ', beklenenin altında' : ''}`;
+  if (r.kind === 'future') return `+${r.gain}`;
+  if (r.kind === 'train') return `${SKILL_LABEL[r.skill!]} ${r.to! > r.from! ? `${r.from} yerine ${r.to}` : `${r.to}, ${num(r.gain!, 2)} birikti`}`;
+  if (r.kind === 'crew') return `durak ${num(stopTime(r.to!), 2)} sn`;
+  if (r.kind === 'build') return `${r.to}. seviye`;
+  if (r.kind === 'repair') return `${r.from} yerine 100`;
+  return r.spy!.ok ? 'bütün sayılar açık' : 'eli boş döndü';
+}
+
 export function Parcels({ open, onClose }: { open: boolean; onClose: () => void }) {
   const v = useView();
   // The list is frozen when the sheet opens; what is seen leaves the league only at the end.
   const [list, setList] = useState<JobResult[]>([]);
   const [i, setI] = useState(0);
+  const [all, setAll] = useState(false);
   useEffect(() => {
     if (!open) return;
+    setAll(false);
     setList(v.me.results.filter((r) => !r.seen).sort((a, b) => a.at - b.at));
     setI(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps -- only at the moment of opening
@@ -110,8 +123,13 @@ export function Parcels({ open, onClose }: { open: boolean; onClose: () => void 
   };
   if (!r) return null;
   const last = i === list.length - 1;
+  if (all) return (
+    <Sheet open={open} onClose={done} title={`${list.length - i} iş bitti`} foot={<Btn label={list.some((x) => x.kind === 'part') ? 'Araca tak' : 'Tamam'} onPress={done} />}>
+      {list.slice(i).map((x, n) => <Animated.View key={x.id} entering={FadeInUp.delay(70 * n).duration(200)} style={{ paddingVertical: 11, borderTopWidth: n ? 1 : 0, borderTopColor: C.line }}><T v="h3">{parcelTitle(x)}</T><T c={C.ink2}>{brief(x)}</T></Animated.View>)}
+    </Sheet>
+  );
   return (
-    <Sheet open={open} onClose={done} title={parcelTitle(r)} note={list.length > 1 ? `${i + 1} / ${list.length}` : undefined} foot={<Btn label={last ? (r.kind === 'part' ? 'Araca tak' : 'Tamam') : 'Sıradakini aç'} onPress={() => (last ? done() : setI(i + 1))} />}>
+    <Sheet open={open} onClose={done} title={parcelTitle(r)} note={list.length > 1 ? `${i + 1} / ${list.length}` : undefined} foot={<><Btn label={last ? (r.kind === 'part' ? 'Araca tak' : 'Tamam') : 'Sıradakini aç'} onPress={() => (last ? done() : setI(i + 1))} />{list.length - i > 2 && <Btn label="Hepsini aç" kind="quiet" size="s" onPress={() => setAll(true)} />}</>}>
       <Animated.View key={r.id} entering={FadeInUp.duration(220)}><Inside r={r} /></Animated.View>
     </Sheet>
   );

@@ -48,7 +48,7 @@ export function Strategy({ driver, car, track, tyreKnow, plan, onChange, locked 
 }
 
 const Sign = ({ plus, onPress, label }: { plus?: boolean; onPress: () => void; label: string }) => (
-  <Tap accessibilityLabel={label} onPress={onPress} style={{ width: 42, height: 46, alignItems: 'center', justifyContent: 'center' }}><Svg width={20} height={20} viewBox="0 0 24 24"><Path d={plus ? 'M12 4v16M4 12h16' : 'M4 12h16'} stroke={C.ink} strokeWidth={3} /></Svg></Tap>
+  <Tap accessibilityLabel={label} onPress={onPress} style={{ width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}><Svg width={20} height={20} viewBox="0 0 24 24"><Path d={plus ? 'M12 4v16M4 12h16' : 'M4 12h16'} stroke={C.ink} strokeWidth={3} /></Svg></Tap>
 );
 
 function Own({ open, onClose, plan, track, onSave }: { open: boolean; onClose: () => void; plan: DriverPlan; track: Track; onSave: (p: DriverPlan) => void }) {

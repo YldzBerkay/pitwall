@@ -12,7 +12,7 @@ const V = {
   body: { fontFamily: F.text, fontSize: 15, lineHeight: 21.5 },
   strong: { fontFamily: F.bold, fontSize: 15, lineHeight: 21 },
   small: { fontFamily: F.medium, fontSize: 13, lineHeight: 18 },
-  tiny: { fontFamily: F.medium, fontSize: 11.5, lineHeight: 15 },
+  tiny: { fontFamily: F.medium, fontSize: 12.5, lineHeight: 16 },
   row: { fontFamily: F.tightBold, fontSize: 16, lineHeight: 20 },
   cell: { fontFamily: F.tight, fontSize: 14.5, lineHeight: 19 },
   num: { fontFamily: F.wide, fontSize: 21, lineHeight: 26, letterSpacing: -0.4, fontVariant: ['tabular-nums'] },

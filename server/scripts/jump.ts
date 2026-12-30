@@ -2,7 +2,8 @@
  * For trying the game out without waiting a day: moves the clock of ONE local
  * league, by shifting every time in it into the past.
  *
- *   npm run jump -- yaris            the newest league, 20 seconds before the lights go out
+ *   npm run jump                     only lists the leagues, changes nothing
+ *   npm run jump -- yaris            just before the lights go out (with several leagues the code is required)
  *   npm run jump -- siralama ABC123  that league, just before qualifying
  *   npm run jump -- seans | bitis | sezon | 90   (next practice, the flag, the last race, or minutes)
  *
@@ -17,8 +18,15 @@ if (!isLocalConnection(process.env.DATABASE_URL ?? '')) {
   console.error('Bu betik yalnız yerel veritabanında çalışır.');
   process.exit(1);
 }
-const [what = 'yaris', code] = process.argv.slice(2);
-const { rows } = await query<{ id: string; code: string; name: string }>(`select id, code, name from leagues where phase <> 'closed' and ($1::text is null or code = $1) order by created_at desc limit 1`, [code?.toUpperCase() ?? null]);
+const [what, code] = process.argv.slice(2);
+const { rows } = await query<{ id: string; code: string; name: string; humans: number }>(`select id, code, name, humans from leagues where phase <> 'closed' and ($1::text is null or code = $1) order by created_at desc`, [code?.toUpperCase() ?? null]);
+// Someone may be playing in any of these: the clock only moves in a league that was named.
+if (!what || rows.length > 1) {
+  for (const x of rows) console.log(`${x.code}  ${x.name}, ${x.humans} kişi`);
+  console.log('Kullanım: npm run jump -- yaris|siralama|seans|bitis|sezon|<dakika> <KOD>');
+  await closePool();
+  process.exit(what ? 1 : 0);
+}
 const row = rows[0];
 if (!row) {
   console.error('Lig bulunamadı.');

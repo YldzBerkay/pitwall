@@ -31,13 +31,7 @@ export function clock(left: number): string {
   const h = Math.floor(s / 3600);
   return h > 0 ? `${h}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}` : `${two(Math.floor(s / 60))}:${two(s % 60)}`;
 }
-/** "3 sa 20 dk", "45 dk", "1 gün 4 sa" */
-export function span(left: number): string {
-  const m = Math.max(1, Math.round(left / 60_000));
-  const h = Math.floor(m / 60);
-  if (h >= 24) return `${Math.floor(h / 24)} gün${h % 24 ? ` ${h % 24} sa` : ''}`;
-  return h ? `${h} sa${m % 60 ? ` ${m % 60} dk` : ''}` : `${m} dk`;
-}
+export { span } from '@pitwall/shared';
 /** For the pit board: "1 sa 40 dk", and seconds only in the last hour. */
 export function long(left: number): string {
   const s = Math.max(0, Math.ceil(left / 1000));

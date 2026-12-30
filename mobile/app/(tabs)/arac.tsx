@@ -198,7 +198,7 @@ export default function CarScreen() {
   const go = full ? <Btn label={canQueue ? 'Sıraya koy' : 'Tezgâhlar dolu'} note={canQueue ? money(cost) : ' '} disabled={!canQueue || busy} onPress={() => void start(true)} />
     : <Btn label="İşi başlat" note={money(cost)} disabled={busy || me.money < cost} onPress={() => void start(false)} />;
   return (
-    <StagePage tab="arac" foot={open ? <View style={{ paddingHorizontal: S.edge, paddingVertical: 10 }}>{go}</View> : null}>
+    <StagePage tab="arac" foot={open ? <View style={{ paddingHorizontal: S.edge, paddingTop: wide ? 10 : 7, paddingBottom: 10, gap: 5 }}>{!wide && <T v="small" c={C.ink2} numberOfLines={1} style={{ fontSize: 14 }}>{x.label}{lean ? `, ${SIDE_LABEL[part][lean > 0 ? 1 : 0].toLocaleLowerCase('tr')}` : ''}: yaklaşık {Math.round(mean * ((x.lo + x.hi) / 2))} puan</T>}{go}</View> : null}>
       <Band first>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
           <T style={{ fontFamily: F.wideBold, fontSize: 26, lineHeight: 30, letterSpacing: -0.5 }}>{level}. seviye</T>
@@ -223,7 +223,6 @@ export default function CarScreen() {
           <T c={way === 'grey' ? C.bad : C.ink2} style={{ paddingHorizontal: S.edge, paddingVertical: 12, borderTopWidth: 1, borderTopColor: C.line }}>{x.text}{way === 'grey' ? ` Yakalanırsa puanı silinir ve ${money(GREY_FINE)} ceza gelir; toplam ihtimal %17.` : ''}</T>
           <Direction part={part} lean={lean} onLean={(l) => setLeans((q) => ({ ...q, [part]: l }))} />
           <View style={{ paddingHorizontal: S.edge, paddingTop: 16, gap: 10 }}>
-            {!wide && go}
             {me.money < cost ? <T v="small" c={C.bad}>Bütçen {money(cost - me.money)} eksik. Sponsor bul ya da yedek sürücü sat.</T> : full && !canQueue ? <T v="small" c={C.ink2}>Sırada yer yok. Atölye büyüyünce daha çok iş bekler.</T> : null}
           </View>
         </Ground>
