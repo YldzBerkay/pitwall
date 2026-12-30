@@ -3,9 +3,9 @@ import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
   BID_LOW, DUEL_ASKED, LEAN_STEP, PARTS, QUESTIONS, RULES, SAY_PER_ROUND, act, addXp, advance, answerQuestion, axesOf, botLikes, carAt, closeVote, createLeague, driverValue, duelOf, futureLevels, h2hOf, join, leanGain, openVote, overall,
-  pairUp, roundNow, ruleOn, standings, teamList, trustRisk, upgrade, viewOf, voteRounds,
+  TRIAL, beginTrial, pairUp, roundNow, ruleOn, trialView, standings, teamList, trustRisk, upgrade, viewOf, voteRounds,
 } from '../src/index';
-import type { Command, League, RuleKey, TeamState } from '../src/index';
+import type { Command, League, LiveOrder, RuleKey, TeamState } from '../src/index';
 import { CONFIG, START, league } from '../sim/season';
 
 const copy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
@@ -385,3 +385,16 @@ describe('on bir insan, rastgele hamleler', () => {
   }
 });
 void addXp; void overall;
+
+it('deneme yarışı: doğru anda çağıran podyumu görür, bekleyen geriye düşer', () => {
+  const t = beginTrial(START);
+  const car = t.cars[0];
+  const pos = (orders: LiveOrder[]) => trialView(t, orders, START + TRIAL.laps * TRIAL.lapMs + 1).rows!.find((r) => r.car === car)!.pos;
+  const call = (lap: number): LiveOrder[] => [{ lap, car, kind: 'pit', compound: 'inter', at: 1 }];
+  const good = pos(call(t.from + TRIAL.rainIn - 1));
+  assert.ok(good <= 3, `${good}`);
+  assert.ok(pos([]) >= good + 4);
+  const first = trialView(t, [], START + 1);
+  assert.equal(first.lap, t.from);
+  assert.ok(first.rows === null && first.frames.length >= 3);
+});

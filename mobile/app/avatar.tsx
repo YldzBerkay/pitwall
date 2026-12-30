@@ -4,7 +4,8 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { post } from '@/api/client';
 import { STARTERS, starterOf } from '@/scene/avatar';
-import { Bust, Person } from '@/scene/portrait';
+import { LivePerson } from '@/scene/cast';
+import { Bust } from '@/scene/portrait';
 import { useLeague } from '@/store/league';
 import { useSession } from '@/store/session';
 import { C, S } from '@/theme';
@@ -31,7 +32,7 @@ function Avatar() {
   const w = (Math.min(page.body, 560) - S.edge * 2 - 14 * (n - 1)) / n - 0.5;
   const big = page.wide ? Math.min(page.head, (page.height - 60) * 0.86) : Math.min(page.head, 430);
   return (
-      <Page pad share={0.42} head={<Head title="Karakterin" style={{ paddingBottom: 0, alignItems: 'stretch', justifyContent: 'space-between' }}><View style={{ marginHorizontal: -S.edge, height: page.wide ? page.height - 62 : big * 0.8, overflow: 'hidden', alignItems: 'center' }}><Person id={id} team={team} width={big} /></View></Head>}>
+      <Page pad share={0.42} head={<Head title="Karakterin" style={{ paddingBottom: 0, alignItems: 'stretch', justifyContent: 'space-between' }}><View style={{ marginHorizontal: -S.edge, height: page.wide ? page.height - 62 : big * 0.8, overflow: 'hidden', alignItems: 'center' }}><LivePerson id={id} team={team} frame={page.wide ? 'full' : 'half'} width={page.head} height={page.wide ? page.height - 62 : big * 0.8} /></View></Head>}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
           {STARTERS.map((x) => <Tap key={x} accessibilityRole="radio" accessibilityState={{ checked: x === id }} accessibilityLabel={`Karakter ${x.slice(1)}`} onPress={() => setId(x)} style={{ width: w }}><Slot on={x === id} style={{ height: w * 0.86, overflow: 'hidden', alignItems: 'center', paddingHorizontal: 0, paddingBottom: 0, paddingTop: w * 0.06, backgroundColor: x === id ? C.card : undefined }}><Bust id={x} team={team} width={w - 6} height={w * 0.8} /></Slot></Tap>)}
         </View>

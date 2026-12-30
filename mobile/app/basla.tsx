@@ -1,17 +1,20 @@
-/** The first screen. A name is enough to begin; an address can come later. */
-import { useEffect, useRef, useState } from 'react';
-import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+/** The first screen: a pit lane, five lights, and a team that wants a boss. Choosing comes first, the name later. */
+import { useEffect, useState } from 'react';
+import { TextInput, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { StatusBar } from 'expo-status-bar';
+import Animated, { FadeInUp } from 'react-native-reanimated';
+import { num, teamInfo } from '@pitwall/shared';
+import { get } from '@/api/client';
+import { TitleScene } from '@/scene/title';
 import { useLeague } from '@/store/league';
 import { useSession } from '@/store/session';
-import { Lineup } from '@/scene/lineup';
-import { C, F, S, useTheme } from '@/theme';
-import { alpha } from '@/theme/color';
+import { C, F, ThemeContext, themeOf } from '@/theme';
+import { useLayout } from '@/ui/layout';
+import { Paint } from '@/ui/marks';
+import { Sheet } from '@/ui/sheet';
 import { Btn, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
-
-type Mode = 'guest' | 'register' | 'signin';
 
 export function Field({ label, ...rest }: { label: string } & React.ComponentProps<typeof TextInput>) {
   return (
@@ -22,60 +25,83 @@ export function Field({ label, ...rest }: { label: string } & React.ComponentPro
   );
 }
 
+/** The name of the game, parked in its grid slot. */
+export function Logo({ size }: { size: number }) {
+  return (
+    <View style={{ alignSelf: 'flex-start', paddingHorizontal: size * 0.26, paddingTop: size * 0.2, paddingBottom: size * 0.05 }}>
+      <Paint color="#FFFFFF" w={Math.max(3, size * 0.07)} />
+      <T c="#FFFFFF" accessibilityRole="header" style={{ fontFamily: F.wide, fontSize: size, lineHeight: size * 1.08, letterSpacing: -size * 0.042 }}>Pit Wall</T>
+    </View>
+  );
+}
+
 export default function Start() {
-  const t = useTheme();
   const router = useRouter();
-  const { top, bottom } = useSafeAreaInsets();
-  const { height } = useWindowDimensions();
-  const { startAsGuest, signIn, register } = useSession();
-  const [mode, setMode] = useState<Mode>('guest');
-  const [name, setName] = useState('');
+  const l = useLayout();
+  const { signIn } = useSession();
+  const [team, setTeam] = useState('erguvan');
+  const [ask, setAsk] = useState<'code' | 'account' | null>(null);
+  const [code, setCode] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  const page = useRef<ScrollView>(null);
-  // The field and the button stay in sight above the keyboard.
-  useEffect(() => {
-    const sub = Keyboard.addListener('keyboardDidShow', () => page.current?.scrollToEnd({ animated: true }));
-    return () => sub.remove();
-  }, []);
-  const clean = name.trim();
-  const ok = mode === 'signin' ? email.includes('@') && password.length >= 8 : mode === 'guest' ? clean.length >= 3 : clean.length >= 3 && email.includes('@') && password.length >= 8;
-  const go = async () => {
+  const [crowd, setCrowd] = useState(0);
+  const t = themeOf(team);
+  // Said only when it is worth saying: a number of three would empty the room.
+  useEffect(() => { void get<{ managers: number }>('/crowd').then((r) => { if (r.ok) setCrowd(r.data.managers); }); }, []);
+  const enter = async () => {
     setBusy(true);
     setError('');
     useLeague.getState().clear();
-    const r = mode === 'guest' ? await startAsGuest(clean) : mode === 'signin' ? await signIn(email, password) : await register(email, password, clean);
+    const r = await signIn(email, password);
     setBusy(false);
     if (!r.ok) return setError(r.text);
+    setAsk(null);
     router.replace('/');
   };
-  const swap = (m: Mode) => {
-    setMode(m);
-    setError('');
-  };
+  const link = (label: string, go: () => void) => <Tap accessibilityLabel={label} onPress={go} style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}><T c="#FFFFFF" style={{ fontFamily: F.bold, fontSize: 15.5 }}>{label}</T></Tap>;
+  const words = (
+    <View style={{ gap: l.wide ? 10 : 14 }}>
+      <Logo size={l.wide ? Math.min(58, l.width * 0.066) : Math.min(62, l.width * 0.158)} />
+      <T c="#FFFFFF" style={{ fontSize: l.wide ? 16 : 18, lineHeight: l.wide ? 22 : 25, maxWidth: l.wide ? 300 : 330 }}>Takımını al. Her akşam 21.00{'\u2019'}de arkadaşlarına karşı yarış.</T>
+      {crowd >= 20 && <T c="#FFFFFF" style={{ fontFamily: F.bold, fontSize: 15 }}>Şu an {num(crowd)} patron ızgarada</T>}
+    </View>
+  );
+  const buttons = (
+    <View style={{ gap: 4 }}>
+      <Animated.View key={team} entering={FadeInUp.duration(260)}><T c="#FFFFFF" style={{ fontFamily: F.wideBold, fontSize: 17, lineHeight: 23, marginBottom: 8 }}>{teamInfo(team).name} patron arıyor</T></Animated.View>
+      <Btn label="Takımını seç" onPress={() => router.push({ pathname: '/takim-sec', params: { ilk: team } })} style={{ backgroundColor: t.btn === '#16181A' || t.btn === '#14361F' ? '#FFFFFF' : t.main }} />
+      <View style={{ flexDirection: 'row', justifyContent: 'center', gap: l.wide ? 2 : 8 }}>{link('Deneme yarışı', () => router.push('/deneme'))}{link('Kodum var', () => setAsk('code'))}{link('Hesabım var', () => setAsk('account'))}</View>
+    </View>
+  );
   return (
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: t.main }}>
-      <ScrollView ref={page} bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
-        <View style={{ flex: 1, paddingTop: top + 20, paddingHorizontal: S.edge + 4 }}>
-          <T c={t.on} accessibilityRole="header" style={{ fontFamily: F.wide, fontSize: 58, lineHeight: 56, letterSpacing: -2.4 }}>Pit{'\n'}Wall</T>
-          <T c={alpha('#FFFFFF', 0.86)} style={{ marginTop: 12, fontSize: 17, lineHeight: 24, maxWidth: 300 }}>Bir yarış takımı al. Her akşam aynı saatte, arkadaşlarına karşı yarış.</T>
-          <Lineup scale={height < 700 ? 0.7 : 1} />
-        </View>
-        <View style={{ backgroundColor: C.sheet, paddingHorizontal: S.edge, paddingTop: 22, paddingBottom: bottom + 18, gap: 14 }}>
-          {mode !== 'signin' && <Field label="Patronun adı" placeholder="Örneğin Berkay" value={name} onChangeText={setName} maxLength={16} autoCapitalize="words" autoCorrect={false} returnKeyType="done" onSubmitEditing={() => ok && !busy && void go()} />}
-          {mode !== 'guest' && <Field label="E-posta" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />}
-          {mode !== 'guest' && <Field label="Şifre" value={password} onChangeText={setPassword} secureTextEntry autoComplete={mode === 'signin' ? 'current-password' : 'new-password'} />}
-          {error ? <T v="strong" c={C.bad} accessibilityLiveRegion="polite">{error}</T> : null}
-          <Btn label={busy ? 'Açılıyor' : mode === 'signin' ? 'Giriş yap' : 'Takımımı seç'} disabled={!ok || busy} onPress={() => void go()} />
-          <View style={{ flexDirection: 'row', justifyContent: 'center', gap: 22 }}>
-            {mode !== 'guest' && <Tap accessibilityLabel="Kayıt olmadan başla" onPress={() => swap('guest')} style={{ minHeight: 44, justifyContent: 'center' }}><T v="strong" c={t.ink}>Kayıtsız başla</T></Tap>}
-            {mode !== 'register' && <Tap accessibilityLabel="E-posta ile hesap aç" onPress={() => swap('register')} style={{ minHeight: 44, justifyContent: 'center' }}><T v="strong" c={t.ink}>Hesap aç</T></Tap>}
-            {mode !== 'signin' && <Tap accessibilityLabel="Hesabıma gir" onPress={() => swap('signin')} style={{ minHeight: 44, justifyContent: 'center' }}><T v="strong" c={t.ink}>Hesabım var</T></Tap>}
+    <ThemeContext.Provider value={t}>
+      <View style={{ flex: 1, backgroundColor: t.night }}>
+        <StatusBar style="light" />
+        <TitleScene hold={ask !== null} onTeam={setTeam} />
+        {l.wide ? (
+          <>
+            <View style={{ position: 'absolute', left: Math.max(l.left, 24) + 8, top: Math.max(l.top, 22) + 4 }}>{words}</View>
+            <View style={{ position: 'absolute', right: Math.max(l.right, 24), bottom: Math.max(l.bottom, 14), width: Math.min(320, l.width * 0.36) }}>{buttons}</View>
+          </>
+        ) : (
+          <>
+            <View style={{ position: 'absolute', left: 20, right: 20, top: l.top + 22 }}>{words}</View>
+            <View style={{ position: 'absolute', left: 20, right: 20, bottom: l.bottom + 10 }}>{buttons}</View>
+          </>
+        )}
+        <Sheet open={ask === 'code'} onClose={() => setAsk(null)} title="Lig kodu" note="Arkadaşının paylaştığı altı harf." foot={<Btn label="Ligi bul" disabled={code.trim().length !== 6} onPress={() => { setAsk(null); router.push({ pathname: '/takim-sec', params: { code: code.trim().toUpperCase() } }); }} />}>
+          <Field label="Kod" value={code} onChangeText={(x) => setCode(x.toUpperCase())} autoCapitalize="characters" autoCorrect={false} autoFocus maxLength={6} style={{ fontFamily: F.wide, fontSize: 26, letterSpacing: 3, minHeight: 62 }} />
+        </Sheet>
+        <Sheet open={ask === 'account'} onClose={() => setAsk(null)} title="Tekrar hoş geldin" note="Bağladığın e-posta ve şifreyle takımların geri gelir." foot={<Btn label={busy ? 'Açılıyor' : 'Garaja dön'} disabled={busy || !email.includes('@') || password.length < 8} onPress={() => void enter()} />}>
+          <View style={{ gap: 14 }}>
+            <Field label="E-posta" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
+            <Field label="Şifre" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />
+            {error ? <T v="strong" c={C.bad} accessibilityLiveRegion="polite">{error}</T> : null}
           </View>
-        </View>
-      </ScrollView>
-    </KeyboardAvoidingView>
+        </Sheet>
+      </View>
+    </ThemeContext.Provider>
   );
 }

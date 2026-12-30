@@ -1,14 +1,14 @@
 /** The race, live. Night, broadcast, five minutes; the whole league sees the same lap at the same moment. */
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as Speech from 'expo-speech';
 import { StatusBar } from 'expo-status-bar';
 import { Volume2, VolumeX } from 'lucide-react-native';
-import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
+import Animated, { FadeInDown } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
-import { COMPOUNDS, COMPOUND_LABEL, PRESENTERS, code, lastName, num, teamInfo, trackOf } from '@pitwall/shared';
+import { COMPOUNDS, COMPOUND_LABEL, PRESENTERS, lastName, num, teamInfo, trackOf } from '@pitwall/shared';
 import type { Compound, Flag, LapFrame, Line, LiveView, PaceMode } from '@pitwall/shared';
 import { get, post } from '@/api/client';
 import type { LeagueBody, LiveBody } from '@/api/types';
@@ -17,9 +17,10 @@ import { ENGINEER_NAME } from '@/lib/next';
 import { Bust, Face } from '@/scene/portrait';
 import { SaySheet, WireRow } from '@/screens/paddock';
 import { RaceMap } from '@/screens/race-map';
+import { Tower } from '@/screens/tower';
 import { useLeague, useView } from '@/store/league';
 import { serverNow, useSession } from '@/store/session';
-import { C, F, TYRE, onNight, themeOf } from '@/theme';
+import { C, F, themeOf } from '@/theme';
 import { Seg, TeamMark, Tyre } from '@/ui/bits';
 import { Board, Paint } from '@/ui/marks';
 import { useLayout } from '@/ui/layout';
@@ -124,52 +125,6 @@ function Command({ car, live, frame }: { car: 0 | 1; live: LiveView; frame: LapF
   );
 }
 
-/** The tower. Everybody is always on it. Colour is news here: a tyre ring is painted only for one's own cars, for who is in the pits and for who has just changed. */
-function Tower({ live, frames, me, h }: { live: LiveView; frames: LapFrame[]; me: string; h: number }) {
-  const v = useView();
-  const mine = themeOf(me);
-  const frame = frames.at(-1);
-  const cars = useMemo(() => new Map(live.cars.map((c) => [c.car, c])), [live.cars]);
-  const rows = frame?.rows ?? (v.quali?.rows ?? []).map((q) => [q.car, 0, 0, 0, 0, 0, 0] as const);
-  // Three laps back: who has moved since.
-  const old = frames.at(-4);
-  const was = useMemo(() => new Map((old?.rows ?? []).map((r, i) => [r[0], i])), [old]);
-  const size = Math.min(15, h * 0.8);
-  return (
-    <View style={{ backgroundColor: mine.night2 }} accessibilityLabel="Sıralama">
-      {rows.map((r, i) => {
-        const c = cars.get(r[0]);
-        if (!c) return null;
-        const my = c.team === me;
-        const out = r[1] < 0;
-        const pit = r[6] === 3;
-        const next = rows[i + 1];
-        // Two cars within a second of each other fight: a bracket ties them.
-        const fight = !!frame && !out && !!next && next[1] >= 0 && next[1] - r[1] < 1 && r[6] !== 3 && next[6] !== 3;
-        const from = was.get(r[0]);
-        const moved = from === undefined || out ? 0 : from - i;
-        const ink = my ? mine.on : out ? C.nightInk2 : C.nightInk;
-        const f = { fontFamily: my ? F.tightBold : F.tight, fontSize: size, lineHeight: h };
-        const tyre = TYRE[COMPOUNDS[r[3]]];
-        const loud = my || pit || (!!frame && r[4] <= 2 && r[5] > 0);
-        const gap = r[1] < 1 && i > 0 ? num(r[1], 2) : num(r[1], 1);
-        return (
-          <Animated.View key={r[0]} layout={LinearTransition.duration(260)} style={{ flexDirection: 'row', alignItems: 'center', height: h, paddingLeft: 9, paddingRight: 7, backgroundColor: my ? mine.main : 'transparent' }}>
-            {my && <Paint color="#FFFFFF" w={2} full />}
-            {fight && <View style={{ position: 'absolute', left: 3, top: h * 0.5, height: h, width: 4, borderLeftWidth: 2, borderTopWidth: 2, borderBottomWidth: 2, borderColor: my ? mine.on : C.nightInk2 }} />}
-            <T tab c={my ? mine.on : C.nightInk2} style={[f, { width: 18, textAlign: 'right' }]}>{i + 1}</T>
-            <View style={{ width: 4, height: h * 0.64, marginLeft: 6, marginRight: 6, backgroundColor: my ? mine.on : onNight(c.team, mine.night2) }} />
-            <T c={ink} style={[f, { width: 33 }]}>{code(c.driver)}</T>
-            <T style={{ width: 11, fontSize: size * 0.62, lineHeight: h, textAlign: 'center' }} c={my ? mine.on : moved > 0 ? C.up : C.down}>{moved > 0 ? '▲' : moved < 0 ? '▼' : ''}</T>
-            <T tab c={pit ? (my ? mine.on : '#FFFFFF') : ink} numberOfLines={1} style={[f, pit && { fontFamily: F.tightBold }, { flex: 1, textAlign: 'right' }]}>{!frame ? '' : out ? (r[6] === 2 ? 'Arıza' : 'Kaza') : pit ? 'Pitte' : i === 0 ? 'Lider' : `+${gap}`}</T>
-            <View style={{ width: h * 0.82, height: h * 0.82, borderRadius: h, marginLeft: 5, alignItems: 'center', justifyContent: 'center', borderWidth: loud ? 2 : 0, borderColor: !frame || out ? 'transparent' : tyre.c }}>{frame && !out ? <T c={my ? mine.on : loud ? '#FFFFFF' : C.nightInk2} style={{ fontFamily: F.tightBold, fontSize: size * 0.76, lineHeight: h * 0.7 }}>{tyre.letter}</T> : null}</View>
-          </Animated.View>
-        );
-      })}
-    </View>
-  );
-}
-
 function Live() {
   useKeepAwake();
   const v = useView();
@@ -230,7 +185,9 @@ function Live() {
   const towerW = 156;
   const deck = wide ? Math.round(Math.min(330, Math.max(236, width * 0.3))) : 0;
   const right = wide ? width - l.left - towerW - deck - l.right - 26 : width - towerW - 14;
-  const mapH = wide ? Math.min(right * 0.72, (height - 60) * 0.56) : Math.min(220, Math.max(130, space * 0.38));
+  // Sideways the map and the voices stand beside each other.
+  const mapW = wide ? Math.round(right * 0.47) : right;
+  const mapH = wide ? Math.min(mapW * 1.05, height - 150) : Math.min(220, Math.max(130, space * 0.38));
 
   const alarm = !waiting && !live?.rows && (frame?.flag === 'sc' || frame?.flag === 'vsc' || frame?.flag === 'yellow');
   const ink = alarm ? C.ink : C.nightInk;
@@ -259,6 +216,7 @@ function Live() {
       </View>
     );
   }
+  const grid = (v.quali?.rows ?? []).map((q) => q.car);
   const mineDuel = live.duels.find((d) => d.state === 'on' && (d.a === v.me.key || d.b === v.me.key));
   const foe = mineDuel ? (mineDuel.a === v.me.key ? mineDuel.b : mineDuel.a) : null;
   const best = (team: string) => (frame ? frame.rows.findIndex((r) => r[1] >= 0 && live.cars.find((c) => c.car === r[0])?.team === team) + 1 : 0);
@@ -276,12 +234,16 @@ function Live() {
   );
   const told = (
     <>
-      <RaceMap live={live} frames={frames} height={mapH} width={right} me={v.me.key} />
-      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 48, borderBottomWidth: 2, borderBottomColor: C.nightInk, marginRight: 12 }}><Bust id={by.face} team={null} width={52} height={48} style={{ marginLeft: -4 }} /><T c={C.nightInk} numberOfLines={1} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 20, paddingBottom: 6, flex: 1 }}>{by.name}</T></View>
+      <View style={{ flex: 1, flexDirection: wide ? 'row' : 'column', gap: wide ? 12 : 0 }}>
+      <RaceMap live={live} frames={frames} height={mapH} width={mapW} me={v.me.key} />
+      <View style={{ flex: 1 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 48, borderBottomWidth: 2, borderBottomColor: C.nightInk, marginRight: 12 }}><Bust alive id={by.face} team={null} width={52} height={48} style={{ marginLeft: -4 }} /><T c={C.nightInk} numberOfLines={1} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 20, paddingBottom: 6, flex: 1 }}>{by.name}</T></View>
       <ScrollView showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: 9, paddingRight: 12, paddingBottom: 10 }}>
         {last ? <Animated.View key={last.n} entering={FadeInDown.duration(200)}><T c={C.nightInk} accessibilityLiveRegion="polite" style={{ fontFamily: last.weight === 3 ? F.bold : F.medium, fontSize: last.weight === 3 ? 18.5 : 17, lineHeight: last.weight === 3 ? 23.5 : 22, marginBottom: 10 }}>{last.text}</T></Animated.View> : <T c={C.nightInk2}>Defne ve Kerem yerlerini aldı. Birazdan başlıyoruz.</T>}
         {older.slice(0, 14).map((x) => <T key={x.n} c={x.weight === 3 ? C.nightInk : C.nightInk2} style={{ fontSize: 14, lineHeight: 19, paddingVertical: 8, borderTopWidth: 1, borderTopColor: t.night3 }}>{x.text}</T>)}
       </ScrollView>
+      </View>
+      </View>
       {radio}
       <SaySheet open={talk} onClose={() => setTalk(false)} race />
     </>
@@ -292,7 +254,7 @@ function Live() {
     return (
       <View style={{ flex: 1, backgroundColor: t.night, flexDirection: 'row' }}>
         <StatusBar style="light" hidden />
-        <View style={{ width: l.left + towerW, paddingLeft: l.left, backgroundColor: t.night2, justifyContent: 'center' }}><Tower live={live} frames={frames} me={v.me.key} h={rowH} /></View>
+        <View style={{ width: l.left + towerW, paddingLeft: l.left, backgroundColor: t.night2, justifyContent: 'center' }}><Tower live={live} frames={frames} me={v.me.key} h={rowH} grid={grid} /></View>
         <View style={{ width: right, marginLeft: 14, marginRight: 12 }}>{bar}{told}</View>
         <View style={{ flex: 1, backgroundColor: t.main, paddingLeft: 14, paddingRight: 14 + l.right, paddingTop: 14, paddingBottom: Math.max(bottom, 12), justifyContent: done ? 'flex-end' : 'space-evenly' }}>{command}</View>
       </View>
@@ -303,7 +265,7 @@ function Live() {
       <StatusBar style="light" />
       {bar}
       <View style={{ flex: 1, flexDirection: 'row', marginTop: 6 }}>
-        <View style={{ width: towerW }}><Tower live={live} frames={frames} me={v.me.key} h={rowH} /></View>
+        <View style={{ width: towerW }}><Tower live={live} frames={frames} me={v.me.key} h={rowH} grid={grid} /></View>
         <View style={{ flex: 1, marginLeft: 14 }}>{told}</View>
       </View>
       <View style={{ backgroundColor: t.main, paddingHorizontal: 16, paddingTop: 13, height: panel, gap: 13 }}>{command}</View>

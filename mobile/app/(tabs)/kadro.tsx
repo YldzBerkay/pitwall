@@ -58,7 +58,7 @@ export default function Squad() {
   const crewJob = v.me.jobs.find((j) => j.kind === 'crew');
   const staff = role ? v.me.staff[role] : null;
   // Shoulders and air above: the two share the wall, they do not fill it.
-  const face = page.wide ? Math.min(page.height * 0.6, width * 0.66) : Math.min(196, width * 0.46);
+  const face = page.wide ? Math.min(page.height * 0.62, width * 0.68) : Math.min(210, width * 0.5);
   const button = (d: Driver) => {
     const job = v.me.jobs.find((j) => j.driverId === d.id);
     return (
@@ -72,7 +72,7 @@ export default function Squad() {
     <Page tab share={0.48} head={<>
       <View style={{ height: page.wide ? undefined : top + 34 + face, flexGrow: page.wide ? 1 : 0, flexDirection: 'row', backgroundColor: t.main }}>
         <View style={{ position: 'absolute', left: '50%', right: 0, top: 0, bottom: 0, backgroundColor: t.floor }} />
-        {[a, b].map((d) => <View key={d.id} style={{ flex: 1, justifyContent: 'flex-end', overflow: 'hidden' }}><Tap accessibilityLabel={`${d.name}. Aç`} onPress={() => setOpen(d.id)}><Bust id={d.face} team={v.me.key} width={width / 2} height={face} fade={!!d.injured} /></Tap></View>)}
+        {[a, b].map((d) => <View key={d.id} style={{ flex: 1, justifyContent: 'flex-end', overflow: 'hidden' }}><Tap accessibilityLabel={`${d.name}. Aç`} onPress={() => setOpen(d.id)}><Bust id={d.face} team={v.me.key} width={width / 2} height={face} fade={!!d.injured} alive head={0.5} /></Tap></View>)}
         <View style={{ position: 'absolute', left: S.edge, right: 4, top: top + 4, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pointerEvents: 'box-none' }}>
           <T v="h1" c={t.on} accessibilityRole="header">Kadro</T>
           <Tap accessibilityLabel="Pazara git" onPress={() => router.push('/pazar')} style={{ height: 48, paddingHorizontal: 12, flexDirection: 'row', alignItems: 'center', gap: 5 }}><T v="h3" c="#FFFFFF">Pazar</T><Go color="#FFFFFF" size={18} /></Tap>

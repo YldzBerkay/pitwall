@@ -27,8 +27,8 @@ export default function PickTeam() {
   const side = wide ? Math.round(Math.min(l.width * 0.46, 420)) : 0;
   const width = wide ? l.width - side - l.right - l.left : l.width;
   /** With a code the choice is for one league; `yeni` is the league about to be founded. */
-  const { code, yeni } = useLocalSearchParams<{ code?: string; yeni?: string }>();
-  const [team, setTeam] = useState('erguvan');
+  const { code, yeni, ilk } = useLocalSearchParams<{ code?: string; yeni?: string; /** the team the first screen stood at */ ilk?: string }>();
+  const [team, setTeam] = useState(ilk && TEAMS.some((x) => x.key === ilk) ? ilk : 'erguvan');
   const [peek, setPeek] = useState<Peek | null>(null);
   const [busy, setBusy] = useState(false);
   const info = teamInfo(team);
@@ -58,6 +58,8 @@ export default function PickTeam() {
   const taken = seat ? !seat.free : false;
   const goal = seat?.goal ?? seasonGoal(info.expected);
   const take = async () => {
+    // Whoever is new signs a contract first; the name is asked for there.
+    if (!useSession.getState().token) return router.push({ pathname: '/sozlesme', params: { team, ...(code ? { code } : {}) } });
     setBusy(true);
     const r = yeni
       ? await post<{ id: string }>('/league/create', { ...(JSON.parse(yeni) as object), team, utcOffset: -new Date().getTimezoneOffset() })

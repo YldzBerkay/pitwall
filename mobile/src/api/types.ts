@@ -8,7 +8,7 @@ export interface Card {
   jobs: { id: string; kind: string; endsAt: number }[]; lap: number;
 }
 export interface Home {
-  now: number; profile: Profile; avatar: AvatarLook | null; slots: number; maxSlots: number; leagues: Card[]; rank: { rank: Rank; index: number; next: Rank | null; share: number }; streak: { streak: number; streak_day: string | null };
+  now: number; /** the account has a key besides this phone */ linked: boolean; profile: Profile; avatar: AvatarLook | null; slots: number; maxSlots: number; leagues: Card[]; rank: { rank: Rank; index: number; next: Rank | null; share: number }; streak: { streak: number; streak_day: string | null };
   ads: { left: number; jetonLeft: number; ticket: number; ticketOf: number }; prices: { league: number; slot: number; packs: Pack[] };
 }
 export type SetupWord = 'bilinmiyor' | 'kusursuz' | 'iyi' | 'idare eder' | 'uzak';

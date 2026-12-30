@@ -2,7 +2,7 @@
 import { Image, Platform } from 'react-native';
 import { Asset } from 'expo-asset';
 import { teamInfo } from '@pitwall/shared';
-import { CAST } from './assets';
+import { CAST, PEOPLE_PART } from './assets';
 
 const cache = new Map<unknown, Promise<string | null>>();
 
@@ -31,6 +31,19 @@ const picture = (source: unknown): Promise<string | null> => {
   }
   return p;
 };
+
+/** One packed piece of the live people, for a page that asks for it by name. */
+export async function partOf(name: string): Promise<string | null> {
+  const source = PEOPLE_PART[name.replace(/\.bin$/, '')];
+  if (!source) return null;
+  const url = await picture(source);
+  return url ? url.slice(url.indexOf(',') + 1) : null;
+}
+/** Answers a page that needs pieces: one message each, as soon as it is read. */
+export function hand(names: unknown, send: (m: object) => void): void {
+  if (!Array.isArray(names)) return;
+  for (const name of names as string[]) void partOf(name).then((data) => send({ type: 'part', name, data }));
+}
 
 export interface Figure { layers: { src: string; tint?: string }[]; h: number; flip?: boolean }
 /** One person of the cast in the team's colours, or null when there is no such picture. */

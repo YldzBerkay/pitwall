@@ -41,7 +41,7 @@ export function ChoiceCard() {
   const done = c.pick !== null;
   return (
     <View style={{ backgroundColor: t.second, paddingTop: 18, paddingBottom: 18, paddingHorizontal: S.edge, overflow: 'hidden' }}>
-      <Bust id={face} team={v.me.key} width={118} height={112} style={{ position: 'absolute', right: 2, top: 8 }} />
+      <Bust alive id={face} team={v.me.key} width={118} height={112} style={{ position: 'absolute', right: 2, top: 8 }} />
       <View style={{ paddingRight: 116, minHeight: 100 }}>
         <T c={t.onSecond} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18 }}>Günün kararı</T>
         <T c={t.onSecond} accessibilityRole="header" style={{ fontFamily: F.wideBold, fontSize: 20, lineHeight: 25, letterSpacing: -0.2, paddingTop: 3 }}>{fill(q.title)}</T>

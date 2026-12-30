@@ -9,7 +9,8 @@ import { CAST } from './assets';
 import { Figure } from './figures';
 import { Bust } from './portrait';
 
-export function Podium({ rows }: { rows: RaceResultRow[] }) {
+/** `plain`: only the people and their steps, the names stand elsewhere. */
+export function Podium({ rows, plain }: { rows: RaceResultRow[]; plain?: boolean }) {
   const width = useColumn();
   const w = (Math.min(width, 520) - 32) / 3;
   const step = [84, 56, 44];
@@ -24,8 +25,8 @@ export function Podium({ rows }: { rows: RaceResultRow[] }) {
           <View key={i} style={{ flex: 1, alignItems: 'center' }}>
             {CAST[full] ? <Figure id={full} team={r.team} height={w * 1.5} /> : <Bust id={r.face} team={r.team} width={w} height={w * 1.02} />}
             <View style={{ alignSelf: 'stretch', height: step[i], backgroundColor: team.primary, alignItems: 'center', paddingTop: 7 }}><T c={team.on} style={{ fontFamily: F.wide, fontSize: i ? 24 : 32, lineHeight: i ? 28 : 36 }}>{i + 1}</T></View>
-            <T v="strong" center numberOfLines={1} style={{ marginTop: 9 }}>{lastName(r.driver)}</T>
-            <T v="small" c={C.ink2} tab style={{ fontSize: 14 }}>{i === 0 ? team.short : `+${num(r.gap ?? 0, 1)}`}</T>
+            {!plain && <><T v="strong" center numberOfLines={1} style={{ marginTop: 9 }}>{lastName(r.driver)}</T>
+            <T v="small" c={C.ink2} tab style={{ fontSize: 14 }}>{i === 0 ? team.short : `+${num(r.gap ?? 0, 1)}`}</T></>}
           </View>
         );
       })}

@@ -8,6 +8,7 @@ import { askForNotices } from '@/lib/notices';
 import { ENGINEER_NAME, nextMoment, nextStep } from '@/lib/next';
 import { Bust } from '@/scene/portrait';
 import { Ballot, ChoiceCard, DuelCard, Offers } from '@/screens/paddock';
+import { Recap } from '@/screens/recap';
 import { StagePage } from '@/screens/stage-page';
 import { useLeague, useView } from '@/store/league';
 import { serverNow, useSession } from '@/store/session';
@@ -172,6 +173,7 @@ export default function Garage() {
   const by = news && news.by !== 'desk' ? PRESENTERS[news.by] : PRESENTERS.p1;
   return (
     <StagePage tab="garaj" pulling={pulling} onPull={() => { setPulling(true); void Promise.all([useSession.getState().refresh(), useLeague.getState().load(v.id, true)]).finally(() => setPulling(false)); }}>
+      <Recap />
       <Now />
       {v.phase === 'racing' && <Condition />}
       <ChoiceCard />
@@ -183,13 +185,14 @@ export default function Garage() {
       {news && (
         <Tap accessibilityLabel={`Bülteni oku: ${news.title}`} onPress={() => router.push('/bulten')} style={{ height: 150, backgroundColor: t.second, overflow: 'hidden' }}>
           <View style={{ position: 'absolute', left: S.edge, top: 0, bottom: 0, right: 142, justifyContent: 'center' }}><T v="small" style={{ fontSize: 14 }} c={t.onSecond}>{by.name}</T><T c={t.onSecond} numberOfLines={3} style={{ fontFamily: F.wideBold, fontSize: 21, lineHeight: 26, letterSpacing: -0.2, paddingTop: 4 }}>{news.title}</T></View>
-          <Bust id={by.face} team={null} width={150} height={138} style={{ position: 'absolute', right: 2, bottom: 0 }} />
+          <Bust alive id={by.face} team={null} width={150} height={138} style={{ position: 'absolute', right: 2, bottom: 0 }} />
         </Tap>
       )}
       <Band tone="sheet" title="Takımın" style={{ paddingBottom: 8 }}>
         <Door first title="Sponsorlar" note={free ? `${free} reklam alanı boş, para masada` : `${zones.length} alanın hepsi dolu`} to="/sponsor" />
         <Door title="Tesisler" note={build ? `İnşaat ${span(build.endsAt - serverNow())} sonra biter` : `Toplam ${FACILITIES.reduce((s, f) => s + v.me.facilities[f], 0)} seviye`} to="/tesis" />
         <Door title="Kasa" note={`${money(v.me.money)} var`} to="/kasa" />
+        <Door title="Nasıl oynanır" note="Sekiz kart ve bir dakikalık deneme yarışı" to="/nasil" />
         <Door title="Kariyerin" note="Kupa dolabı, rütbe ve sıralama" to="/kariyer" />
       </Band>
     </StagePage>

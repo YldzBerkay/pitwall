@@ -17,4 +17,5 @@ export { reasons } from './news';
 export * from './commentary';
 export * from './tr';
 export * from './view';
+export * from './trial';
 export * from './regions';

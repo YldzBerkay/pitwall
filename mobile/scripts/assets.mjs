@@ -29,6 +29,11 @@ export const PLAYER_PAGE: number = ${has('assets/stage/char/player.html') ? req(
 export const CAR_STILL: Record<string, ImageSourcePropType> = ${map(cars)};
 /** From above, nose to the right. */
 export const CAR_TOP: Record<string, ImageSourcePropType> = ${map(tops)};
+/** The first frame of the title scene, for the moment before it lives. */
+export const TITLE_POSTER: { portrait?: ImageSourcePropType; landscape?: ImageSourcePropType } = ${map(['portrait', 'landscape'].filter((k) => has(`assets/stage/title_${k}.webp`)).map((k) => [k, req(`assets/stage/title_${k}.webp`)]))};
+export const PEOPLE_PAGE: number = ${has('assets/stage/people.html') ? req('assets/stage/people.html') : '0'};
+/** The packed pieces the live people are put together from. */
+export const PEOPLE_PART: Record<string, number> = ${map(list('assets/people', '.bin').map((f) => [f.replace('.bin', ''), req(`assets/people/${f}`)]))};
 export const PART_STILL: Record<string, ImageSourcePropType> = ${map(parts)};
 export const GARAGE_STILL: Record<number, ImageSourcePropType> = ${map(garage)};
 /** base: not team-coloured. a, b: masks to tint with the first and second colour. s: folds and light of the cloth. */

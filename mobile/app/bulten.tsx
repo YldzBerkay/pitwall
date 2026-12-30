@@ -5,7 +5,7 @@ import * as Speech from 'expo-speech';
 import { Volume2, VolumeX } from 'lucide-react-native';
 import { PRESENTERS } from '@pitwall/shared';
 import type { News } from '@pitwall/shared';
-import { Desk } from '@/scene/desk';
+import { LiveDesk } from '@/scene/cast';
 import { useLeague, useView } from '@/store/league';
 import { serverNow } from '@/store/session';
 import { C, S, useTheme } from '@/theme';
@@ -47,7 +47,7 @@ function Bulletin() {
   return (
       <Page share={0.5} head={
         <Head title="Bülten" style={{ paddingBottom: 0 }} right={<Tap accessibilityLabel={talking ? 'Sesi kapat' : 'Sesli dinle'} onPress={talk} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>{talking ? <VolumeX size={24} color={t.on} /> : <Volume2 size={24} color={t.on} />}</Tap>}>
-          <Desk mood={main.kind === 'report' || main.kind === 'season' ? 'excited' : main.kind === 'quali' ? 'neutral' : 'serious'} width={Math.min(page.head, 560)} />
+          <LiveDesk talking={talking && main.by !== 'desk' ? main.by : null} height={page.wide ? page.height - 62 : Math.min(page.head * 0.56, 320)} mood={main.kind === 'report' || main.kind === 'season' ? 'excited' : main.kind === 'quali' ? 'neutral' : 'serious'} />
         </Head>}>
         <View style={{ paddingHorizontal: S.edge, paddingTop: 20 }}>
           <T v="hero" accessibilityRole="header">{main.title}</T>

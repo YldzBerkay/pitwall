@@ -6,7 +6,7 @@ import { PARTS, PART_LABEL, money } from '@pitwall/shared';
 import type { PartKey } from '@pitwall/shared';
 import { useStage } from '@/scene/stage';
 import { useView } from '@/store/league';
-import { C, F, S, useTheme } from '@/theme';
+import { F, S, useTheme } from '@/theme';
 import { alpha } from '@/theme/color';
 import { Paint } from '@/ui/marks';
 import { useColumn } from '@/ui/layout';

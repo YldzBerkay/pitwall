@@ -14,7 +14,7 @@ import { useSession } from '@/store/session';
 import { themeOf } from '@/theme';
 import { Page } from './web';
 import type { PageHandle } from './web';
-import { figureOf } from './pixels';
+import { figureOf, hand } from './pixels';
 import { CAR_STILL, STAGE_PAGE } from './assets';
 
 interface Spot { x: number; y: number; h?: number }
@@ -93,6 +93,7 @@ export function Stage({ team, car, sponsors, no, level, night, wet, wall, left, 
         onMessage={(m) => {
           if (m.type === 'ready') setReady(true);
           if (m.type === 'anchors') useStage.setState({ anchors: m as Anchors });
+          if (m.type === 'need') hand(m.names, send);
         }}
       />
       {!ready && (

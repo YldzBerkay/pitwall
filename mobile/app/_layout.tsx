@@ -45,6 +45,9 @@ export default function Root() {
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.sheet }, animation: 'slide_from_right' }}>
             <Stack.Screen name="index" options={{ animation: 'none' }} />
             <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
+            <Stack.Screen name="basla" options={{ animation: 'fade' }} />
+            <Stack.Screen name="deneme" options={{ animation: 'fade', gestureEnabled: false }} />
+            <Stack.Screen name="toren" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="canli" options={{ animation: 'fade', gestureEnabled: false }} />
             <Stack.Screen name="sonuc" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
             <Stack.Screen name="magaza" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />

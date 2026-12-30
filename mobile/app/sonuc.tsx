@@ -3,11 +3,11 @@ import { useState } from 'react';
 import { Image, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { PRESENTERS, brandOf, lapTime, money, num, numEk, racePointsXp, raceTarget, rankOf, trackOf } from '@pitwall/shared';
+import { PRESENTERS, brandOf, lapTime, lastName, teamInfo, money, num, numEk, racePointsXp, raceTarget, rankOf, trackOf } from '@pitwall/shared';
 import type { RaceResultRow } from '@pitwall/shared';
 import { watchAd } from '@/lib/ads';
 import { CAR_TOP } from '@/scene/assets';
-import { Podium } from '@/scene/podium';
+import { LivePodium } from '@/scene/cast';
 import { Bust } from '@/scene/portrait';
 import { PosChart } from '@/screens/pos-chart';
 import { useLeague, useView } from '@/store/league';
@@ -84,7 +84,10 @@ function Result() {
   return (
     <Page share={0.44} ground={t.second} contentContainerStyle={{ paddingBottom: 0 }} head={
       <Head title={`${track.name} bitti`} close small right={<T c={t.on} v="small" style={{ fontSize: 14 }}>Hedef ilk {target}, {met ? 'tuttu' : 'kaçtı'}</T>}>{mine.map((r) => <Mine key={r.car} r={r} />)}</Head>}>
-      <Band style={{ paddingTop: 14, paddingBottom: 18 }}><Podium rows={s.rows.slice(0, 3)} /></Band>
+      <Band style={{ paddingTop: 10, paddingBottom: 18 }}>
+        <LivePodium rows={s.rows.slice(0, 3)} height={250} />
+        <View style={{ flexDirection: 'row' }}>{[1, 0, 2].map((i) => { const r = s.rows[i]; return <View key={i} style={{ flex: 1 }}><T v="strong" center numberOfLines={1} style={{ marginTop: 6 }}>{lastName(r.driver)}</T><T v="small" center c={C.ink2} tab style={{ fontSize: 14 }}>{i === 0 ? teamInfo(r.team).short : `+${num(r.gap ?? 0, 1)}`}</T></View>; })}</View>
+      </Band>
       <Band tone="sheet" title="Neden böyle bitti">
         <View style={{ marginBottom: -10 }}>{why.map((w, i) => <View key={i} style={{ flexDirection: 'row', gap: 13, paddingVertical: 13, borderTopWidth: 1, borderTopColor: C.line }}><Mark good={w.good} /><T style={{ flex: 1, fontSize: 16, lineHeight: 22 }}>{w.text}</T></View>)}</View>
       </Band>
@@ -116,7 +119,7 @@ function Result() {
       <View style={{ backgroundColor: t.second, paddingHorizontal: S.edge, paddingBottom: bottom + 20 }}>
         <View style={{ height: 196, justifyContent: 'center', paddingRight: 150 }}>
           <T c={t.onSecond} style={{ fontFamily: F.medium, fontSize: 14 }}>{by.name}</T><T c={t.onSecond} numberOfLines={3} style={{ fontFamily: F.wideBold, fontSize: 22, lineHeight: 27, letterSpacing: -0.3, paddingTop: 4 }}>{report?.title ?? 'Yarışın hikâyesi'}</T>
-          <Bust id={by.face} team={null} width={170} height={190} style={{ position: 'absolute', right: -14, bottom: 0 }} />
+          <Bust alive id={by.face} team={null} width={170} height={190} style={{ position: 'absolute', right: -14, bottom: 0 }} />
         </View>
         <Btn label="Bülteni oku" onPress={() => router.replace('/bulten')} />
       </View>

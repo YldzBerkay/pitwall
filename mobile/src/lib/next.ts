@@ -17,7 +17,7 @@ export function nextStep(v: LeagueView, now: number): Step {
   const round = v.rounds[v.round - 1];
   const track = trackOf(round.track);
   const free = partSlots(me.facilities.factory) - me.jobs.filter((j) => j.kind === 'part' || j.kind === 'future').length;
-  if (v.phase === 'break') return me.stay ? { say: 'Güzel, yeni sezonda da beraberiz. Çizim masası şimdiden dolu.', label: 'Sezonun hikâyesi', to: '/bulten' } : { say: 'Sezon bitti. Aynı garajda bir sezon daha var mısın?', label: 'Kalıyorum', act: 'stay' };
+  if (v.phase === 'break') return { say: me.stay ? 'Güzel, yeni sezonda da beraberiz. Çizim masası şimdiden dolu.' : 'Sezon bitti, kupa verildi. Aynı garajda bir sezon daha var mısın?', label: 'Törene git', to: '/toren' };
   if (v.step === 2) return { say: now < (v.race?.startAt ?? 0) ? 'Formasyon turu dönülüyor. Kulaklığını tak.' : 'Yarış sürüyor! Pit duvarında yerin hazır.', label: 'Pit duvarına geç', to: '/canli' };
   if (v.step === 1) return { say: 'Izgara belli oldu. Araçlar mühürlü ama stratejiyi hâlâ değiştirebilirsin.', label: 'Izgaraya bak', to: '/yaris' };
   const offer = v.bids.find((b) => b.to === me.key);
