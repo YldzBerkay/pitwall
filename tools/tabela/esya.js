@@ -1,0 +1,39 @@
+// Pit duvarinin esyalari: tabela, plaka, lolipop, kanca, etiket. Karakterlerle ayni sahnede, ayni isikta. Olculer metre.
+(() => {
+const T = window.THREE; const V = (x, y, z) => new T.Vector3(x, y, z);
+const rr = (w, h, r) => { const s = new T.Shape(), x = -w / 2, y = -h / 2; s.moveTo(x + r, y); s.lineTo(x + w - r, y); s.quadraticCurveTo(x + w, y, x + w, y + r); s.lineTo(x + w, y + h - r); s.quadraticCurveTo(x + w, y + h, x + w - r, y + h); s.lineTo(x + r, y + h); s.quadraticCurveTo(x, y + h, x, y + h - r); s.lineTo(x, y + r); s.quadraticCurveTo(x, y, x + r, y); return s; };
+const slab = (shape, d, b = .004, holes = []) => { shape.holes.push(...holes); const g = new T.ExtrudeGeometry(shape, { depth: Math.max(.0005, d - 2 * b), bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 5, curveSegments: 20 }); g.translate(0, 0, b); return g; };
+// boya yuzeyi: portakal kabugu ve elle silinmis donukluk
+const noise = (() => { const c = document.createElement('canvas'); c.width = c.height = 512; const g = c.getContext('2d'), d = g.createImageData(512, 512); let q = 7; const R = () => (q = (q * 16807) % 2147483647) / 2147483647; const f = new Float32Array(512 * 512); for (const [n, k] of [[256, .35], [96, .35], [24, .5]]) { const a = Array.from({ length: n * n }, R); for (let y = 0; y < 512; y++) for (let x = 0; x < 512; x++) { const u = x / 512 * n, v = y / 512 * n, i = u | 0, j = v | 0, s = (t) => t * t * (3 - 2 * t), fx = s(u - i), fy = s(v - j), A = (p, r) => a[(r % n) * n + (p % n)]; f[y * 512 + x] += k * ((A(i, j) * (1 - fx) + A(i + 1, j) * fx) * (1 - fy) + (A(i, j + 1) * (1 - fx) + A(i + 1, j + 1) * fx) * fy); } } for (let i = 0; i < f.length; i++) { const v = f[i] / 1.2 * 255; d.data.set([v, v, v, 255], i * 4); } g.putImageData(d, 0, 0); const t = new T.CanvasTexture(c); t.wrapS = t.wrapT = T.RepeatWrapping; t.repeat.set(3, 3); return t; })();
+const paint = (c, o = {}) => new T.MeshPhysicalMaterial({ color: c, roughness: .46, clearcoat: .30, clearcoatRoughness: .42, bumpMap: noise, bumpScale: .12, ...o }); const lit = (c, k = .42) => { const q = new T.Color(c), h = {}; q.getHSL(h); const x = new T.Color().setHSL(h.h, Math.min(1, h.s * 1.15), h.l * .96); return paint(x, { roughness: .52, clearcoat: .16, clearcoatRoughness: .5, specularIntensity: .35, envMapIntensity: .45, bumpScale: .05, emissive: x, emissiveIntensity: k }); }; const steel = (c = '#C9CDD2', r = .34) => new T.MeshStandardMaterial({ color: c, metalness: .85, roughness: r }); const rubber = (c = '#1c1e20') => new T.MeshStandardMaterial({ color: c, roughness: .85 });
+const mesh = (g, m, x = 0, y = 0, z = 0) => { const o = new T.Mesh(g, m); o.position.set(x, y, z); o.castShadow = o.receiveShadow = true; return o; };
+const screw = (x, y, z, r = .0072) => { const g = new T.Group(); const h = mesh(new T.SphereGeometry(r, 20, 10, 0, 7, 0, 1.25), steel('#d7dade', .28)); h.rotation.x = Math.PI / 2; h.scale.y = .55; g.add(h); const s = mesh(new T.BoxGeometry(r * 1.35, r * .24, r * .35), rubber('#3a3d40'), 0, 0, r * .5); s.rotation.z = (x * 91 + y * 57) % 3; g.add(s); g.position.set(x, y, z); return g; };
+const tone = (c, k) => { const q = new T.Color(c); const h = {}; q.getHSL(h); return q.setHSL(h.h, h.s, Math.max(0, Math.min(1, h.l * k))); };
+window.PROPS = {
+  // tabela: w x h, ustte baslik, ortada plaka yatagi (iki ray), altta soz seridi
+  // aluminyum cerceve, takimin koyusu yuz, cukur plaka yatagi, altta soz seridi
+  board(t, { w = .90, h = .62, head = .100, bed = .318, foot = .135, pole = .42, px = 0 } = {}) {
+    const g = new T.Group(), F = .024, face = paint(t.face, { roughness: .58, clearcoat: .12, bumpScale: .08 }), deep = paint(tone(t.face, .55), { roughness: .7, clearcoat: .05, bumpScale: .1 }), al = steel('#d3d7db', .40);
+    g.add(mesh(slab(rr(w, h, .040), .030, .009), paint(tone(t.face, .8)), 0, 0, -.004)); g.add(mesh(slab(rr(w - .02, h - .02, .032), .012, .003), face, 0, 0, .018));
+    g.add(mesh(slab(rr(w, h, .040), .044, .0095, [new T.Path(rr(w - 2 * F, h - 2 * F, .022).getPoints(24))]), al, 0, 0, .0));
+    const y = h / 2 - F - head - bed / 2, W = w - 2 * F; g.add(mesh(slab(rr(W - .004, bed, .008), .003, .001), deep, 0, y, .0285));
+    for (const k of [1, -1]) { const m = mesh(slab(rr(W, .0175, .0085), .020, .0070), steel('#dfe3e6', .30), 0, y + k * (bed / 2 + .004), .028); g.add(m); }
+    for (const a of [-1, 1]) for (const b of [-1, 1]) g.add(screw(a * (w / 2 - F / 2 - .012), b * (h / 2 - F / 2 - .012), .0445, .0092));
+    const p = mesh(new T.CylinderGeometry(.0170, .0170, pole + .08, 32), steel('#ccd1d5', .32), px, -h / 2 - pole / 2 + .02, .004); g.add(p); for (const k of [0, .045]) g.add(mesh(slab(rr(.072, .020, .008), .034, .006), rubber('#24272a'), px, -h / 2 - .022 - k, .002)); g.userData = { y, bed, h, w }; return g;
+  },
+  plate(c, { w = .205, h = .286 } = {}) { const hole = new T.Path(); hole.absarc(0, h / 2 - .0225, .0078, 0, Math.PI * 2, true); const g = new T.Group(); g.add(mesh(slab(rr(w, h, .022), .014, .0055, [hole]), lit(c))); return g; },
+  lolly(c, ring, { r = .165, pole = .34 } = {}) { const g = new T.Group(), P2 = Math.PI * 2, a = new T.Shape(); a.absarc(0, 0, r, 0, P2, false); g.add(mesh(slab(a, .024, .009), paint(ring))); const b = new T.Shape(); b.absarc(0, 0, r - .015, 0, P2, false); g.add(mesh(slab(b, .008, .0035), lit(c), 0, 0, .020)); g.add(mesh(new T.CylinderGeometry(.0145, .0145, pole, 28), steel('#ccd1d5', .32), 0, -r - pole / 2 + .02, .008)); return g; },
+  tag(c, { w = .15, h = .075 } = {}) { const hole = new T.Path(); hole.absarc(-w / 2 + .016, 0, .0055, 0, Math.PI * 2, true); const g = new T.Group(); g.add(mesh(slab(rr(w, h, .016), .010, .004, [hole]), lit(c))); return g; },
+  // elde tutulan levha: emaye, kalkik kenar, iki vida
+  levha(c, { w = .46, h = .15, rim = null } = {}) { const g = new T.Group(); g.add(mesh(slab(rr(w, h, .022), .016, .006), lit(rim || tone(c, .92), .22))); g.add(mesh(slab(rr(w - .022, h - .022, .014), .006, .0025), lit(c, .42), 0, 0, .0135)); return g; },
+  hook() { const g = new T.Group(), q = new T.CatmullRomCurve3([V(0, .09, 0), V(0, .03, 0), V(.002, .012, 0), V(.022, -.002, 0), V(.030, -.022, 0), V(.018, -.044, 0), V(-.006, -.046, 0), V(-.022, -.030, 0), V(-.024, -.016, 0)]); g.add(mesh(new T.TubeGeometry(q, 60, .0062, 16), steel('#d8dce0', .28))); g.add(mesh(new T.SphereGeometry(.0062, 16, 12), steel('#d8dce0', .28), -.024, -.016, 0)); return g; },
+};
+window.paintOf = paint; window.steelOf = steel; window.meshOf = mesh; window.slabOf = slab; window.rrOf = rr; window.rubberOf = rubber;
+// yalniz verilen esyalar gorunurken resim: cam = {x, y, w, h (metre), dist, up (kamera ne kadar yukaridan)}
+window.shotOf = (objs, cam, W, H, { person = false, ratio = 2 } = {}) => {
+  const s = who.scene, off = []; s.traverse((o) => { if (o.parent === s && !o.isLight && !(o.type === 'Object3D') && !person && !objs.includes(o)) { if (o.visible) { off.push(o); o.visible = false; } } }); objs.forEach((o) => s.add(o));
+  const k = who.key.shadow.camera, was = { left: k.left, right: k.right, top: k.top, bottom: k.bottom, far: k.far }; Object.assign(k, { left: -1.3, right: 1.3, top: 1.8, bottom: -1.3, far: 8 }); k.updateProjectionMatrix(); who.key.shadow.mapSize.set(2048, 2048); who.key.shadow.map?.dispose(); who.key.shadow.map = null;
+  Object.assign(who.view, { angle: cam.angle || 0, height: cam.y, width: cam.w, dist: cam.dist || 5, x: cam.x || 0 }); who.size(W, H, ratio); who.renderer.shadowMap.needsUpdate = true; who.draw(); const u = who.canvas ? who.canvas.toDataURL('image/png') : who.renderer.domElement.toDataURL('image/png');
+  Object.assign(k, was); k.updateProjectionMatrix(); who.key.shadow.mapSize.set(1024, 1024); who.key.shadow.map?.dispose(); who.key.shadow.map = null; objs.forEach((o) => s.remove(o)); off.forEach((o) => (o.visible = true)); who.renderer.shadowMap.needsUpdate = true; return u;
+};
+})();

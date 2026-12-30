@@ -1,0 +1,99 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Canlı yarış</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<!--@basr-->
+</helmet>
+<div ref="{{kok}}" class="metin" style="position: relative; width: 844px; height: 390px; overflow: hidden; background: linear-gradient({{t.koyu}}, {{t.navAlt}}); color: #FFFFFF; user-select: none; -webkit-user-select: none; touch-action: manipulation">
+
+<div style="position: absolute; left: 0; top: 0; width: 330px; height: 390px; background: linear-gradient({{zemin}}, {{zeminAlt}}); transition: background 1.2s">
+<div style="position: absolute; left: 46px; top: 12px; display: flex; align-items: center; gap: 9px"><span data-a="tur" class="lev duz" style="min-width: 46px; height: 46px; line-height: 47px; text-align: center; font-size: 38px; background: linear-gradient(#FAF7EC,#E6E2D3); color: #22282B; padding: 0 4px; box-sizing: border-box">{{tur}}</span><span class="duz" style="font-size: 19px; line-height: 20px">tur<br>kaldı</span></div>
+<span data-a="hava" class="lev duz" style="position: absolute; right: 14px; top: 18px; height: 34px; line-height: 34px; padding: 0 14px; font-size: 18px; background: {{havaZ}}; color: {{havaY}}">{{hava}}</span>
+<svg width="330" height="246" viewBox="0 0 330 246" style="position: absolute; left: 0; top: 56px" aria-label="Pist, senin iki araban numarayla işaretli"><g fill="none" stroke-linejoin="round" stroke-linecap="round"><path d="{{yol}}" stroke="#000" stroke-opacity=".28" stroke-width="27" transform="translate(4 7)"/><path d="{{yol}}" stroke="#E9ECE8" stroke-width="25"/><path data-a="yol" d="{{yol}}" stroke="#3A4247" stroke-width="20.5"/><path d="{{yol}}" stroke="#FFFFFF" stroke-opacity=".10" stroke-width="12"/><path d="M96 211v24" stroke="#FFFFFF" stroke-width="5" stroke-dasharray="4 4" stroke-linecap="butt"/></g>
+<sc-for list="{{arac}}" as="a" hint-placeholder-count="20"><circle cx="{{a.x}}" cy="{{a.y}}" r="3.8" fill="{{a.c}}" fill-opacity=".62" stroke="#14181A" stroke-width="1.2"/></sc-for></svg>
+<sc-for list="{{benim}}" as="b" hint-placeholder-count="2"><span class="lev duz" style="position: absolute; left: 0; top: 56px; width: 30px; height: 25px; line-height: 26px; text-align: center; font-size: 19px; border-radius: 6px; background: {{t.plaka}}; color: {{t.ink}}; transform: translate({{b.x}}, {{b.y}})">{{b.s}}</span></sc-for>
+<div data-a="haber" class="kart" style="position: absolute; left: 44px; right: 12px; bottom: 12px; height: 74px; border-radius: 10px"><img alt="{{sunan}}" src="{{sunanResim}}" style="position: absolute; left: 4px; bottom: 0; width: 72px; height: 72px; object-fit: contain; object-position: 50% 100%"><span class="metin" style="position: absolute; left: 82px; right: 10px; top: 0; bottom: 0; display: flex; align-items: center; font-size: 17.5px; line-height: 21px">{{haber}}</span></div>
+</div>
+
+<sc-for list="{{surucu}}" as="s" hint-placeholder-count="2">
+<div data-a="pano" style="position: absolute; left: {{s.x}}; top: 10px; width: 246px; height: 270px; border-radius: 14px; background: linear-gradient(#C3C9CD,#868E94); box-shadow: 0 8px 14px -5px rgba(0,0,0,.5)">
+<div style="position: absolute; inset: 4px; border-radius: 11px; background: linear-gradient({{t.yuz}}, {{t.nav}}); box-shadow: 0 2px 5px rgba(0,0,0,.45) inset">
+<span class="lev duz" style="position: absolute; left: 10px; top: 10px; width: 62px; height: 70px; line-height: 72px; text-align: center; font-size: 58px; letter-spacing: -1.500px; background: {{t.plaka}}; color: {{t.ink}}">{{s.sira}}</span>
+<span class="duz" style="position: absolute; left: 82px; top: 12px; font-size: 24px; line-height: 26px">{{s.ad}}</span><span style="position: absolute; left: 82px; top: 39px; right: 4px; font-size: 16px; line-height: 19px">{{s.on}}<br>{{s.arka}}</span>
+<div style="position: absolute; left: 10px; right: 10px; top: 91px; height: 34px"><svg aria-hidden="true" width="34" height="34" viewBox="0 0 34 34" style="position: absolute; left: 0; top: 0"><circle cx="17" cy="17" r="16.500" fill="#15181A"/><circle cx="17" cy="17" r="11.500" fill="none" stroke="{{s.lr}}" stroke-width="4"/><circle cx="17" cy="17" r="5" fill="#8E959B"/></svg><span class="duz" style="position: absolute; left: 43px; top: -2px; font-size: 16px; line-height: 19px">{{s.omur}}</span><span aria-hidden="true" style="position: absolute; left: 43px; right: 0; top: 20px; height: 11px; border-radius: 6px; background: rgba(0,0,0,.45); overflow: hidden"><span style="position: absolute; left: 0; top: 0; bottom: 0; width: {{s.dolu}}; border-radius: 6px; background: {{s.renk}}"></span></span></div>
+<div role="radiogroup" aria-label="{{s.ad}} temposu" style="position: absolute; left: 10px; right: 10px; top: 135px; height: 46px; border-radius: 11px; background: rgba(0,0,0,.36); display: flex; padding: 3px; box-sizing: border-box; opacity: {{s.tempoG}}; pointer-events: {{s.tempoE}}"><sc-for list="{{s.tempo}}" as="p" hint-placeholder-count="3"><button onClick="{{p.bas}}" aria-label="{{p.ad}}" style="flex: 1; height: 44px; margin-top: -2px; border: 0; border-radius: 9px; background: {{p.z}}; color: {{p.y}}; font-size: 18px; cursor: pointer; padding: 0">{{p.ad}}</button></sc-for></div>
+<button onClick="{{s.pit}}" aria-label="{{s.pitYaz}}" class="dug" style="position: absolute; left: 10px; right: 10px; bottom: 10px; width: 212px; height: 50px; background: {{s.pitZ}}; color: {{s.pitY}}; font-size: 20px; opacity: {{s.pitG}}; pointer-events: {{s.tempoE}}">{{s.pitYaz}}</button>
+<div style="position: absolute; left: 8px; right: 8px; bottom: 8px; height: 116px; border-radius: 10px; background: linear-gradient(#FBF8EE,#E9E5D6); color: #22251F; opacity: {{s.secG}}; pointer-events: {{s.secE}}"><span class="duz" style="position: absolute; left: 12px; top: 6px; font-size: 17px; line-height: 24px">Hangi lastik?</span><button onClick="{{s.vaz}}" aria-label="Vazgeç" style="position: absolute; right: 0; top: -4px; width: 46px; height: 44px; border: 0; background: none; color: #22251F; cursor: pointer"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24"><path d="M4 4l16 16M20 4L4 20" stroke="currentColor" stroke-width="3.400" stroke-linecap="round"/></svg></button><div style="position: absolute; left: 6px; right: 6px; bottom: 5px; display: flex; gap: 5px"><sc-for list="{{s.lastik}}" as="l" hint-placeholder-count="3"><button onClick="{{l.bas}}" aria-label="{{l.ad}} lastik, {{l.not}}" style="flex: 1; height: 76px; border: 0; border-radius: 9px; background: #FFFFFF; box-shadow: 0 2px 4px rgba(0,0,0,.22); color: #22251F; cursor: pointer; padding: 5px 0 0"><svg aria-hidden="true" width="26" height="26" viewBox="0 0 34 34" style="display: block; margin: 0 auto 2px"><circle cx="17" cy="17" r="16.500" fill="#15181A"/><circle cx="17" cy="17" r="11.500" fill="none" stroke="{{l.c}}" stroke-width="4.400"/><circle cx="17" cy="17" r="5" fill="#8E959B"/></svg><span class="duz" style="display: block; font-size: 15.5px; line-height: 17px">{{l.ad}}</span><span style="display: block; font-size: 14.5px; line-height: 16px">{{l.not}}</span></button></sc-for></div></div>
+</div>
+</div>
+</sc-for>
+
+<div style="position: absolute; left: 330px; right: 0; bottom: 0; height: 100px; background: linear-gradient({{t.nav}}, {{t.navAlt}})"><div class="boru" style="position: absolute; left: 0; right: 0; top: -5px; height: 10px; box-shadow: 0 4px 7px rgba(0,0,0,.4)"></div>
+<div style="position: absolute; left: 14px; right: 40px; top: 5px; bottom: 0; display: flex; align-items: center; gap: 12px; opacity: {{sakinG}}; pointer-events: {{sakinE}}"><span class="boya" style="font-size: 21px">DÜELLO</span><span style="font-size: 17.5px; line-height: 20px; flex: 1">{{duello}}</span><button class="dug" onClick="{{liste}}" style="height: 48px; padding: 0 16px; background: linear-gradient(#FAF7EC,#E2DECE); color: #22251F; font-size: 18px">Tam sıralama</button><button class="dug" onClick="{{telsiz}}" style="height: 48px; padding: 0 16px; background: linear-gradient(#FAF7EC,#E2DECE); color: #22251F; font-size: 18px">Telsiz</button></div>
+<div data-a="soru" style="position: absolute; left: 0; right: 0; top: 0; bottom: 0; opacity: {{soruG}}; pointer-events: {{soruE}}"><img alt="Selin" src="@@r_selin_bas@@" style="position: absolute; left: 6px; bottom: 0; width: 92px; height: 92px; object-fit: contain; object-position: 50% 100%; filter: drop-shadow(5px 4px 6px rgba(0,0,0,.4))"><span class="duz" style="position: absolute; left: 110px; top: 0; bottom: 0; width: 118px; display: flex; align-items: center; font-size: 19px; line-height: 22px">{{soru}}</span><div style="position: absolute; left: 232px; right: 30px; top: 20px; display: flex; gap: 8px"><sc-for list="{{cevap}}" as="c" hint-placeholder-count="2"><button onClick="{{c.bas}}" aria-label="{{c.ad}}, {{c.not}}" class="dug" style="flex: 1; height: 62px; padding: 0 4px; background: {{c.z}}; color: {{c.y}}"><span style="display: block; font-size: 19px; line-height: 21px">{{c.ad}}</span><span class="metin" style="display: block; font-size: 15px; line-height: 18px">{{c.not}}</span></button></sc-for></div></div>
+</div>
+
+<div onClick="{{listeKapat}}" style="position: absolute; left: 0; top: 0; width: 330px; height: 390px; background: linear-gradient({{t.yuz}}, {{t.navAlt}}); transform: translateX({{listeX}}); transition: transform .28s cubic-bezier(.2,.9,.25,1); box-shadow: 8px 0 16px rgba(0,0,0,.4); cursor: pointer"><div style="position: absolute; left: 44px; right: 10px; top: 12px; bottom: 10px; column-count: 2; column-gap: 12px"><sc-for list="{{tam}}" as="r" hint-placeholder-count="22"><span style="display: flex; align-items: center; height: 32px; font-size: 17px; border-radius: 5px; padding: 0 6px; background: {{r.z}}; color: {{r.y}}; break-inside: avoid"><span class="duz" style="width: 24px">{{r.n}}</span><span style="flex: 1; white-space: nowrap; overflow: hidden">{{r.ad}}</span></span></sc-for></div></div>
+
+<div data-a="bitti" class="kart" style="position: absolute; left: 372px; top: 40px; width: 400px; height: 226px; border-radius: 12px; opacity: {{bitG}}; pointer-events: {{bitE}}"><span aria-hidden="true" style="position: absolute; left: 0; right: 0; top: 0; height: 24px; border-radius: 12px 12px 0 0; background: conic-gradient(#22251F 25%, #FBF8EE 0 50%, #22251F 0 75%, #FBF8EE 0) 0 0 / 24px 24px"></span><span class="boya" style="position: absolute; left: 24px; top: 46px; font-size: 32px">BİTTİ</span><sc-for list="{{surucu}}" as="s" hint-placeholder-count="2"><span class="lev duz" style="position: absolute; left: {{s.bx}}; top: 92px; width: 98px; height: 108px; line-height: 110px; text-align: center; font-size: 88px; background: {{s.bz}}; color: {{t.ink}}">{{s.sira}}</span></sc-for><button class="dug" onClick="{{bastan}}" style="position: absolute; right: 22px; top: 92px; width: 134px; height: 62px; background: {{t.duvar}}; color: #FFFFFF; font-size: 21px">Sonuca bak</button><button class="metin" onClick="{{bastan}}" style="position: absolute; right: 22px; top: 158px; width: 134px; height: 44px; border: 0; background: none; color: #22251F; font-size: 17px; cursor: pointer">Baştan izle</button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+/*@inc hareket*/
+/*@inc gercek*/
+const YOL = 'M60 223H236C292 223 306 186 280 160 258 138 232 150 214 128 196 104 238 92 270 84 306 74 304 28 262 24 214 20 200 62 160 66 118 70 112 26 74 28 34 30 34 78 58 100 80 120 96 128 76 152 50 178 22 223 60 223Z';
+const ADLAR = ['Ashdown', 'Pennant', 'Monteiro', 'Osei', 'Moreau', 'Petit', 'McCabe', 'Drummond', 'Tremblay', 'Aas', 'Kayacan', 'Rousselet', 'Reinholt', 'Valkoinen', 'Brandt', 'Vance', 'Baek', 'Whitlock', 'Solheim', 'Novak'];
+const RENK = ['#4F93F0', '#4F93F0', '#6DB6EE', '#D2455A', '#C9CED2', '#C9CED2', '#F26A35', '#F26A35', '#35B7B5', '#35B7B5', '#C062AE', '#F5A300', '#F5A300', '#8ACB52', '#8ACB52', '#5B74D8', '#C062AE', '#5B74D8', '#D2455A', '#6DB6EE'];
+const LAS = { yumusak: ['Yumuşak', '#E5402F', 14], orta: ['Orta', '#F0B429', 20], sert: ['Sert', '#F1F3F4', 28], yagmur: ['Yağmur', '#3F86E0', 24] };
+const HAL = () => ({ t: 0, tur: 8, yagmur: 0, bitti: false, soru: null, sorulan: {}, haber: ['kerem', 'Tremblay hata yaptı, Cordero farkı kapatıyor.'], liste: false, sec: -1, S: [{ ad: 'Cordero', sira: 10, las: 'orta', yas: 13, omur: 20, kip: 1, pit: 0, istek: null }, { ad: 'Benali', sira: 14, las: 'yumusak', yas: 12, omur: 14, kip: 1, pit: 0, istek: null }] });
+class Component extends DCLogic {
+state = HAL();
+/*@inc yontem*/
+componentDidMount() { this.hepsi('pano').forEach((e, i) => this.oyna(e, [{ transform: 'translateY(-320px)' }, { transform: 'none' }], 560, { easing: TOK, delay: 120 + i * 130 })); this.oyna('haber', [{ transform: 'translateY(110px)' }, { transform: 'none' }], 460, { easing: TOK, delay: 420 }); this.son = Date.now(); this.saat = setInterval(() => this.adim(), 90); }
+dur() { clearInterval(this.saat); }
+haber(kim, ne) { this.oyna('haber', [{ transform: 'translateY(9px) scale(.985)' }, { transform: 'none' }], 260, { easing: TOK }); return [kim, ne]; }
+adim() {
+  const n = Date.now(), dt = Math.min(.25, (n - this.son) / 1000); this.son = n; if (this.state.bitti) return;
+  this.setState((s0) => {
+    const s = { ...s0, S: s0.S.map((q) => ({ ...q })), sorulan: { ...s0.sorulan } }; if (!s.soru) s.t += dt; const eski = s.tur; s.tur = Math.max(0, 8 - Math.floor(s.t / 5)); const yeniTur = s.tur !== eski;
+    if (s.t > 14 && !s.yagmur) { s.yagmur = 1; s.haber = this.haber('defne', 'Yağmur başladı! Kuru lastikle kalan kayar.'); }
+    if (yeniTur) { this.oyna('tur', [{ transform: 'translateY(-14px) rotate(-6deg)' }, { transform: 'none' }], 260, { easing: TOK });
+      s.S.forEach((q, i) => {
+        if (q.pit > 0) { q.pit--; return; } q.yas++;
+        if (q.istek) { q.las = q.istek; q.omur = LAS[q.istek][2]; q.yas = 0; q.istek = null; q.sira = Math.min(20, q.sira + 4); s.haber = this.haber('kerem', q.ad + ' pitte. 2,4 saniye, ' + LAS[q.las][0].toLowerCase() + ' lastik.'); return; }
+        const kotu = (s.yagmur && q.las !== 'yagmur') || q.yas >= q.omur; const iyi = s.yagmur ? q.las === 'yagmur' : q.yas < q.omur - 2; const d = kotu ? 1 : iyi ? -(q.kip === 2 ? 2 : 1) : 0; const y = Math.max(i ? 9 : 6, Math.min(20, q.sira + d)); if (y < q.sira) s.haber = this.haber('defne', q.ad + ' bir sıra daha kazandı. Şimdi ' + y + '.'); else if (y > q.sira) s.haber = this.haber('defne', q.ad + ' tutunamıyor, ' + y + '. sıraya düştü.'); q.sira = y; });
+      if (s.S[0].sira === s.S[1].sira) s.S[1].sira++;
+      if (s.tur === 0) { s.bitti = true; s.soru = null; } }
+    if (!s.soru && !s.bitti && s.sec < 0) { if (s.t > 3.2 && !s.sorulan.a) { s.sorulan.a = 1; s.soru = 'a'; } else if (s.t > 15.5 && !s.sorulan.b) { s.sorulan.b = 1; s.soru = 'b'; } if (s.soru) this.oyna('soru', [{ transform: 'translateY(100px)' }, { transform: 'none' }], 380, { easing: TOK }); }
+    return s;
+  });
+}
+cagir(i, l) { this.setState((s) => ({ sec: -1, S: s.S.map((q, k) => (k === i ? { ...q, istek: l } : q)) })); }
+yanit = (f) => () => { this.setState((s) => ({ soru: null, ...f(s) })); };
+bastan = () => { this.setState(HAL()); this.son = Date.now(); };
+nokta(u) { const p = this.p || (this.p = this.q('yol')); if (!p || !p.getTotalLength) return [0, 0]; const L = this.L || (this.L = p.getTotalLength()); const q = p.getPointAtLength((((u % 1) + 1) % 1) * L); return [q.x, q.y]; }
+renderVals() {
+  const s = this.state, t = GERCEK.albion, sira = s.S.map((q) => q.sira), bos = []; for (let i = 1; i <= 22; i++) if (!sira.includes(i)) bos.push(i); const yer = (n) => s.t / 11 - n * .021 - (n > 12 ? .03 : 0);
+  const kim = (n) => { const k = sira.indexOf(n); return k >= 0 ? s.S[k].ad : ADLAR[bos.indexOf(n)] || ''; }; const yaz = (l) => LAS[l][0]; const A = '#22251F', K = 'linear-gradient(#FAF7EC,#E2DECE)';
+  const fark = (n) => (.6 + ((n * 37) % 23) / 10).toFixed(1).replace('.', ','); const soru = s.soru === 'a' ? ['Benali’nin lastiği bitiyor.', [['Pite gelsin', '18. sıraya döner', () => ({ S: s.S.map((q, i) => (i ? { ...q, istek: 'orta' } : q)) })], ['3 tur daha', 'tur başı 0,8 sn', () => ({})]]] : s.soru === 'b' ? ['Yağmur lastiği takalım mı?', [['İkisi de', 'hemen gelsin', () => ({ S: s.S.map((q) => ({ ...q, istek: 'yagmur' })) })], ['Bekle', 'risk büyük', () => ({})]]] : ['', []];
+  return { kok: this.kok, t, tur: s.tur, yol: YOL, zemin: s.yagmur ? '#33434C' : '#33443B', zeminAlt: s.yagmur ? '#212D34' : '#22302A', hava: s.yagmur ? 'Yağmur' : 'Kuru', havaZ: s.yagmur ? 'linear-gradient(#4E93E8,#2F72C8)' : 'linear-gradient(#FAF7EC,#E6E2D3)', havaY: s.yagmur ? '#FFFFFF' : A,
+    arac: bos.map((n, i) => { const [x, y] = this.nokta(yer(n)); return { key: i, x: x.toFixed(1), y: y.toFixed(1), c: RENK[i] }; }), benim: s.S.map((q, i) => { const [x, y] = this.nokta(yer(q.sira)); return { key: i, s: q.sira, x: (x - 15).toFixed(1) + 'px', y: (y - 13).toFixed(1) + 'px' }; }),
+    sunan: s.haber[0] === 'defne' ? 'Defne Karaca' : 'Kerem Aslan', sunanResim: s.haber[0] === 'defne' ? '@@r_defne_bas@@' : '@@r_kerem_bas@@', haber: s.haber[1],
+    surucu: s.S.map((q, i) => { const kal = Math.max(0, q.omur - q.yas), yanlis = s.yagmur && q.las !== 'yagmur', oran = yanlis ? .12 : Math.max(.04, kal / q.omur), sec = s.sec === i; return { key: i, x: 338 + i * 252 + 'px', ad: q.ad, sira: q.sira, on: '−' + fark(q.sira - 1) + ' ' + kim(q.sira - 1), arka: '+' + fark(q.sira) + ' ' + kim(q.sira + 1), lr: LAS[q.las][1], omur: yanlis ? yaz(q.las) + ' lastik kayıyor' : kal ? yaz(q.las) + ', ' + kal + ' tur dayanır' : yaz(q.las) + ', bitti', dolu: (oran * 100).toFixed(0) + '%', renk: oran < .2 ? '#F0674F' : oran < .4 ? '#F2B63C' : '#8FD873',
+      tempo: ['Koru', 'Dengeli', 'Saldır'].map((ad, k) => ({ key: k, ad, z: q.kip === k ? t.plaka : 'transparent', y: q.kip === k ? t.ink : '#FFFFFF', bas: () => this.setState((z) => ({ S: z.S.map((w, m) => (m === i ? { ...w, kip: k } : w)) })) })),
+      pit: () => (q.istek ? this.cagir(i, null) : this.setState({ sec: i })), pitYaz: q.istek ? 'Geliyor, vazgeç' : 'Pite çağır', pitZ: q.istek ? 'linear-gradient(#D4472F,#BB351F)' : K, pitY: q.istek ? '#FFFFFF' : A, pitG: sec ? 0 : 1, tempoG: sec ? .0 : 1, tempoE: sec ? 'none' : 'auto', secG: sec ? 1 : 0, secE: sec ? 'auto' : 'none', vaz: () => this.setState({ sec: -1 }),
+      lastik: (s.yagmur ? ['yagmur', 'orta', 'sert'] : ['yumusak', 'orta', 'sert']).map((l) => ({ key: l, ad: yaz(l), c: LAS[l][1], not: Math.min(20, q.sira + 4) + '. döner', bas: () => this.cagir(i, l) })), bx: 24 + i * 108 + 'px', bz: i ? '#F1EDE0' : t.plaka }; }),
+    soru: soru[0], cevap: soru[1].map(([ad, not, f], i) => ({ key: ad, ad, not, bas: this.yanit(f), z: i ? K : t.plaka, y: i ? A : t.ink })), soruG: s.soru ? 1 : 0, soruE: s.soru ? 'auto' : 'none', sakinG: s.soru ? 0 : 1, sakinE: s.soru ? 'none' : 'auto',
+    duello: 'Erguvan 11. ve 17. ' + (Math.min(...sira) < 11 ? 'Şu an öndesin.' : 'Şu an geridesin.'), liste: () => this.setState({ liste: true }), listeKapat: () => this.setState({ liste: false }), listeX: s.liste ? '0' : '-346px', telsiz: () => this.setState({ haber: this.haber('kerem', 'Sen Erguvan’a: “Aynanda gördüğün benim.”') }),
+    tam: Array.from({ length: 22 }, (_, i) => { const b = sira.includes(i + 1); return { key: i, n: i + 1, ad: kim(i + 1), z: b ? t.plaka : 'transparent', y: b ? t.ink : '#FFFFFF' }; }), bitG: s.bitti ? 1 : 0, bitE: s.bitti ? 'auto' : 'none', bastan: this.bastan };
+}
+}
+</script>
+</body>
+</html>

@@ -1,0 +1,79 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Giriş</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<!--@basr-->
+</helmet>
+<div ref="{{kok}}" class="metin" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: {{t.duvar}}; color: #FFFFFF; user-select: none; -webkit-user-select: none; touch-action: manipulation; transition: background .35s">
+<div style="position: absolute; inset: 0; background: radial-gradient(110% 60% at 26% 4%, rgba(255,255,255,.17), transparent 62%), linear-gradient(rgba(0,0,0,0) 40%, rgba(0,0,0,.26))"></div>
+
+<div data-a="marka" style="position: absolute; left: 12px; top: -30px; width: 366px; height: 210px; transform-origin: 50% -200px">
+<div style="position: absolute; left: 14px; top: 116px; width: 340px; height: 84px; border-radius: 22px; background: #000; opacity: .30; filter: blur(12px)"></div>
+<div style="position: absolute; left: 0; top: 0; width: 366px; height: 205px; overflow: hidden"><img alt="" src="@@r_marka@@" style="position: absolute; left: 0; top: 0; width: 366px; height: 232px"></div>
+<div aria-label="Pit Wall" role="heading" aria-level="1" style="position: absolute; left: 0; top: 0"><sc-for list="{{harf}}" as="h" hint-placeholder-count="7"><span class="boya" style="position: absolute; left: {{h.x}}; top: 130px; width: 44px; display: flex; justify-content: center; font-size: 57px; color: #23282C; transform: rotate({{h.a}})">{{h.c}}</span></sc-for></div>
+<span class="bant" style="position: absolute; right: 8px; top: 191px; font-size: 16.5px; line-height: 27px; padding: 0 13px; transform: rotate(-1.6deg)">her akşam 21.00’de</span>
+</div>
+
+<div style="position: absolute; left: 0; top: 0; width: 390px; height: 588px; overflow: hidden">
+<sc-for list="{{koro}}" as="k" hint-placeholder-count="11">
+<button data-a="kisi" data-k="{{k.k}}" onClick="{{k.sec}}" aria-label="{{k.ad}}" aria-pressed="{{k.on}}" style="position: absolute; left: {{k.x}}; top: {{k.y}}; width: {{k.w}}; height: {{k.h}}; border: 0; padding: 0; background: none; cursor: pointer; transform-origin: 50% 100%">
+<span style="position: absolute; inset: 0; transform: translateY({{k.kalk}}); transition: transform .32s cubic-bezier(.2,1.5,.4,1)"><img alt="" src="{{k.resim}}" style="position: absolute; left: 0; top: 0; width: {{k.w}}; height: {{k.h}}; filter: drop-shadow(5px 7px 8px rgba(0,0,0,.34)) {{k.isik}}; transition: filter .3s"><span class="boya" style="position: absolute; left: {{k.yx}}; top: {{k.yy}}; width: {{k.lw}}; height: {{k.lh}}; line-height: {{k.lhy}}; text-align: center; font-size: {{k.fs}}; color: {{k.renk}}; transform: rotate({{k.a}}); white-space: nowrap">{{k.yaz}}</span></span>
+</button>
+</sc-for>
+</div>
+
+<div style="position: absolute; left: 0; top: 574px; width: 390px; height: 270px; background: linear-gradient({{t.koyu}}, {{t.navAlt}}); transition: background .35s">
+<div class="boru" style="position: absolute; left: 0; right: 0; top: -7px; height: 15px; box-shadow: 0 5px 8px rgba(0,0,0,.40)"></div>
+<div data-a="ad" style="position: absolute; left: 18px; top: 24px; width: 354px"><span class="boya" style="display: block; font-size: 35px; line-height: 33px; color: {{t.plaka}}; white-space: nowrap">{{t.adB}}</span><span class="elyazi" style="display: block; margin-top: 3px; font-size: 16.5px; line-height: 22px">{{t.soz}}</span></div>
+<div style="position: absolute; left: 6px; top: 176px; width: 300px; height: 26px; border-radius: 50%; background: #000; opacity: .40; filter: blur(7px)"></div>
+<img data-a="araba" alt="{{t.ad}} arabası" src="{{araba}}" style="position: absolute; left: -26px; top: 84px; width: 318px">
+<div style="position: absolute; left: 0; right: 0; bottom: 14px; display: flex; padding: 0 116px 0 6px">
+<button class="metin" style="flex: 1; height: 46px; border: 0; background: none; color: #FFFFFF; font-size: 16.5px; white-space: nowrap; cursor: pointer; padding: 0">Deneme yarışı</button><button class="metin" style="flex: 1; height: 46px; border: 0; background: none; color: #FFFFFF; font-size: 17px; cursor: pointer; padding: 0">Kodum var</button><button class="metin" style="flex: 1; height: 46px; border: 0; background: none; color: #FFFFFF; font-size: 17px; cursor: pointer; padding: 0">Hesabım var</button>
+</div>
+</div>
+
+<div data-a="lolipop" style="position: absolute; left: 262px; top: 650px; width: 124px; height: 242px; transform-origin: 62px 230px">
+<img data-a="disk" alt="" src="@@r_lolipop_ak@@" style="position: absolute; left: 0; top: 0; width: 124px; height: 242px; filter: drop-shadow(6px 8px 8px rgba(0,0,0,.42))">
+<button onClick="{{al}}" aria-label="{{t.ad}}, takımını al" style="position: absolute; left: 0; top: 0; width: 124px; height: 124px; border: 0; padding: 0; background: none; border-radius: 50%; cursor: pointer; color: #23282C"><span class="boya" style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px"><span style="font-size: 20px">{{lolUst}}</span><span style="font-size: {{lolBoy}}">{{lolAlt}}</span></span></button>
+</div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"takim":{"editor":"enum","options":["albion","erguvan","kestrel","vespera","rheinwerk","solaris","nordlys","montclair","kitsune","prairie","jaguare"],"default":"albion"},"$preview":{"width":390,"height":844}}'>
+/*@inc hareket*/
+/*@inc gercek*/
+/*@inc koro*/
+const RESIM = { @@@koro@@@ };
+const ARABA = { @@@car@@@ };
+const YAZI = { kestrel: '#FFFFFF', vespera: '#F6DDAF', rheinwerk: '#F0F2F3', solaris: '#2A1A05', nordlys: '#FFFFFF', montclair: '#FFFFFF', albion: '#E3F77E', kitsune: '#FFFFFF', erguvan: '#FBE3EF', prairie: '#FFFFFF', jaguare: '#FFE58A' };
+class Component extends DCLogic {
+state = { sec: null, alindi: false };
+/*@inc yontem*/
+componentDidMount() {
+  this.oyna('marka', [{ transform: 'translateY(-240px)' }, { transform: 'none' }], 900, { easing: TOK });
+  this.oyna('marka', [{ transform: 'rotate(2.4deg)' }, { transform: 'none' }], 1700, { easing: AGIR, delay: 420, fill: 'none' });
+  this.hepsi('kisi').forEach((e, i) => this.oyna(e, [{ transform: 'translateY(330px)' }, { transform: 'none' }], 620, { easing: TOK, delay: 260 + KORO[i].r * 130 + (i % 4) * 70 }));
+  this.oyna('araba', [{ transform: 'translateX(-420px)' }, { transform: 'translateX(12px) skewX(-2deg)', offset: .8 }, { transform: 'none' }], 760, { delay: 900, easing: 'cubic-bezier(.1,.7,.3,1)' });
+  this.oyna('lolipop', [{ transform: 'translateY(240px)' }, { transform: 'none' }], 620, { easing: TOK, delay: 1250 });
+}
+sec(k) {
+  if (k === (this.state.sec || this.props.takim)) { const e = this.hepsi('kisi').find((x) => x.dataset.k === k); this.oyna(e, [{ transform: 'none' }, { transform: 'translateY(-26px)', offset: .35 }, { transform: 'none' }], 420, { easing: 'cubic-bezier(.3,0,.4,1)' }); return; }
+  this.oyna('araba', [{ transform: 'none' }, { transform: 'translateX(-14px) skewX(3deg)', offset: .15 }, { transform: 'translateX(480px) skewX(-8deg)' }], 340, { easing: 'cubic-bezier(.6,0,.9,.6)' });
+  this.sonra(330, () => { this.setState({ sec: k, alindi: false }); this.oyna('araba', [{ transform: 'translateX(-420px)' }, { transform: 'translateX(12px) skewX(-2deg)', offset: .8 }, { transform: 'none' }], 520, { easing: 'cubic-bezier(.1,.7,.3,1)' }); this.oyna('ad', [{ transform: 'translateX(-30px)', opacity: 0 }, { transform: 'none', opacity: 1 }], 280); });
+}
+al = () => { this.oyna('lolipop', [{ transform: 'none' }, { transform: 'rotate(-7deg)', offset: .3 }, { transform: 'none' }], 520, { easing: TOK }); this.oyna('disk', [{ transform: 'scaleX(.05)' }, { transform: 'none' }], 260, { easing: TOK }); this.setState({ alindi: true }); this.hepsi('kisi').forEach((e, i) => this.oyna(e, [{ transform: 'none' }, { transform: 'translateY(-18px)', offset: .4 }, { transform: 'none' }], 460, { delay: (i % 5) * 45, fill: 'none' })); };
+renderVals() {
+  const s = this.state, k0 = s.sec || (GERCEK[this.props.takim] ? this.props.takim : 'albion'), t = GERCEK[k0], px = (n) => n.toFixed(1) + 'px';
+  return { kok: this.kok, t, al: this.al, araba: ARABA[k0], lolUst: s.alindi ? 'HAYIRLI' : 'TAKIMINI', lolAlt: s.alindi ? 'OLSUN' : 'AL', lolBoy: s.alindi ? '34px' : '56px',
+    harf: [['P', 14], ['İ', 57], ['T', 100], ['W', 166], ['A', 213], ['L', 260], ['L', 304]].map(([c, x], i) => ({ key: i, c: c === 'İ' ? 'I' : c, x: x + 'px', a: [-.7, .6, -.5, .4, -.7, .7, -.4][i] + 'deg' })),
+    koro: KORO.map((m) => { const on = m.k === k0, a = GERCEK[m.k].kisa; return { key: m.k, k: m.k, ad: GERCEK[m.k].ad, on, sec: () => this.sec(m.k), x: px(m.x), y: px(m.y), w: px(m.w), h: px(m.h), yx: px(m.lx - m.lw / 2), yy: px(m.ly - m.lh / 2), lw: px(m.lw), lh: px(m.lh), lhy: px(m.lh + 1), a: m.a + 'deg', yaz: a, fs: (a.length > 8 ? 17 : 19.5) + 'px', renk: YAZI[m.k], resim: RESIM[m.k], kalk: on ? '-13px' : '0', isik: on ? 'brightness(1.08)' : 'brightness(.94)' }; }) };
+}
+}
+</script>
+</body>
+</html>

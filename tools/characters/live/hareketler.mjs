@@ -1,6 +1,6 @@
 // The moves of the living people, written like web/act.js reads them. +x is the character's own left, z the front, degrees and metres.
 // Everybody stands in the same place with the same feet, so one move can glide into another: the weight is on the right leg, the left one is loose, a little in front and turned out.
-import { room } from '../pozlar.mjs';
+import { human, room } from '../pozlar.mjs';
 const free = (k, x = {}) => ({ at: k > 0 ? 'shoulderL' : 'shoulderR', o: [k * 0.075, -0.450, 0.050], tip: [k * 0.02, -1, 0.20], palm: [-k, 0, -0.18], el: [k * 0.1, 0, -0.5], free: 0.55, ...x });
 const FEET = { 'footL.x': 0.022, 'footL.z': 0.055, 'footL.turn': 20, 'footR.x': 0.012, 'footR.z': -0.020, 'footR.turn': 10, knees: 0.015 };
 /** the weight: w = 1 on the right leg, -1 on the left one, over time -> hips, the slope of the hips, the back and the shoulders against it */
@@ -47,5 +47,7 @@ export const sitting = (b) => { const over = { right: down(b, -1, 0.050, 0.292, 
 M.headset = { seconds: 4.6, tracks: lean([[0, 1]], { bend: [[0, 1], [1.2, 3], [3.4, 3], [4.4, 1]], 'head.pitch': [[0, 2], [1.2, 7], [3.2, 6], [4.4, 2]], 'head.yaw': [[0, 3], [1.2, 9], [3.2, 9], [4.4, 3]], 'head.roll': [[0, -2], [1.2, -7], [3.2, -6], [4.4, -2]] }), hands: { left: [{ t: 0, ...free(1) }], right: [{ t: 0, ...free(-1) }, { t: 1.05, at: 'cheekR', o: [-0.040, -0.050, -0.040], tip: [0.30, 0.96, -0.18], palm: [0.94, -0.05, 0.05], el: [-0.25, -0.9, 0.35], arc: [-0.06, 0, 0.10] }, { t: 3.1, at: 'cheekR', o: [-0.040, -0.053, -0.040], tip: [0.30, 0.96, -0.18], palm: [0.94, -0.05, 0.05], el: [-0.25, -0.9, 0.35] }, { t: 4.3, ...free(-1), arc: [-0.06, 0, 0.10] }] }, fingers: { left: [[0, 'relax']], right: [[0, 'relax'], [0.9, [0.10, 0.06, 0.10, 0.24, 0.34, 2]], [3.2, [0.10, 0.06, 0.10, 0.24, 0.34, 2]], [4.2, 'relax']] }, face: { smile: [[0, 0.010]], brow: [[0, 0.004], [1.2, -0.010], [3.4, -0.006], [4.4, 0.004]] } };
 for (const [k, m] of Object.entries(M)) Object.assign(m, { name: k, blink: [], props: [], breath: m.breath || Math.max(3, m.seconds / Math.round(m.seconds / 3.7)) });
 export const MOVES = M;
+/** a move with every smile, brow and mouth inside the human range: see human() in pozlar.mjs */
+const kept = (m) => (m.face ? { ...m, face: Object.fromEntries(Object.entries(m.face).map(([k, v]) => [k, !['smile', 'brow', 'mouthw'].includes(k) ? v : Array.isArray(v) ? v.map(([t, x, ...e]) => [t, human({ [k]: x })[k], ...e]) : human({ [k]: v })[k]])) } : m);
 /** every move of a body, the seated ones included */
-export const movesOf = (b) => ({ ...M, ...Object.fromEntries(Object.entries(sitting(b)).map(([k, m]) => [k, { ...m, name: k, blink: [], props: [], breath: 3.6 }])) });
+export const movesOf = (b) => Object.fromEntries(Object.entries({ ...M, ...Object.fromEntries(Object.entries(sitting(b)).map(([k, m]) => [k, { ...m, name: k, blink: [], props: [], breath: 3.6 }])) }).map(([k, m]) => [k, kept(m)]));

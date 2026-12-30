@@ -35,7 +35,13 @@ export const POSES = {
   kupa4: () => ({ tracks: { ...stand(1), bend: -2 }, hands: { right: [{ t: 0, at: 'eyes', o: [-0.215, -0.020, 0.090], tip: [-0.10, 1, 0.12], palm: [0.12, 0.05, 1], el: [-0.4, 0, 0] }] }, fingers: { right: [[0, [1, 0.02, 0.02, 1, 1, 9]]] } }),
   anlat: () => ({ tracks: { ...stand(-1), bend: 1 }, hands: { right: [{ t: 0, at: 'chest', o: [-0.165, -0.060, 0.215], tip: [-0.25, 0.30, 0.92], palm: [0.45, 0.85, 0.10], el: [-0.2, -0.1, 0] }] }, fingers: { right: [[0, 'soft']] } }),
 };
+/** Keeps a smile human. The face system calls 0.084 a broad smile (film-track RIG/TASARIM-YUZ.md); above that the mouth runs up to the eyes. Whatever is written is pressed together above a calm 0.036, so nothing ends higher than about 0.055. A full beard leaves a slot for the lips, and a wide slot reads as a grimace: there the mouth stays short. */
+const press = (v, from, k) => (v > from ? from + (v - from) * k : v);
+export function human(face, beard) {
+  const f = { ...face }; if (f.smile !== undefined) f.smile = press(f.smile, 0.036, 0.3); if (f.brow !== undefined) f.brow = press(f.brow, 0.010, 0.3); if (f.mouthw > 0) f.mouthw *= 0.25;
+  if (['kisa', 'cember', 'biyik'].includes(beard)) { if (f.smile > 0.012) f.smile = 0.012; f.mouthw = Math.min(f.mouthw ?? 0, 0) - 0.10; } return f;
+}
 /** a pose as a move of the player: yaw and look: where head and eyes go; face: smile, brow, browtilt, mouthw */
-export function pose(name, { yaw = 0, pitch = 1, roll = 0, look = [0, 0], face = {}, lid = 0, more = {} } = {}) {
-  const p = typeof name === 'string' ? POSES[name]() : name; return { seconds: 6, breath: 3, blink: [], ...p, props: p.props || [], tracks: { ...p.tracks, 'head.yaw': yaw, 'head.pitch': pitch, 'head.roll': roll, 'gaze.x': look[0], 'gaze.y': look[1], lid, ...more }, face: { smile: 0.03, brow: 0.004, ...face } };
+export function pose(name, { yaw = 0, pitch = 1, roll = 0, look = [0, 0], face = {}, lid = 0, more = {}, beard = null } = {}) {
+  const p = typeof name === 'string' ? POSES[name]() : name; return { seconds: 6, breath: 3, blink: [], ...p, props: p.props || [], tracks: { ...p.tracks, 'head.yaw': yaw, 'head.pitch': pitch, 'head.roll': roll, 'gaze.x': look[0], 'gaze.y': look[1], lid, ...more }, face: human({ smile: 0.03, brow: 0.004, ...face }, beard) };
 }

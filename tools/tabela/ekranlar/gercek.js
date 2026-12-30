@@ -1,0 +1,13 @@
+const GERCEK = {
+  kestrel: { ad: 'Kestrel Racing', adB: 'KESTREL RACING', kisa: 'KESTREL', soz: 'En hızlı araba. Kazanmak zorundasın.', duvar: '#0B5FD9', koyu: '#0B4190', yuz: '#0B3573', nav: '#0B2D5F', navAlt: '#0B2142', plaka: '#FFFFFF', ink: '#0B244A', on: '#FFFFFF' },
+  vespera: { ad: 'Vespera Corse', adB: 'VESPERA CORSE', kisa: 'VESPERA', soz: 'Köklü ad, sabırsız tribün.', duvar: '#8E1524', koyu: '#5F111C', yuz: '#4C1018', nav: '#3F0F16', navAlt: '#2D0E13', plaka: '#F3D29B', ink: '#320E14', on: '#FFFFFF' },
+  rheinwerk: { ad: 'Rheinwerk', adB: 'RHEINWERK', kisa: 'RHEINWERK', soz: 'Hata yapmaz, affetmez.', duvar: '#7F868C', koyu: '#555A5E', yuz: '#45484C', nav: '#393C40', navAlt: '#292B2E', plaka: '#E9ECEE', ink: '#2E3033', on: '#FFFFFF' },
+  solaris: { ad: 'Solaris Motorsport', adB: 'SOLARIS MOTORSPORT', kisa: 'SOLARIS', soz: 'Cesur boya, dar kasa.', duvar: '#F5A300', koyu: '#A16C05', yuz: '#3A2C1C', nav: '#2A2118', navAlt: '#1A1611', plaka: '#FFE2A6', ink: '#513909', on: '#1B1715' },
+  nordlys: { ad: 'Nordlys Racing', adB: 'NORDLYS RACING', kisa: 'NORDLYS', soz: 'Soğukkanlı ekip, uzun oyun.', duvar: '#0B8587', koyu: '#0B595B', yuz: '#0B484A', nav: '#0B3C3E', navAlt: '#0B2B2D', plaka: '#FFFFFF', ink: '#0B3032', on: '#FFFFFF' },
+  montclair: { ad: 'Montclair', adB: 'MONTCLAIR', kisa: 'MONTCLAIR', soz: 'Şık garaj, büyük beklenti.', duvar: '#2F7FC0', koyu: '#225580', yuz: '#1D4566', nav: '#193955', navAlt: '#14293C', plaka: '#FFFFFF', ink: '#162E43', on: '#FFFFFF' },
+  albion: { ad: 'Albion Works', adB: 'ALBION WORKS', kisa: 'ALBION', soz: 'Büyük bütçe, bekleyen patron.', duvar: '#0F6B46', koyu: '#0E4831', yuz: '#0D3B2A', nav: '#0D3124', navAlt: '#0C241C', plaka: '#D7F05B', ink: '#0C281E', on: '#FFFFFF' },
+  kitsune: { ad: 'Kitsune Racing', adB: 'KITSUNE RACING', kisa: 'KITSUNE', soz: 'Genç kadro, cesur kararlar.', duvar: '#D9480F', koyu: '#8F320E', yuz: '#722A0E', nav: '#5D230E', navAlt: '#411B0E', plaka: '#FFFFFF', ink: '#491D0E', on: '#FFFFFF' },
+  erguvan: { ad: 'Erguvan Racing', adB: 'ERGUVAN RACING', kisa: 'ERGUVAN', soz: 'Küçük bütçe, büyük inat.', duvar: '#8C2F7B', koyu: '#5E2253', yuz: '#4C1D44', nav: '#3F1939', navAlt: '#2D142A', plaka: '#F9DCEA', ink: '#32162E', on: '#FFFFFF' },
+  prairie: { ad: 'Prairie Motorsports', adB: 'PRAIRIE MOTORSPORTS', kisa: 'PRAIRIE', soz: 'Gürültülü, neşeli, hızlı.', duvar: '#22357F', koyu: '#1A2656', yuz: '#162046', nav: '#141C3B', navAlt: '#11162B', plaka: '#FFFFFF', ink: '#12182F', on: '#FFFFFF' },
+  jaguare: { ad: 'Jaguaré Racing', adB: 'JAGUARÉ RACING', kisa: 'JAGUARÉ', soz: 'Son sıradan bakınca her yer yukarı.', duvar: '#4F9130', koyu: '#376123', yuz: '#2D4E1E', nav: '#26411B', navAlt: '#1D2E16', plaka: '#FFE58A', ink: '#1F3318', on: '#FFFFFF' },
+};

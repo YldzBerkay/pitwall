@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Garaj, yatay</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<!--@basr-->
+</helmet>
+<div ref="{{kok}}" class="metin" style="position: relative; width: 844px; height: 390px; overflow: hidden; background: {{t.duvar}}; color: #FFFFFF; user-select: none; -webkit-user-select: none; touch-action: manipulation">
+<img alt="Yarış arabası ve ekip garajda" src="@@r_sahney_albion@@" style="position: absolute; left: 74px; top: 0; width: 500px; height: 390px">
+<div style="position: absolute; left: 74px; top: 0; width: 500px; height: 390px; background: radial-gradient(90% 90% at 24% 6%, rgba(255,255,255,.12), transparent 60%)"></div>
+<div data-a="tabela" style="position: absolute; left: 190px; top: 0; width: 272px; height: 150px; transform-origin: 136px -60px"><div style="position: absolute; left: 0; top: 0; width: 272px; height: 146px; overflow: hidden"><img alt="" src="@@r_aski_albion@@" style="position: absolute; left: 0; top: -78px; width: 272px; height: 221px"></div>
+<span class="boya" style="position: absolute; left: 19px; top: 18px; font-size: 18px; color: #F4F2E6">SIRALAMAYA</span><span style="position: absolute; right: 18px; top: 13px; font-size: 15.5px; line-height: 20px; color: #F4F2E6">hedef ilk 9</span>
+<sc-for list="{{plaka}}" as="p" hint-placeholder-count="3"><span data-a="plaka" style="position: absolute; left: {{p.x}}; top: 40px; width: 43px; height: 60px; transform: rotate({{p.a}})"><img alt="" src="@@r_plaka_albion@@" style="position: absolute; left: 0; top: 0; width: 43px; height: 60px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45))"><span class="duz" style="position: absolute; inset: 0; text-align: center; font-size: 57px; line-height: 66px; color: {{t.ink}}">{{p.n}}</span></span></sc-for>
+<span style="position: absolute; left: 67px; top: 76px; font-size: 18px; line-height: 22px; color: #F4F2E6">saat</span><span style="position: absolute; left: 199px; top: 76px; font-size: 18px; line-height: 22px; color: #F4F2E6">dakika</span><span style="position: absolute; left: 19px; top: 111px; font-size: 16px; line-height: 20px; color: #F4F2E6">Yüksek Orman, 1. yarış</span></div>
+
+<nav aria-label="Yerler" style="position: absolute; left: 0; top: 0; width: 96px; height: 390px; padding: 8px 6px 8px 30px; box-sizing: border-box; display: flex; flex-direction: column; background: linear-gradient(90deg, {{t.navAlt}}, {{t.nav}}); box-shadow: 6px 0 14px rgba(0,0,0,.3)"><sc-for list="{{menu}}" as="m" hint-placeholder-count="5"><button onClick="{{m.sec}}" aria-label="{{m.ad}}" style="flex: 1; position: relative; border: 0; background: none; padding: 0; color: {{m.renk}}; cursor: pointer"><span aria-hidden="true" class="dug" style="position: absolute; inset: 5px 0; background: {{t.plaka}}; opacity: {{m.acik}}"></span><span style="position: relative"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round" stroke-linejoin="round" style="display: block; margin: 0 auto"><path d="{{m.cizim}}"/></svg><span class="duz" style="display: block; font-size: 15.5px; line-height: 18px">{{m.ad}}</span></span></button></sc-for></nav>
+
+<div style="position: absolute; left: 556px; top: 0; width: 288px; height: 390px; background: linear-gradient({{t.yuz}}, {{t.navAlt}}); box-shadow: -8px 0 16px rgba(0,0,0,.32)"><div class="boru" style="position: absolute; left: -6px; top: 0; bottom: 0; width: 10px; background: linear-gradient(90deg,#EEF1F3,#C3C9CE 38%,#8E959B 82%,#5F666C)"></div>
+<div class="kay" style="position: absolute; left: 4px; right: 0; top: 0; bottom: 0; overflow-y: auto; padding: 6px 40px 20px 14px; scrollbar-width: none">
+<div style="display: flex; align-items: center; height: 44px"><span class="duz" style="flex: 1; font-size: 18px; white-space: nowrap">{{t.ad}}</span><button class="duz" aria-label="Kasa, 33,4 milyon" style="height: 44px; border: 0; background: none; color: #FFFFFF; font-size: 18px; padding: 0 6px; cursor: pointer">33,4 M</button><button aria-label="Ayarlar" style="width: 44px; height: 44px; margin-right: -12px; border: 0; background: none; color: #FFFFFF; padding: 0; cursor: pointer"><svg aria-hidden="true" width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.300" stroke-linecap="round"><path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.600"/><circle cx="8" cy="17" r="2.600"/></svg></button></div>
+<span style="display: block; margin: 4px 0 10px; font-size: 17.5px; line-height: 21px">Selin: Antrenman açık. Yüksek Orman için ayar arayalım.</span>
+<button data-a="ana" onClick="{{cik}}" class="dug" style="width: 100%; height: 56px; background: {{t.plaka}}; color: {{t.ink}}; font-size: 25px">{{anaYaz}}</button>
+<div style="position: relative; height: 122px; margin: 16px -6px 0"><div class="boru" style="position: absolute; left: 0; right: 0; top: 0; height: 9px; border-radius: 5px"></div>
+<sc-for list="{{is}}" as="i" hint-placeholder-count="3"><button aria-label="{{i.ses}}" style="position: absolute; left: {{i.x}}; top: 0; width: 78px; height: 120px; border: 0; background: none; padding: 0; color: #FFFFFF; cursor: pointer"><img alt="" src="@@r_kanca@@" style="position: absolute; left: 29px; top: 2px; width: 20px; height: 42px"><img alt="" src="{{i.resim}}" style="position: absolute; left: 2px; top: 26px; width: 74px; opacity: {{i.rg}}; filter: drop-shadow(3px 6px 5px rgba(0,0,0,.42))"><span class="lev duz" style="position: absolute; left: 50%; top: 50px; transform: translateX(-50%) rotate({{i.don}}); padding: 0 9px; font-size: 16px; line-height: 25px; white-space: nowrap; background: {{i.z}}; color: {{i.y}}">{{i.et}}</span><span class="duz" style="position: absolute; left: -4px; right: -4px; top: 88px; text-align: center; font-size: 15.5px; line-height: 17px">{{i.ad}}</span></button></sc-for></div>
+<div class="kart" style="margin-top: 14px; padding: 12px 12px 4px"><span class="boya" style="font-size: 21px">BUGÜN</span><sc-for list="{{liste}}" as="l" hint-placeholder-count="4"><button onClick="{{l.bas}}" style="position: relative; display: block; width: 100%; height: 44px; border: 0; border-top: 1px solid #D8D3C0; background: none; padding: 0 0 0 30px; text-align: left; color: #22251F; cursor: pointer"><span aria-hidden="true" style="position: absolute; left: 0; top: 12px; width: 19px; height: 19px; border: 2.500px solid #4C5047; border-radius: 5px; box-sizing: border-box; background: {{l.z}}"></span><span style="font-size: 17px">{{l.ad}}</span></button></sc-for></div>
+</div></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":844,"height":390}}'>
+/*@inc hareket*/
+/*@inc gercek*/
+const YOL = { Garaj: 'M4 20V9l8-5 8 5v11M8 20v-7h8v7M8 16.5h8', 'Araç': 'M5 7v4M19 7v4M4 16v4M20 16v4M5 9h14M10 9l-1 9h6l-1-9M4 18h16M9 4h6', 'Yarış': 'M5 21V4M5 5h14v9H5M9.7 5v9M14.4 5v9M5 9.5h14', Kadro: 'M4 15c0-6 3-9 8-9s8 3 8 7v2h-9l-1 3H6c-1.3-2-1.3-3-2-3zM12 12h8', Lig: 'M4 20v-7h5v7M9.5 20V5h5v15M15 20v-10h5v10' };
+class Component extends DCLogic {
+state = { menu: 0, cikti: false, bitti: { 2: true } };
+/*@inc yontem*/
+componentDidMount() { this.oyna('tabela', [{ transform: 'translateY(-160px)' }, { transform: 'none' }], 600, { easing: TOK }); this.oyna('tabela', [{ transform: 'rotate(1.4deg)' }, { transform: 'none' }], 1400, { easing: AGIR, delay: 400, fill: 'none' }); const p = this.hepsi('plaka'); this.oyna(p[2], [{ transform: 'translateX(120px)' }, { transform: 'none' }], 300, { delay: 640 }); }
+cik = () => { if (this.state.cikti) return; this.setState({ cikti: true }); this.oyna('ana', [{ transform: 'translateY(3px) scale(.985)' }, { transform: 'none' }], 240, { easing: TOK }); this.sonra(2600, () => this.setState({ cikti: false })); };
+renderVals() {
+  const s = this.state, t = GERCEK.albion, K = 'linear-gradient(#FAF7EC,#E2DECE)', A = '#22251F';
+  return { kok: this.kok, t, cik: this.cik, anaYaz: s.cikti ? 'Benali pistte' : '1. seansa çık', plaka: [['4', 19, '-.7deg'], ['1', 109, '.6deg'], ['9', 154, '-.4deg']].map(([n, x, a]) => ({ key: x, n, x: x + 'px', a })),
+    is: [['Taban', 'BİTTİ', '@@r_p_floor_albion@@', 1, t.plaka, t.ink, '-5deg', 'Taban bitti, aç'], ['Arka kanat', '2 sa 10 dk', '@@r_p_rearWing_albion@@', 1, 'rgba(8,30,20,.86)', '#FFFFFF', '0deg', 'Arka kanat yapılıyor'], ['Boş tezgâh', 'Yaptır', '@@r_p_floor_albion@@', 0, K, A, '0deg', 'Boş tezgâh, iş koy']].map(([ad, et, resim, rg, z, y, don, ses], i) => ({ key: ad, ad, et, resim, rg, z, y, don, ses, x: i * 82 + 'px' })),
+    liste: ['Bülteni oku', 'İki parça işi başlat', 'Bir antrenman yaptır', 'Yarış planını onayla'].map((ad, i) => ({ key: i, ad, z: s.bitti[i] ? t.duvar : 'transparent', bas: () => this.setState((q) => ({ bitti: { ...q.bitti, [i]: !q.bitti[i] } })) })),
+    menu: Object.keys(YOL).map((m, i) => ({ key: m, ad: m, cizim: YOL[m], sec: () => this.setState({ menu: i }), acik: s.menu === i ? 1 : 0, renk: s.menu === i ? t.ink : '#EFF2EA' })) };
+}
+}
+</script>
+</body>
+</html>

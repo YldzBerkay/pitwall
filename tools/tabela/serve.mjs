@@ -1,0 +1,5 @@
+import http from 'node:http'; import fs from 'node:fs'; import path from 'node:path';
+const ROOT='/Users/berkay/Documents/My-Projects/pit-wall/tools/characters', THREE='/Users/berkay/Documents/My-Projects/pit-wall/tools/car/web/node_modules/three';
+const TYPE={'.html':'text/html; charset=utf-8','.js':'text/javascript','.mjs':'text/javascript','.json':'application/json','.png':'image/png','.webp':'image/webp','.jpg':'image/jpeg','.svg':'image/svg+xml'};
+export const miss=[];
+export const serve=()=>new Promise(yes=>{const s=http.createServer((q,r)=>{const p=path.posix.normalize(decodeURIComponent(new URL(q.url,'http://x').pathname));const m=/^\/web\/node_modules\/three\/(.*)$/.exec(p);const f=m?path.join(THREE,m[1]):path.join(ROOT,p);if(!fs.existsSync(f)||!fs.statSync(f).isFile()){miss.push(p);return r.writeHead(404).end();}r.writeHead(200,{'content-type':TYPE[path.extname(f)]||'application/octet-stream'});fs.createReadStream(f).pipe(r);});s.listen(0,'127.0.0.1',()=>yes({url:`http://127.0.0.1:${s.address().port}`,close:()=>s.close()}));});

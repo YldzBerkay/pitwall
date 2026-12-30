@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="tr">
+<head>
+<meta charset="utf-8">
+<title>Parça açılışı</title>
+<script src="./support.js"></script>
+</head>
+<body>
+<x-dc>
+<helmet>
+<!--@basr-->
+</helmet>
+<div ref="{{kok}}" onClick="{{atlat}}" class="metin" style="position: relative; width: 390px; height: 844px; overflow: hidden; background: {{t.duvar}}; color: #FFFFFF; user-select: none; -webkit-user-select: none; touch-action: manipulation">
+<div style="position: absolute; inset: 0; background: radial-gradient(110% 60% at 26% 4%, rgba(255,255,255,.17), transparent 62%), linear-gradient(rgba(0,0,0,0) 40%, rgba(0,0,0,.24))"></div>
+<div style="position: absolute; left: 18px; right: 8px; top: 47px; display: flex; justify-content: space-between; align-items: center"><span><span class="boya" style="display: block; font-size: 24px; line-height: 24px">İŞ BİTTİ</span><span style="display: block; font-size: 15px; line-height: 18px">3 saat 20 dakika sürdü</span></span><button onClick="{{bastan}}" class="metin" style="height: 44px; padding: 0 12px; border: 0; background: none; color: #FFFFFF; font-size: 17px; cursor: pointer">Baştan izle</button></div>
+
+<div data-a="tabela" style="position: absolute; left: 0; top: 0; width: 390px; height: 360px; transform-origin: 195px -120px">
+<div style="position: absolute; left: 26px; top: 116px; width: 350px; height: 244px; border-radius: 24px; background: #000; opacity: .30; filter: blur(13px)"></div>
+<div style="position: absolute; left: 13px; top: 95px; width: 364px; height: 251px; overflow: hidden"><img alt="" src="@@r_tabela_albion@@" style="position: absolute; left: 0; top: 0; width: 364px; height: 374px"></div>
+<span class="boya" style="position: absolute; left: 39px; top: 115px; font-size: 29px; color: #F4F2E6">TABAN</span>
+<span class="bant" style="position: absolute; right: 35px; top: 111px; font-size: 16px; line-height: 25px; padding: 0 12px; transform: rotate(1.6deg)">beklenen 310<svg aria-hidden="true" width="42" height="14" viewBox="0 0 42 14" style="position: absolute; right: 7px; top: 6px; opacity: {{acik}}"><path d="M2 9C12 4 22 10 40 4" fill="none" stroke="#C6402C" stroke-width="3.4" stroke-linecap="round"/></svg></span>
+<sc-for list="{{plaka}}" as="p" hint-placeholder-count="3"><div data-a="plaka" style="position: absolute; left: {{p.x}}; top: 147px; width: 84px; height: 116px; transform: rotate({{p.a}}); opacity: {{acik}}"><img alt="" src="@@r_plaka_albion@@" style="position: absolute; left: 0; top: 0; width: 84px; height: 116px; filter: drop-shadow(0 2px 2px rgba(0,0,0,.45))"><span class="duz" style="position: absolute; inset: 0; text-align: center; font-size: 112px; line-height: 126px; color: {{t.ink}}">{{p.n}}</span></div></sc-for>
+<span style="position: absolute; left: 300px; top: 216px; width: 62px; font-size: 17px; line-height: 19px; color: #F4F2E6">gelişim puanı</span>
+<div aria-hidden="true" style="position: absolute; left: 39px; top: 296px; width: 312px; height: 17px; border-radius: 9px; background: rgba(0,0,0,.44); box-shadow: 0 1px 0 rgba(255,255,255,.16), 0 2px 3px rgba(0,0,0,.4) inset; overflow: hidden"><span data-a="cubuk" style="position: absolute; inset: 0; border-radius: 9px; background: linear-gradient(#E6F78B, {{t.plaka}}); transform-origin: 0 50%; transform: scaleX({{dolu}})"></span></div>
+<span style="position: absolute; left: 39px; top: 317px; font-size: 16px; line-height: 20px; color: #F4F2E6">{{seviye}}</span>
+<div data-a="arti" class="lev" style="position: absolute; left: 212px; top: 278px; width: 158px; height: 52px; background: linear-gradient(#D4472F,#BB351F); text-align: center; transform: rotate(-4deg); opacity: {{acik}}"><span class="boya" style="display: block; font-size: 32px; line-height: 55px">+1 SEVİYE</span></div>
+</div>
+
+<div style="position: absolute; left: 44px; top: 376px; width: 302px; height: 252px">
+<div style="position: absolute; inset: 0; border-radius: 6px 6px 0 0; background: radial-gradient(80% 90% at 50% 20%, #F6F3E2, #C9CDBE 46%, #5E6B60 100%); box-shadow: 0 0 0 7px {{t.yuz}}, 0 0 0 9px rgba(255,255,255,.14)"></div>
+<div style="position: absolute; left: 0; right: 0; bottom: 0; height: 66px; background: linear-gradient(#7E8A7F, #4A564C)"></div>
+<div data-a="parca" style="position: absolute; left: 0; top: 0; width: 302px; height: 252px; transform-origin: 50% 62%">
+<div style="position: absolute; left: 74px; top: 226px; width: 160px; height: 18px; border-radius: 50%; background: #000; opacity: .42; filter: blur(6px)"></div>
+<img alt="" src="@@r_sehpa@@" style="position: absolute; left: 71px; top: 124px; width: 160px; height: 116px">
+<img data-a="taban" alt="Yeni taban" src="@@r_part_floor_5b@@" style="position: absolute; left: 28px; top: 14px; width: 246px; filter: drop-shadow(8px 14px 10px rgba(0,0,0,.42))">
+</div>
+<div style="position: absolute; left: 0; top: 0; width: 302px; height: 252px; overflow: hidden; border-radius: 6px 6px 0 0"><button data-a="kepenk" onClick="{{ac}}" aria-label="Kepengi aç" style="position: absolute; left: 0; top: 0; width: 302px; height: 254px; border: 0; padding: 0; background: none; cursor: pointer; transform: {{kepenk}}"><img alt="" src="@@r_kapi@@" style="position: absolute; left: 0; top: 0; width: 302px; height: 254px; filter: brightness(.96)"><span class="boya" style="position: absolute; left: 0; right: 0; top: 96px; text-align: center; font-size: 54px; color: #3B474A; opacity: .86">TABAN</span></button></div>
+<div class="boru" style="position: absolute; left: -10px; right: -10px; top: -10px; height: 22px; border-radius: 11px; box-shadow: 0 5px 8px rgba(0,0,0,.40)"></div>
+</div>
+
+<img data-a="sol" alt="Selin seviniyor" src="{{solResim}}" style="position: absolute; left: {{solX}}; bottom: 200px; width: {{solW}}; filter: drop-shadow(7px 7px 9px rgba(0,0,0,.36)); transform: {{sevinc}}">
+<img data-a="sag" alt="Usta seviniyor" src="@@r_sevinc_usta@@" style="position: absolute; left: 262px; bottom: 200px; width: 196px; filter: drop-shadow(-5px 7px 9px rgba(0,0,0,.36)); transform: {{sevinc}}">
+
+<div style="position: absolute; left: 0; top: 640px; width: 390px; height: 204px; background: linear-gradient({{t.koyu}}, {{t.navAlt}})"><div class="boru" style="position: absolute; left: 0; right: 0; top: -7px; height: 15px; box-shadow: 0 5px 8px rgba(0,0,0,.40)"></div>
+<span data-a="soz" class="elyazi" style="position: absolute; left: 20px; top: 42px; width: 218px; font-size: 20px; line-height: 27px">{{soz}}</span></div>
+<div data-a="lolipop" style="position: absolute; left: 254px; top: 668px; width: 124px; height: 242px; transform-origin: 62px 230px"><img data-a="disk" alt="" src="@@r_lolipop_albion@@" style="position: absolute; left: 0; top: 0; width: 124px; height: 242px; filter: drop-shadow(6px 8px 8px rgba(0,0,0,.42))"><button onClick="{{bas}}" aria-label="{{lolSes}}" style="position: absolute; left: 0; top: 0; width: 124px; height: 124px; border: 0; padding: 0; background: none; border-radius: 50%; cursor: pointer; color: {{t.ink}}"><span data-a="lolyazi" class="boya" style="position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px"><span style="font-size: 19px">{{lolUst}}</span><span style="font-size: {{lolBoy}}">{{lolAlt}}</span></span></button></div>
+</div>
+</x-dc>
+<script type="text/x-dc" data-dc-script data-props='{"$preview":{"width":390,"height":844}}'>
+/*@inc hareket*/
+/*@inc gercek*/
+class Component extends DCLogic {
+state = { h: 0 };
+/*@inc yontem*/
+componentDidMount() { this.oyna('tabela', [{ transform: 'translateY(-380px)' }, { transform: 'none' }], 620, { easing: TOK }); this.oyna('tabela', [{ transform: 'rotate(1.6deg)' }, { transform: 'none' }], 1300, { easing: AGIR, delay: 420, fill: 'none' }); this.sonra(700, () => this.titre()); if (sakin()) this.setState({ h: 2 }); }
+// kapalıyken kepenk arada bir içeriden tıklatılır gibi titrer
+titre() { if (this.state.h) return; this.oyna('kepenk', [{ transform: 'none' }, { transform: 'translateY(-9px)', offset: .2 }, { transform: 'none', offset: .45 }, { transform: 'translateY(-5px)', offset: .62 }, { transform: 'none' }], 460, { fill: 'none' }); this.sonra(2200, () => this.titre()); }
+ac = (e) => {
+  if (e && e.stopPropagation) e.stopPropagation(); if (this.state.h) return; this.setState({ h: 1 });
+  this.oyna('kepenk', [{ transform: 'none' }, { transform: 'translateY(8px)', offset: .12 }, { transform: 'translateY(-236px)' }], 620, { easing: 'cubic-bezier(.5,0,.2,1)' });
+  this.oyna('parca', [{ transform: 'scale(.94)', filter: 'brightness(.35)' }, { transform: 'none', filter: 'none' }], 700, { delay: 180 });
+  this.hepsi('plaka').forEach((x, i) => { this.oyna(x, [{ transform: 'translateX(330px) rotate(6deg)' }, { transform: 'none' }], 300, { delay: 620 + i * 230, easing: 'cubic-bezier(.3,.1,.2,1)' }); this.oyna('tabela', [{ transform: 'translateX(-3px) rotate(.5deg)' }, { transform: 'none' }], 300, { delay: 880 + i * 230, easing: TOK, fill: 'none' }); });
+  this.oyna('cubuk', [{ transform: 'scaleX(.58)' }, { transform: 'scaleX(1)', offset: .62 }, { transform: 'scaleX(1)', offset: .66 }, { transform: 'scaleX(0)', offset: .67 }, { transform: 'scaleX(.24)' }], 900, { delay: 1450, easing: 'linear' });
+  this.oyna('arti', [{ transform: 'scale(2.6) rotate(-14deg)', opacity: 0 }, { transform: 'scale(.94) rotate(-3deg)', opacity: 1, offset: .7 }, { transform: 'rotate(-4deg)', opacity: 1 }], 300, { delay: 2020, easing: 'ease-in' }); this.oyna('tabela', [{ transform: 'translateY(6px)' }, { transform: 'none' }], 420, { delay: 2240, easing: TOK, fill: 'none' });
+  [['sol', 1500], ['sag', 1640]].forEach(([k, d]) => { this.oyna(k, [{ transform: 'translateY(300px)' }, { transform: 'none' }], 480, { delay: d - 500, easing: TOK }); this.oyna(k, [{ transform: 'none' }, { transform: 'translateY(-26px)', offset: .5 }, { transform: 'none' }], 360, { delay: d + 560, iterations: 2, easing: 'cubic-bezier(.3,0,.6,1)', fill: 'none' }); });
+  this.sonra(2300, () => { this.setState({ h: 2 }); this.oyna('disk', [{ transform: 'scaleX(.05)' }, { transform: 'none' }], 260, { easing: TOK }); this.oyna('lolyazi', [{ transform: 'scaleX(.05)' }, { transform: 'none' }], 260, { easing: TOK }); });
+};
+bas = (e) => { if (e && e.stopPropagation) e.stopPropagation(); const h = this.state.h; if (h === 0) return this.ac(); if (h === 1) return this.atlat(); if (h === 2) { this.oyna('taban', [{ transform: 'none' }, { transform: 'translateY(-34px) rotate(-3deg)', offset: .35 }, { transform: 'translate(260px,-60px) rotate(8deg)' }], 520, { easing: 'cubic-bezier(.5,0,.8,.6)', fill: 'forwards' }); this.setState({ h: 3 }); } };
+atlat = () => { if (this.state.h === 1) { this.atla(); this.setState({ h: 2 }); } };
+bastan = (e) => { if (e && e.stopPropagation) e.stopPropagation(); this.birak(); this.setState({ h: 0 }, () => this.sonra(600, () => this.titre())); };
+renderVals() {
+  const h = this.state.h, a = h > 0;
+  return { kok: this.kok, t: GERCEK.albion, ac: this.ac, bas: this.bas, atlat: this.atlat, bastan: this.bastan, acik: a ? 1 : 0, dolu: a ? .24 : .58, kepenk: a ? 'translateY(-236px)' : 'none', sevinc: a ? 'none' : 'translateY(300px)', seviye: h > 1 ? '5. seviye, sıradakine 236' : '4. seviye',
+    plaka: [['3', 27, '-.7deg'], ['8', 115, '.6deg'], ['4', 203, '-.4deg']].map(([n, x, r]) => ({ key: n, n, x: x + 'px', a: r })), solResim: '@@r_sevinc_selin@@', solX: '-68px', solW: '184px',
+    soz: h === 3 ? 'Oturdu. Virajda belli olur.' : h > 0 ? '74 puan fazla çıktı. Kimseye söylemeyin.' : 'İçeriden ses geliyor. Sen aç.', lolSes: h === 0 ? 'Kepengi aç' : h === 3 ? 'Takıldı' : 'Arabaya tak', lolUst: h === 0 ? 'KEPENGİ' : h === 3 ? 'TABAN' : 'ARABAYA', lolAlt: h === 0 ? 'AÇ' : h === 3 ? 'TAKILDI' : 'TAK', lolBoy: h === 3 ? '30px' : h === 0 ? '56px' : '48px' };
+}
+}
+</script>
+</body>
+</html>

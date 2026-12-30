@@ -1,0 +1,3 @@
+import fs from 'node:fs'; import path from 'node:path'; import { createRequire } from 'node:module';
+const require=createRequire('/Users/berkay/Documents/My-Projects/pit-wall/tools/car/web/shoot.mjs'); const { chromium } = require('playwright-core');
+export async function browser(){ const dir=process.env.HOME+'/Library/Caches/ms-playwright/chromium-1255/chrome-mac-arm64'; const app=fs.readdirSync(dir).find(f=>f.endsWith('.app')); return chromium.launch({executablePath:path.join(dir,app,'Contents/MacOS',app.replace('.app','')),headless:true,args:['--headless=new','--allow-file-access-from-files']}); }
