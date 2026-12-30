@@ -2,7 +2,7 @@
 import fs from 'node:fs'; import path from 'node:path'; import os from 'node:os'; import { createRequire } from 'node:module';
 const R=new URL('../../',import.meta.url).pathname, S=path.join(os.tmpdir(),'pitwall-deneme/'); const { chromium }=createRequire(R+'tools/car/web/shoot.mjs')('playwright-core');
 const tok=await fetch('http://127.0.0.1:8799/yeni',{method:'POST',body:JSON.stringify({k:'js',a:["localStorage.getItem('pitwall-v2')"]})}).then(r=>r.json()).then(r=>{const o=JSON.parse(JSON.parse(r.not)); o.state.settings.calm=true; return JSON.stringify(o);});
-const ALL=['garaj','arac','yaris','kadro','lig','lig:Padok','lig:Sürücüler','lig:Takvim','lobi','lobi?bolum=yeni','ligler','lig-kur','deneme','boya','sponsor','tesis','pazar','kasa','magaza','kariyer','bulten','ayarlar','nasil','sonuc','takim/kestrel','avatar','toren','garaj>Takım değiştir','garaj>Yarış planını onayla','garaj>Biten işleri aç'];
+const ALL=['garaj','arac','yaris','kadro','lig','lig:Hız','lig:Padok','arac:Motor','arac:Araba','lig:Sürücüler','lig:Takvim','lobi','lobi?bolum=yeni','ligler','lig-kur','deneme','boya','sponsor','tesis','pazar','kasa','magaza','kariyer','bulten','ayarlar','nasil','sonuc','takim/kestrel','avatar','toren','garaj>Takım değiştir','garaj>Yarış planını onayla','garaj>Biten işleri aç'];
 const want=process.argv[2]?process.argv[2].split(';'):ALL, pic=process.argv[3];
 const BIG=process.env.BUYUK==='1'; const SIZES=[[393,852],[375,667],[360,740],[852,393],[667,375]];
 const D=process.env.HOME+'/Library/Caches/ms-playwright/chromium-1255/chrome-mac-arm64', app=fs.readdirSync(D).find(f=>f.endsWith('.app'));

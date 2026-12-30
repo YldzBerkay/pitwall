@@ -53,7 +53,7 @@ export function TyreStrip({ stints, height = 28, names = true }: { stints: Stint
     <View accessible accessibilityLabel={stints.map((s) => `${COMPOUND_LABEL[s.compound]} ${s.laps} tur`).join(', ')} style={{ flexDirection: 'row', height, gap: 3 }}>
       {stints.map((s, i) => (
         <View key={i} style={{ flex: s.laps, flexBasis: 0, backgroundColor: s.compound === 'hard' ? '#FFFFFF' : TYRE[s.compound].c, borderWidth: s.compound === 'hard' ? 2 : 0, borderColor: C.ink, flexDirection: 'row', alignItems: 'center', justifyContent: names && s.laps / all > 0.22 ? 'space-between' : 'center', paddingHorizontal: 7 }}>
-          {names && s.laps / all > 0.22 ? <T c={TYRE[s.compound].on} numberOfLines={1} maxFontSizeMultiplier={1.05} style={{ flexShrink: 1, marginRight: 5, fontFamily: F.tightBold, fontSize: 16.5, lineHeight: 19 }}>{COMPOUND_LABEL[s.compound]}</T> : null}
+          {names && s.laps / all > 0.22 ? <T c={TYRE[s.compound].on} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.05} style={{ flexShrink: 1, marginRight: 5, fontFamily: F.tightBold, fontSize: 16.5, lineHeight: 19 }}>{COMPOUND_LABEL[s.compound]}</T> : null}
           <T tab c={TYRE[s.compound].on} maxFontSizeMultiplier={1.05} style={{ fontFamily: F.tightBold, fontSize: 16.5, lineHeight: 19 }}>{s.laps}</T>
         </View>
       ))}

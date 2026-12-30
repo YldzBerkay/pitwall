@@ -37,7 +37,7 @@ export function makeOffers(team: TeamState, standing: number, round: number, see
   const r = rng(mix(seed, 'offers', team.key, round));
   const taken = new Set(Object.values(team.sponsors).map((d) => d!.brand));
   const free = openZones(team.facilities.marketing).filter((z) => !team.sponsors[z]);
-  const pull = 1.24 - standing * 0.042;
+  const pull = 1.12 - standing * 0.022;
   const out: SponsorDeal[] = [];
   for (const zone of free) {
     const types: DealType[] = standing <= 5 ? ['fixed', 'points', 'podium', 'beat'] : ['fixed', 'points', 'beat', 'points'];

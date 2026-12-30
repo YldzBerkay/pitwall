@@ -31,8 +31,8 @@ function before(v: LeagueView): Map<string, { place: number; points: number }> {
 }
 export function Move({ from, to, c }: { from: number; to: number; c?: string }) {
   const n = from ? from - to : 0;
-  if (!n) return <View style={{ width: 26 }} />;
-  return <T tab center c={c ?? (n > 0 ? C.good : C.bad)} accessibilityLabel={n > 0 ? `${n} sıra yükseldi` : `${-n} sıra düştü`} style={{ width: 26, fontFamily: F.tightBold, fontSize: 14.5, lineHeight: 18 }}>{n > 0 ? '▲' : '▼'}{Math.abs(n)}</T>;
+  if (!n) return <View style={{ width: 30 }} />;
+  return <T tab center c={c ?? (n > 0 ? C.good : C.bad)} accessibilityLabel={n > 0 ? `${n} sıra yükseldi` : `${-n} sıra düştü`} style={{ width: 30, fontFamily: F.tightBold, fontSize: 14.5, lineHeight: 18 }}><T c={c ?? (n > 0 ? C.good : C.bad)} style={{ fontSize: 9, lineHeight: 18 }}>{n > 0 ? '▲' : '▼'}</T>{Math.abs(n)}</T>;
 }
 
 /** A value that goes through everything it has been, one stop after the other. */

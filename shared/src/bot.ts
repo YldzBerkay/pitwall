@@ -6,7 +6,7 @@
  * what it costs; `botSkill` blurs that judgement and `bot` (its style) bends it.
  */
 import { HEAD_START } from './market';
-import { AXIS_PARTS, LEAN_CARE, MAX_LEVEL, axesOf, leanWish, need, partGain, trustOf } from './car';
+import { AXIS_PARTS, LEAN_CARE, MAX_LEVEL, axesOf, leanWish, need, partGain, partWorth as worthOn, trustOf } from './car';
 import {
   ENGINE_COST, wantsEngine, FUTURE_FROM, HOUR, MAX_FACILITY, SKILL_WEIGHT, buildCost, driverValue, overall, partCost, partHours, partSlots, prizeOf, repairCost, trainGain, valueOfPerson,
 } from './economy';
@@ -286,12 +286,24 @@ export function assistantTurn(l: League, t: TeamState, at: number): void {
   if (r() < 0.12) {
     repairs(l, t, at);
     for (const car of [0, 1] as const) if (l.step === 0 && t.spares[car] > 0 && t.engines[car] < 25) act(l, t.key, { do: 'engine', car }, at);
-    const cheap = PARTS.filter((p) => t.car[p].level < MAX_LEVEL && !t.jobs.some((j) => j.part === p)).sort((a, b) => t.car[a].level - t.car[b].level)[0];
-    if (cheap && t.money > partCost(t.car[cheap].level, 'safe') + 4 && !t.jobs.some((j) => j.kind === 'part' || j.kind === 'future')) act(l, t.key, { do: 'part', part: cheap, approach: 'safe' }, at);
     for (const o of t.offers.filter((x) => x.type === 'fixed')) if (!t.sponsors[o.zone]) act(l, t.key, { do: 'sign', offer: o.id }, at);
   }
   // None of this counts as the player having been here.
   Object.assign(t, { seenAt: seen, activeNow: active, activeRounds: rounds, tasks: [] });
+}
+
+/** After this long without a look, the mechanics no longer wait for an order. */
+export const ALONE = 10 * HOUR;
+/** Idle mechanics give themselves something useful: one job at a time, never with the last of the money. Whoever looks in often decides better. */
+export function keepBusy(l: League, t: TeamState, at: number): void {
+  if (l.phase !== 'racing' || t.jobs.filter((j) => j.kind === 'part' || j.kind === 'future').length >= partSlots(t.facilities.factory)) return;
+  if (rng(mix(l.seed, 'busy', t.key, Math.floor(at / HOUR)))() > 0.13) return;
+  const next = l.rounds.slice(l.now, l.now + 5).map((x) => trackOf(x.track));
+  const best = PARTS.filter((p) => t.car[p].level < MAX_LEVEL && !t.jobs.some((j) => j.part === p)).sort((a, b) => worthOn(t.car, b, next) - worthOn(t.car, a, next))[0];
+  if (!best || t.money < partCost(t.car[best].level, 'normal') + 3) return;
+  const { seenAt, activeNow, activeRounds, started, tasks } = t;
+  if (act(l, t.key, { do: 'part', part: best, approach: 'normal', lean: leanFor(l, best) }, at).ok) t.jobs.find((j) => j.kind === 'part' && j.part === best)!.own = true;
+  Object.assign(t, { seenAt, activeNow, activeRounds, started, tasks });
 }
 
 /** What the rest of the paddock says about a bot, for the team page. */

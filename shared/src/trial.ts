@@ -9,8 +9,8 @@ import { runRace } from './race';
 import type { LiveOrder, RaceRecipe, TeamKey } from './types';
 import type { LiveView } from './view';
 
-/** Found by trying: a race in which the call decides, and staying out is not a disgrace either. */
-export const TRIAL = { seed: 127, team: 'erguvan' as TeamKey, laps: 10, lapMs: 5800, /** laps from the beginning until the rain is there; the good call comes one before */ rainIn: 5 } as const;
+/** Found by trying: from sixth the right call wins, one lap later still gives a podium, waiting loses it. */
+export const TRIAL = { seed: 109, team: 'erguvan' as TeamKey, laps: 10, lapMs: 5800, /** laps from the beginning until the rain is there; the good call comes one before */ rainIn: 5 } as const;
 
 export function trialRecipe(seed: number = TRIAL.seed, team: TeamKey = TRIAL.team): RaceRecipe {
   const now = Date.UTC(2027, 2, 6, 6);

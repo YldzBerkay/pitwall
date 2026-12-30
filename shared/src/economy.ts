@@ -50,7 +50,7 @@ export const MAX_FACILITY = 5;
 export const FACILITY_LABEL: Record<FacilityKey, string> = { tunnel: 'Rüzgâr tüneli', factory: 'Atölye', simulator: 'Simülatör', pitHall: 'Pit garajı', marketing: 'Pazarlama' };
 export const FACILITY_TEXT: Record<FacilityKey, string> = {
   tunnel: 'Araba her seviyede %6 daha çok gelişir.',
-  factory: 'Parçalar her seviyede %6 daha çabuk biter. 2. seviyede sıra ikiye çıkar, 4. seviyede üçüncü mekanik gelir.',
+  factory: 'Parçalar her seviyede %6 daha çabuk biter. 4. seviyede üçüncü mekanik gelir.',
   simulator: 'Sürücüler her seviyede %10 daha hızlı gelişir.',
   pitHall: 'Pit durağı ve onarım kısalır.',
   marketing: 'Her seviyede bir reklam alanı açılır, sponsorlar %7 fazla öder.',
@@ -84,7 +84,7 @@ export const APPROACH: Record<Approach, { label: string; text: string; time: num
 };
 
 export const PART_XP = 140;
-export const partCost = (level: number, a: Approach): number => round2((0.3 + 0.066 * level) * APPROACH[a].cost);
+export const partCost = (level: number, a: Approach): number => round2((0.31 + 0.072 * level) * APPROACH[a].cost);
 export const partHours = (level: number, a: Approach, factory: number): number => (1.1 + 0.3 * level) * APPROACH[a].time * (1 - 0.06 * factory);
 /**
  * Work on next season's car. It takes a bench from this season and pays in the
@@ -102,7 +102,7 @@ export const partYield = (tunnel: number, designer: number, standing: number, be
   PART_XP * (1 + tunnel * 0.06) * (1 + designer * 0.0026) * Math.max(0.4, 1 + (tunnelShare(standing) - 1) * spread) * copyShare(behind);
 export const SPREAD = { catchUp: 1.45, equal: 0.35 } as const;
 /** Jobs that may wait for a free bench: one for everybody, so that whoever looks in once a day does not leave the benches cold; from the second level of the workshop one per bench. */
-export const QUEUE_FACTORY = 2;
+export const QUEUE_FACTORY = 0;
 export const queueSize = (factory: number): number => (factory >= QUEUE_FACTORY ? partSlots(factory) : 1);
 
 export const TRAIN_HOURS = 4;
@@ -188,10 +188,10 @@ export const TARGET_BONUS = 1.1;
 export const raceTarget = (goal: number): number => clamp(goal * 2 - 1, 1, 20);
 
 /** Money a team begins with, `season` 1 or later: later seasons start more even. */
-export const startMoney = (base: number, expected: number, first: boolean): number => (first ? base : round2(32 + (11 - expected) * 0.9));
+export const startMoney = (base: number, expected: number, first: boolean): number => (first ? base : round2(42 - expected * 0.8));
 
 /** What the owner expects at the end of the season: a little more than the paper says, most of all from small teams. */
-export const seasonGoal = (expected: number): number => [1, 2, 2, 3, 4, 4, 5, 6, 6, 7, 8][clamp(expected, 1, 11) - 1];
+export const seasonGoal = (expected: number): number => [1, 2, 3, 4, 4, 5, 6, 7, 7, 8, 9][clamp(expected, 1, 11) - 1];
 
 /** Rent, power and people of the buildings, per level and race. */
 export const UPKEEP = 0.05;

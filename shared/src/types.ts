@@ -122,6 +122,8 @@ export interface Job {
   look?: Look | null;
   /** How many ads already shortened it. */
   ads: number;
+  /** Idle mechanics chose it while the player was away. */
+  own?: true;
 }
 
 /** What came out of a finished job. Applied at once; the player opens it later like a parcel. */
@@ -144,6 +146,8 @@ export interface JobResult {
   next?: string;
   /** What a sold driver brought. */
   paid?: number;
+  /** The mechanics chose this job themselves, for this much money. */
+  own?: number;
   /** Points won, expected points, and the level before and after. */
   gain?: number;
   expected?: number;

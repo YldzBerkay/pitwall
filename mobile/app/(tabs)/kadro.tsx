@@ -121,9 +121,9 @@ export default function Squad() {
         </View>
       </Band>
       <Band>
-        <View style={{ flexDirection: 'row', gap: 18, alignItems: 'center' }}>
+        <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 18, rowGap: 10, alignItems: 'center' }}>
           <Board text={`${num(stopTime(v.me.crew), 2)} sn`} size={34} />
-          <View style={{ flex: 1, gap: 8 }}><T v="h2">Pit ekibi</T>{crewJob ? <JobLine job={crewJob} note="" /> : <Btn label="Çalıştır" note={width < 300 ? money(crewCost(v.me.crew)) : `${CREW_HOURS} sa, ${money(crewCost(v.me.crew))}`} kind="quiet" size="s" disabled={busy || v.phase !== 'racing' || v.me.money < crewCost(v.me.crew)} onPress={() => void act({ do: 'crew' })} />}</View>
+          <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 150, gap: 8 }}><T v="h2">Pit ekibi</T>{crewJob ? <JobLine job={crewJob} note="" /> : <Btn label="Çalıştır" note={width < 300 ? money(crewCost(v.me.crew)) : `${CREW_HOURS} sa, ${money(crewCost(v.me.crew))}`} kind="quiet" size="s" disabled={busy || v.phase !== 'racing' || v.me.money < crewCost(v.me.crew)} onPress={() => void act({ do: 'crew' })} />}</View>
         </View>
       </Band>
       <DriverSheet d={v.me.drivers.find((d) => d.id === open) ?? null} onClose={() => setOpen(null)} />

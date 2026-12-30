@@ -12,7 +12,7 @@ import {
   GREY_RACES, INTEL_RACES, SPY_CHANCE, APPROACH, SPREAD, UPKEEP, VEIL_CHANCE, engineCount, engineLoss, engineWear, futureLevels, futureShield, startMoney, trainGain, valueOfPerson,
 } from './economy';
 import { nextInQueue } from './act';
-import { assistantTurn, botTurn } from './bot';
+import { ALONE, assistantTurn, botTurn, keepBusy } from './bot';
 import { askQuestion } from './events';
 import { announceLast, winterDrop, winterPeople } from './generations';
 import { fillMarket, isMarketHour, leaveMarket, marketRound } from './market';
@@ -304,7 +304,7 @@ export const spreadOf = (l: Pick<League, 'rule' | 'now'>): number => (ruleOn(l, 
 export function finishJob(l: League, t: TeamState, job: Job): void {
   t.jobs = t.jobs.filter((j) => j.id !== job.id);
   const r = rng(mix(l.seed, 'job', t.key, job.id));
-  const res: JobResult = { id: job.id, kind: job.kind, at: job.endsAt, seen: t.userId === null };
+  const res: JobResult = { id: job.id, kind: job.kind, at: job.endsAt, seen: t.userId === null, ...(job.own ? { own: job.cost } : {}) };
   if (job.kind === 'part') {
     const part = job.part!;
     const a = APPROACH[job.approach!];
@@ -733,7 +733,7 @@ function newSeason(l: League, at: number): void {
     t.expected = i + 1;
     const mean = PARTS.reduce((s, p) => s + t.car[p].level, 0) / PARTS.length;
     // The champion starts ahead, but not a season ahead: who thought about the new car stands beside it.
-    const level = clamp(2.2 + (11 - t.expected) * 0.27 + mean * 0.08 + futureLevels(t.future), 1, MAX_LEVEL);
+    const level = clamp(2 + (11 - t.expected) * 0.36 + mean * 0.08 + futureLevels(t.future), 1, MAX_LEVEL);
     const tilt = Object.fromEntries(PARTS.map((p) => [p, clamp((t.car[p].level - mean) * 0.2, -1.5, 1.5)])) as Record<PartKey, number>;
     if (redraw) tilt[redraw] = -2 * (1 - futureShield(t.future));
     t.future = 0;
@@ -813,7 +813,10 @@ export function advance(l: League, now: number): boolean {
         for (const t of teamList(l)) {
           if (!t.userId) botTurn(l, t, at);
           // Two days without a sign: the assistant keeps the team alive, but touches neither people nor plans.
-          else if (at - t.seenAt > 1.5 * DAY) assistantTurn(l, t, at);
+          else {
+            if (at - t.seenAt > 1.5 * DAY) assistantTurn(l, t, at);
+            if (at - t.seenAt > ALONE) keepBusy(l, t, at);
+          }
         }
       }
     }

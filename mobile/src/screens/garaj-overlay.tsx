@@ -73,7 +73,7 @@ export function GarageOverlay({ height }: { height: number }) {
           <Tap accessibilityLabel={`${teamInfo(v.me.key).name}, ${v.config.name} ligi. Takım değiştir${elsewhere ? `, ${elsewhere} takımında bekleyen iş var` : ''}`} onPress={() => useDesk.setState({ teams: true })} style={{ height: 48, maxWidth: plate, borderRadius: 6, backgroundColor: t.nav, paddingLeft: 11, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <View style={{ flexShrink: 1 }}>
               <T c="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.05} style={{ fontFamily: F.say, fontSize: 20, lineHeight: 22 }}>{plate < 168 ? teamInfo(v.me.key).short : teamInfo(v.me.key).name}</T>
-              <T c="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.05} style={{ fontFamily: F.lean, fontSize: 15.5, lineHeight: 18 }}>{v.config.name}, {v.table.indexOf(v.me.key) + 1}. sıra</T>
+              <T c="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.05} style={{ fontFamily: F.lean, fontSize: 15.5, lineHeight: 18 }}>{plate < 168 ? '' : `${v.config.name}, `}{v.table.indexOf(v.me.key) + 1}. sıra</T>
             </View>
             <ChevronsUpDown size={19} color="#FFFFFF" strokeWidth={2.4} />
             {elsewhere > 0 && <View style={{ position: 'absolute', right: -5, top: -5, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: C.wait, alignItems: 'center', justifyContent: 'center' }}><T c={C.lane} maxFontSizeMultiplier={1} style={{ fontFamily: F.say, fontSize: 15, lineHeight: 18 }}>{elsewhere}</T></View>}

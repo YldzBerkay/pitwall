@@ -28,8 +28,9 @@ const season = (team: string, habit: keyof typeof HABITS, n: number) => {
 
 it('son takım, her gün ilgilenen birinin elinde sezonun sonunda büyüklerle yarışır', () => {
   const x = season('jaguare', 'keen', 14);
-  assert.ok(x.early > 11, `ilk üç yarış ${x.early}`);
-  // Forty seasons give 7.6; groups of ten lie between 6.4 and 8.3, so fourteen need this much room.
+  // Forty seasons give 10.7 (fourteen: 0.6 either way): it starts outside the points, but not hopelessly far behind.
+  assert.ok(x.early > 9.5, `ilk üç yarış ${x.early}`);
+  // Forty seasons give 8.6 and groups of fourteen move by 0.8.
   assert.ok(x.late < 9, `son beş yarış ${x.late}`);
   assert.ok(x.end < 7.5, `sezon sonu ${x.end}`);
 });

@@ -51,7 +51,7 @@ export const CALLS: Record<string, string> = {
   montclair: 'Orta sıradan çıkmak istiyoruz.',
   albion: 'Bütçemiz iyi. Arabayı geliştirecek birini arıyoruz.',
   kitsune: 'Sürücülerimiz genç. Onları geliştirmeni istiyoruz.',
-  erguvan: 'Bütçemiz küçük. Parayı doğru yere harcaman gerekecek.',
+  erguvan: 'Bütçemiz iyi, arabamız geride. Parayı arabaya yatıracak birini arıyoruz.',
   prairie: 'Lige yeni katıldık. İlk hedefimiz puan almak.',
   jaguare: 'Son sıradayız. Bizi yukarı taşıyacak birini arıyoruz.',
 };

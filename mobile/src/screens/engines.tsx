@@ -53,9 +53,9 @@ export function Engines() {
         const colour = h >= FULL ? C.good : h >= 35 ? '#B97A00' : C.bad;
         return (
           <View key={d.id} style={{ backgroundColor: C.card, paddingHorizontal: S.edge, paddingTop: 16, paddingBottom: 18, marginBottom: 8, gap: 14 }}>
-            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 12 }}>
               <Face id={d.face} team={me.key} size={44} />
-              <View style={{ flex: 1 }}><T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: F.say, fontSize: 22, lineHeight: 26 }}>{lastName(d.name)}</T><T c={C.ink2} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 20 }}>{Math.min(used, of)}/{of} motor hakkı{extra ? `, ${extra} fazla` : ''}</T></View>
+              <View style={{ flexGrow: 1, flexShrink: 1, flexBasis: 130 }}><T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: F.say, fontSize: 22, lineHeight: 26 }}>{lastName(d.name)}</T><T c={C.ink2} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 20 }}>{Math.min(used, of)}/{of} motor hakkı{extra ? `, ${extra} fazla` : ''}</T></View>
               <Allowance used={used} of={of} />
             </View>
             <View style={{ gap: 6 }} accessible accessibilityLabel={`Motorun durumu yüzde ${Math.round(h)}`}>

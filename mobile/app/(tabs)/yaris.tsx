@@ -98,7 +98,7 @@ function Practice() {
               <Tap disabled={!can} accessibilityLabel={`${i + 1}. antrenman, ${run ? 'yapıldı' : out ? 'araçlar pistte' : can ? 'açık, piste çık' : `${hhmm(round.practice[i])} açılıyor`}`} onPress={() => setOpen(i)} style={{ height: 96, paddingTop: 15, paddingHorizontal: 12 }}>
                 <Paint color={can ? '#FFFFFF' : '#85888F'} full={can} w={can ? 4 : 3} />
                 <T c="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.bold, fontSize: 15, lineHeight: 19 }}>{run ? PROGRAM.find((p) => p.key === run.program)!.label : out ? 'Pistte' : can ? 'Piste çık' : hhmm(round.practice[i])}</T>
-                <T v="small" c={C.asphaltInk2} numberOfLines={1}>{run && !run.own ? 'asistan yaptı' : `${i + 1}. seans${can ? ' açık' : ''}`}</T>
+                <T v="small" c={C.asphaltInk2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{run && !run.own ? 'asistan yaptı' : `${i + 1}. seans${can ? ' açık' : ''}`}</T>
                 <View style={{ paddingTop: 9 }}>{run ? <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M4 12.5l5.2 5.2L20 6.5" fill="none" stroke="#5BD493" strokeWidth={3.4} /></Svg> : can ? <Go color="#FFFFFF" size={22} /> : out ? <View style={{ width: 11, height: 11, borderRadius: 6, marginTop: 5, backgroundColor: C.up }} /> : <T v="cell" c={C.asphaltInk2}>{span(round.practice[i] - now)}</T>}</View>
               </Tap>
             </View>
