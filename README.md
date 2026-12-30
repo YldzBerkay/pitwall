@@ -1,68 +1,60 @@
 # Pit Wall
 
-F1 Manager mobil oyunu — takım yönet, aracı geliştir, pilotları büyüt, ligde yarış.
+Arkadaşlarınla oynanan yarış takımı menajerliği. Bir takım alırsın, günde üç dört kez birer dakika garaja uğrarsın, her akşam aynı saatte lig arkadaşlarınla beş dakikalık canlı yarış koşulur. Boş takımları botlar yönetir.
 
-2026 **"Ferah & Canlı" Spatial Motorsport** tasarım diline sahip bir React Native (Expo) uygulaması.
+Oyunun kuralları ve görünümü: [docs/v2/tasarim.md](docs/v2/tasarim.md). Araştırmalar: [OSM ve menajer oyunları](docs/v2/arastirma-osm.md), [2026 F1](docs/v2/arastirma-f1-2026.md), [gelir modeli](docs/v2/arastirma-gelir.md).
 
-## Stack
+## Klasörler
 
-| Alan | Teknoloji |
-|------|-----------|
-| Çatı | Expo SDK 57 · React Native 0.86 · React 19 · New Architecture (Fabric) |
-| Navigasyon | expo-router (React Navigation v7) |
-| Animasyon | react-native-reanimated v4 |
-| Grafik | @shopify/react-native-skia |
-| Liste | @shopify/flash-list |
-| Stil | NativeWind v4 (Tailwind v3.4) |
-| State | Zustand |
-| Veri | TanStack Query |
-| Haptics | expo-haptics |
+| Klasör | Ne var |
+|---|---|
+| `shared/` | Oyunun kendisi: kurallar, yarış, botlar, bülten. Saat ve rastgelelik dışarıdan gelir, bu yüzden aynı girdi hep aynı sonucu verir |
+| `server/` | Node + Postgres. Ligleri saklar, saati işletir, jetonu ve reklam ödülünü tutar ([server/README.md](server/README.md)) |
+| `mobile/` | Expo uygulaması, iOS, Android ve tarayıcı ([mobile/README.md](mobile/README.md)) |
+| `tools/car/` | Arabayı ve garajı üreten Blender betikleri ve 3B sahne |
+| `tools/characters/` | Karakter portrelerini üreten betikler |
+| `docs/v1/` | Eski oyunun belgeleri, yalnız tarih |
 
-## Kurulum
+## Çalıştırmak
 
-```bash
-cd mobile
-npm install --legacy-peer-deps
-npm start           # Expo dev server (QR / simulator)
-# veya
-npm run ios
-npm run android
-```
-
-Faydalı komutlar:
+Node 24 ve Docker gerekir.
 
 ```bash
-npm run typecheck   # tsc --noEmit
-npx expo export --platform ios   # bundle doğrulama
+docker run -d --name pitwall-db -e POSTGRES_USER=pitwall -e POSTGRES_PASSWORD=pitwall -e POSTGRES_DB=pitwall_v2 -p 5432:5432 postgres:16-alpine
 ```
 
-## Proje Yapısı
-
-```
-pit-wall/
-├── mobile/                 # Expo uygulaması
-│   ├── app/                # expo-router rotaları
-│   │   ├── _layout.tsx     # providers + fontlar + ambient background
-│   │   └── (tabs)/         # Race Week · Manager · League · Profile
-│   └── src/
-│       ├── theme/          # renk + tipografi + spacing/glow tokenları
-│       ├── components/      # atoms / molecules / organisms
-│       ├── features/        # manager, common, (garage/pilots/factory...)
-│       ├── store/           # Zustand game store
-│       ├── lib/             # haptics, queryClient
-│       └── data/            # mock domain verisi
-└── docs/
-    └── design-system.md    # 2026 tasarım sistemi (token ↔ kod eşlemesi)
+```bash
+cd shared && npm install && cd ../server && npm install && cp .env.example .env && npm run dev
 ```
 
-## Dokümantasyon
+```bash
+cd mobile && npm install && npx expo start --port 8090
+```
 
-- [Tasarım Sistemi](docs/design-system.md)
+Uygulama açılınca `w` tarayıcıda, `i` iPhone simülatöründe açar (simülatör için önce `npx expo run:ios`). Telefon ve bilgisayar aynı ağdaysa sunucuyu kendisi bulur.
 
-## Durum
+### Bir gün beklemeden denemek
 
-- ✅ Tasarım sistemi (tema token'ları, tipografi)
-- ✅ Atomic bileşen kütüphanesi (GlassCard, GlassButton, NeonStatChip, PulseDot, LiquidProgressBar, AmbientBackground)
-- ✅ Floating tab bar navigasyonu
-- ✅ Manager Home bayrak ekranı
-- ⏳ Garage · Pilots · Factory · Pre-Season · League ekranları
+`server/` içinde, yalnız yerel veritabanında:
+
+```bash
+npm run jump -- yaris
+```
+
+`yaris` son lige yarıştan 20 saniye öncesini yaşatır. Ötekiler: `siralama`, `seans`, `bitis`, `sezon` ya da dakika sayısı.
+
+## Sınamak
+
+```bash
+cd shared && npm run typecheck && npm test
+```
+
+```bash
+cd server && npm run typecheck && DATABASE_URL=postgres://pitwall:pitwall@localhost:5432/pitwall_test npm test
+```
+
+```bash
+cd mobile && npm run typecheck && npm run lint
+```
+
+Denge değişince `sh shared/sim/all.sh 20` bütün takımları farklı oyuncu alışkanlıklarıyla sezon sezon oynatır ve tabloyu yazar.

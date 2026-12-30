@@ -6,7 +6,6 @@ import Svg, { Circle, Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { money, teamInfo } from '@pitwall/shared';
 import type { PartKey } from '@pitwall/shared';
-import { Figures } from '@/scene/figures';
 import { useStage } from '@/scene/stage';
 import { useView } from '@/store/league';
 import { useSession } from '@/store/session';
@@ -32,7 +31,6 @@ export function GarageOverlay({ height }: { height: number }) {
   const figure = { fontFamily: F.tightBold, fontSize: 20, lineHeight: 24, color: t.on };
   return (
     <View style={{ flex: 1, pointerEvents: 'box-none' }}>
-      <Figures height={height} />
       <View style={{ position: 'absolute', top: top + 4, left: S.edge, right: 4, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', pointerEvents: 'box-none' }}>
         <Tap accessibilityLabel={`${teamInfo(v.me.key).name}, ${v.config.name}. Takımlarını aç`} onPress={() => router.push('/ligler')} style={{ minHeight: 48, justifyContent: 'center', maxWidth: width * 0.56 }}>
           <T c={t.on} numberOfLines={1} style={{ fontFamily: F.wideBold, fontSize: 17, lineHeight: 21 }}>{teamInfo(v.me.key).name}</T>

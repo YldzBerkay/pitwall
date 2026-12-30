@@ -1,123 +1,31 @@
-# Pit Wall Infrastructure
+# Yayına almak
 
-## Local Services
+Sunucu Railway'e, uygulama mağazalara gider. Değişkenlerin tam listesi [server/README.md](../server/README.md) içinde.
 
-Pit Wall v2 uses PostgreSQL for relational game state and Redis for short-lived OpenF1 cache, live polling cache, leaderboard materialization, and future push/lock jobs.
+> v2 henüz Railway'de çalıştırılmadı. Aşağıdakiler hazırlıktır.
 
-```bash
-npm install
-docker compose up -d
-npm run db:migrate
-npm run db:seed
-npm run dev
-```
+## Sunucu
 
-Services:
+`server/` paketi `../shared` klasörüne bağlıdır. Railway servisinin kök klasörü `server/` olursa `shared/` gelmez. Bu yüzden:
 
-| Service | Local URL | Purpose |
-|---|---|---|
-| Backend API | http://localhost:3000/api | Express API |
-| Frontend | http://localhost:4200 | Angular SSR app |
-| PostgreSQL | localhost:5432 | Users, leagues, teams, predictions, scores |
-| Redis | localhost:6379 | OpenF1 cache, leaderboard/live-session foundation |
-
-## Environment
-
-Required production variables:
-
-| Variable | Purpose |
-|---|---|
-| `DATABASE_URL` | Railway PostgreSQL connection string |
-| `REDIS_URL` | Railway Redis connection string |
-| `FRONTEND_URL` | Public frontend origin for CORS/session cookies |
-| `SESSION_SECRET` | Secure Express session secret |
-| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | Google OAuth |
-| `OPENF1_BASE_URL` | Defaults to `https://api.openf1.org/v1` |
-| `VAPID_PUBLIC_KEY` / `VAPID_PRIVATE_KEY` / `VAPID_SUBJECT` | Web Push notification foundation |
-
-## CI/CD
-
-GitHub Actions runs:
-
-1. `npm ci`
-2. `npm run db:migrate`
-3. `npm run db:seed`
-4. `npm test`
-5. `npm run build`
-
-Railway uses `railway.json`:
-
-1. Build: `npm ci && npm run build`
-2. Start: `npm run db:migrate && npm run db:seed && npm run start -w backend`
-
-Provision Railway PostgreSQL and Redis plugins, then set the variables above.
-
-## Database Verification Gate
-
-Before adding API endpoints against a new schema slice, run the database path against a real PostgreSQL instance:
+1. Servisin **Root Directory** alanını boş bırak (deponun kökü).
+2. **Config file** olarak `/server/railway.json` ver. Derleme `server/Dockerfile` ile yapılır, `shared/` de içeri alınır.
+3. Projeye PostgreSQL ekle; `DATABASE_URL` kendiliğinden gelir.
+4. `SESSION_SECRET` ve `EMAIL_HASH_PEPPER` üret, konsola gir:
 
 ```bash
-docker compose up -d
-npm run db:migrate
-npm run db:seed
-```
-
-Then verify the invariants that protect league-season manager creation:
-
-```sql
-SELECT indexname, indexdef
-FROM pg_indexes
-WHERE tablename IN ('seasons', 'game_sessions')
-  AND indexdef LIKE '%WHERE%';
-
-SELECT name, base_motor, base_aero, base_grip, base_durability, base_budget
-FROM constructors;
-```
-
-## Commissioner Model
-
-Leagues use `owner_user_id` as the commissioner/creator pointer. `league_members.role` controls membership permissions with `admin` and `player` roles. Commissioner-only actions, such as starting a league season, should require either `leagues.owner_user_id = current_user.id` or an `admin` league member row.
-
-## Faz 1a dağıtımı — `server/` (Railway)
-
-`server/` altındaki Node/TypeScript lig sunucusunun ve Postgres tabanlı kimlik
-katmanının Railway'e dağıtımı için hazırlık notları. Bu bölüm hiçbir sırrı
-üretmez; Railway konsolunda yapılması gereken adımları ve kodun okuduğu ortam
-değişkenlerini belgeler.
-
-### Ortam değişkenleri
-
-`src/index.ts` ve içe aktardığı modüller şu değişkenleri okur (kaynak:
-`server/src` üzerinde `process.env` grep'i ile doğrulandı):
-
-| Değişken | Kaynak | Zorunlu mu | Yanlış/eksikse ne kırılır |
-|---|---|---|---|
-| `DATABASE_URL` | `src/db/pool.ts` | Evet | Yoksa `getPool()` hemen `Error` fırlatır; migration'lar ve tüm kimlik uçları çalışmaz. Railway Postgres eklentisi bunu otomatik enjekte eder |
-| `SESSION_SECRET` | `src/auth/jwt.ts` | Evet, 32+ karakter | Eksik veya 32 karakterden kısaysa `secret()` fırlatır; oturum imzalama/doğrulama tamamen durur (`/auth/*` ve `/me`) |
-| `EMAIL_HASH_PEPPER` | `src/auth/emailHash.ts` | Evet | Yoksa `hashEmail()` fırlatır; e-posta+şifre kaydı/girişi ve sosyal girişte e-posta ile hesap eşleme çalışmaz |
-| `GOOGLE_CLIENT_IDS` | `src/auth/providers/google.ts` | Hayır (yoksa Google girişi kapalı) | Boşsa `configuredAudiences()` boş döner, `verifyGoogleToken` her zaman `null` döner — Google ile giriş sessizce reddedilir |
-| `APPLE_BUNDLE_IDS` | `src/auth/providers/apple.ts` | Hayır (yoksa Apple girişi kapalı) | Aynı desen: boşsa Apple ile giriş her zaman reddedilir |
-| `FACEBOOK_APP_ID` | `src/auth/providers/facebook.ts` | Hayır (yoksa Facebook girişi kapalı) | `FACEBOOK_APP_SECRET` ile birlikte eksikse `verifyFacebookToken` erken `null` döner |
-| `FACEBOOK_APP_SECRET` | `src/auth/providers/facebook.ts` | Hayır (yoksa Facebook girişi kapalı) | Yukarıdakiyle aynı |
-| `PG_POOL_MAX` | `src/db/pool.ts` | Hayır (varsayılan `10`) | Yanlış/parse edilemeyen bir değer `NaN`'a düşer; havuz boyutu etkin biçimde sınırsız/garanti dışı davranır — sayısal bir değer ver |
-| `PORT` | `src/index.ts` | Hayır (varsayılan `8787`) | Railway kendi `PORT`'unu enjekte eder; elle ayarlamaya gerek yok |
-| `TICK_MS` | `src/index.ts` (`League`) | Hayır (varsayılan `2500`) | Lig motorunun tur/adım sıklığını değiştirir; yanlışsa yarış hızı bozulur |
-| `CHECKIN_SECONDS` | `src/index.ts` (`League`) | Hayır (varsayılan `300`) | Check-in penceresinin uzunluğu; yanlışsa takımlar check-in yapamadan pencere kapanır/açık kalır |
-| `INTERVAL_SECONDS` | `src/index.ts` (`League`) | Hayır (varsayılan `86400`) | İki yarış arası süre; yanlışsa lig takvimi kayar |
-| `RACE_IN_SECONDS` | `src/index.ts` (`League`) | Hayır (varsayılan `3600`) | Boot sonrası ilk yarışa kalan süre; yanlışsa ilk yarış beklenmedik anda başlar |
-
-İki sır için üretim komutları (kullanıcı kendi terminalinde çalıştırır, buraya
-değer yazılmaz):
-
-```bash
-# SESSION_SECRET
 openssl rand -base64 48
-
-# EMAIL_HASH_PEPPER
-openssl rand -base64 32
 ```
 
-### En kritik üç uyarı
+5. Satış açılacaksa makbuz değişkenlerini, sosyal giriş açılacaksa sağlayıcı değişkenlerini gir.
+6. `ADS_TRUST_CLIENT` **koyma**.
+7. Sağlık kontrolü `/health`.
+
+Şema açılışta kurulur ve hata olursa süreç çıkar. Tek kopya yeter; iki kopya da güvenlidir, çünkü saat ligleri satır kilidiyle alır.
+
+**v1 veritabanının üstüne kurma.** v2'nin şeması baştan yazıldı (`001_identity.sql`, `002_game.sql`). Yeni bir veritabanı aç.
+
+## En kritik üç uyarı
 
 1. **`EMAIL_HASH_PEPPER` asla döndürülmemeli.** Hesaplar, doğrulanmış
    e-postanın biberli (peppered) bir hash'i üzerinden sağlayıcılar arasında
@@ -138,7 +46,7 @@ openssl rand -base64 32
    başarısız olan bir dağıtım yeniden başlatma ile değil, migration'ı
    düzeltmekle çözülür.
 
-### Sağlayıcı kimlik bilgileri kurulumu
+## Sağlayıcı kimlik bilgileri kurulumu
 
 - **`GOOGLE_CLIENT_IDS`**: Google Cloud Console → API'ler ve Hizmetler →
   Kimlik Bilgileri altında oluşturulan OAuth istemci ID'leri. iOS ve Android
@@ -155,47 +63,18 @@ Bu değişkenlerden biri **ayarlanmazsa ilgili giriş yöntemi kapalı-güvenli
 vermez ama sessizce devre dışı kalır; dağıtımdan sonra her yöntemi tek tek
 denemek gerekir.
 
-### Postgres
+## Uygulama
 
-Railway projesine "PostgreSQL" eklentisi eklendiğinde `DATABASE_URL` sunucu
-servisine otomatik enjekte edilir — elle girmeye gerek yoktur. Havuz
-(`src/db/pool.ts`), bağlantı adresinin ayrıştırılmış host adı `localhost`
-olmayan her durumda TLS'i `{ rejectUnauthorized: false }` ile açar, çünkü
-Railway'in yönetilen Postgres'i kendi CA'sıyla imzalanmış bir sertifika
-sunar.
+| Ne | Nerede |
+|---|---|
+| Sunucu adresi | `EXPO_PUBLIC_API` |
+| Ödüllü reklam birimleri | `EXPO_PUBLIC_AD_IOS`, `EXPO_PUBLIC_AD_ANDROID` |
+| AdMob uygulama kimlikleri | `mobile/app.json`, `react-native-google-mobile-ads` (şu an Google'ın deneme kimlikleri) |
+| AdMob geri çağrı adresi | AdMob konsolunda her birime `https://<sunucu>/ads/ssv` |
+| Mağaza ürünleri (tüketilen) | `com.yberkayarda.pitwall.` ile başlayan `jeton100`, `jeton550`, `jeton1200`, `jeton2600` |
 
-### Dağıtım sonrası doğrulama
+## Yayından önce açık işler
 
-Railway'in verdiği alan adı üzerinden:
-
-```bash
-# Lig hâlâ ayakta mı
-curl https://<railway-domain>/state
-
-# Kimlik katmanı ayakta mı — takma ad önerileri ve ülke listesi döner
-curl https://<railway-domain>/onboarding/bootstrap
-```
-
-`/onboarding/bootstrap` yanıtındaki `suggestedRegion` alanı, çağıranın IP
-adresine bağlı olarak `null` gelebilir — bu normaldir, bir hata değildir.
-
-### Devreye alma kontrol listesi (Railway konsolunda, sırayla)
-
-1. Railway'de yeni bir servis oluştur, bu repodaki `server/` dizinini kaynak
-   olarak bağla (NIXPACKS otomatik algılanır, `railway.json` build/start
-   komutlarını ve sağlık kontrolünü zaten tanımlıyor).
-2. Projeye **PostgreSQL** eklentisini ekle; bu `DATABASE_URL`'i otomatik
-   enjekte eder.
-3. Yukarıdaki komutlarla `SESSION_SECRET` ve `EMAIL_HASH_PEPPER`'ı kendi
-   terminalinde üret, servis değişkenleri olarak Railway konsolundan gir.
-4. Kullanılacak sosyal giriş sağlayıcıları için `GOOGLE_CLIENT_IDS`,
-   `APPLE_BUNDLE_IDS`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`
-   değişkenlerini gir (hangileri atlanırsa o yöntemler kapalı-güvenli kalır).
-5. Dağıtımı başlat ve Railway'in dağıtım günlüklerinden `runMigrations()`
-   adımının başarıyla tamamlandığını doğrula.
-6. Sağlık kontrolünün (`/state`) yeşile döndüğünü Railway panelinden
-   doğrula.
-7. Yukarıdaki `curl /state` ve `curl /onboarding/bootstrap` komutlarını
-   gerçek alan adıyla çalıştırıp yanıtları gözle kontrol et.
-8. Yapılandırdığın her sosyal giriş yöntemini (Google/Apple/Facebook) ve
-   e-posta+şifre akışını uçtan uca bir kez dene.
+- Misafir hesabı açmaya hız sınırı yok. Sunucunun önüne (Cloudflare ya da Railway) bir sınır koy.
+- iOS'ta izleme izni (ATT) ve reklam onayı (UMP) metni.
+- Mağaza metinlerinde "F1", "Formula 1", "Grand Prix" geçmesin.

@@ -9,8 +9,7 @@
     "android": "expo run:android",
     "web": "expo start --web",
     "typecheck": "tsc --noEmit",
-    "lint": "expo lint",
-    "test": "tsx --test test/*.test.ts"
+    "lint": "expo lint"
   },
   "dependencies": {
     "@expo/metro-runtime": "~57.0.19",
@@ -21,6 +20,7 @@
     "expo-asset": "~57.0.15",
     "expo-audio": "~57.0.4",
     "expo-constants": "~57.0.16",
+    "expo-file-system": "~57.0.7",
     "expo-font": "~57.0.0",
     "expo-haptics": "~57.0.0",
     "expo-keep-awake": "~57.0.2",

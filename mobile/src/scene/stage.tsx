@@ -14,7 +14,8 @@ import { useSession } from '@/store/session';
 import { themeOf } from '@/theme';
 import { Page } from './web';
 import type { PageHandle } from './web';
-import { CAR_STILL, GARAGE_STILL, STAGE_PAGE } from './assets';
+import { figureOf } from './pixels';
+import { CAR_STILL, STAGE_PAGE } from './assets';
 
 interface Spot { x: number; y: number; h?: number }
 /** Shares of the stage's width and height, told by the page. */
@@ -55,7 +56,7 @@ export function carMessage(team: string, car: Car, sponsors: Partial<Record<Zone
   };
 }
 
-export function Stage({ team, car, sponsors, no, level, night, wet, wall, style, touch }: { wall: string; team: string; car: Car; sponsors: Partial<Record<ZoneKey, SponsorDeal>>; no: number; level: number; night: boolean; wet: boolean; style?: StyleProp<ViewStyle>; touch?: boolean }) {
+export function Stage({ team, car, sponsors, no, level, night, wet, wall, left, right, style, touch }: { left: string; right: string; wall: string; team: string; car: Car; sponsors: Partial<Record<ZoneKey, SponsorDeal>>; no: number; level: number; night: boolean; wet: boolean; style?: StyleProp<ViewStyle>; touch?: boolean }) {
   const page = useRef<PageHandle>(null);
   const [ready, setReady] = useState(false);
   const { scene, focus, fit, aero, live } = useStage();
@@ -66,6 +67,13 @@ export function Stage({ team, car, sponsors, no, level, night, wet, wall, style,
   const fitted = useRef(0);
   useEffect(() => { if (ready) send({ type: 'scene', scene, garageLevel: level, time: night ? 'night' : 'day', wet, wall }); }, [ready, scene, level, night, wet, wall]);
   useEffect(() => { if (ready) send(JSON.parse(key) as object); }, [ready, key]);
+  // The two who stand beside the car: the player on the left, Selin on the right.
+  useEffect(() => {
+    if (!ready || scene !== 'garage') return;
+    let on = true;
+    void Promise.all([figureOf(left, team, 0.5), figureOf(right, team, 0.47)]).then(([a, b]) => { if (on) send({ type: 'people', left: a, right: b }); });
+    return () => { on = false; };
+  }, [ready, scene, team, left, right]);
   useEffect(() => { if (ready) send({ type: 'focus', part: focus }); }, [ready, focus, scene]);
   useEffect(() => { if (ready) send({ type: 'aero', mode: aero }); }, [ready, aero]);
   useEffect(() => {
@@ -90,7 +98,6 @@ export function Stage({ team, car, sponsors, no, level, night, wet, wall, style,
       {!ready && (
         <Animated.View exiting={FadeOut.duration(350)} style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: '66%', backgroundColor: themeOf(team).floor }} />
-          {GARAGE_STILL[level] && scene === 'garage' ? <Image source={GARAGE_STILL[level]} style={[StyleSheet.absoluteFill, { opacity: 0 }]} /> : null}
           {CAR_STILL[team] && <Image source={CAR_STILL[team]} style={{ position: 'absolute', left: '-14%', right: '-4%', bottom: '-2%', height: '69%', width: undefined }} resizeMode="contain" />}
         </Animated.View>
       )}
