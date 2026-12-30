@@ -25,7 +25,7 @@ export function Slider({ label, ends, value, band, onChange, onDone, disabled }:
     <View>
       <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}>
         <T v="h3">{label}</T>
-        <T c={inside ? C.ink2 : C.bad} style={{ fontFamily: inside ? F.text : F.bold, fontSize: 14, lineHeight: 18 }}>{inside ? 'Bandın içinde' : 'Bandın dışında'}</T>
+        <T c={inside ? C.ink2 : C.bad} style={{ fontFamily: inside ? F.text : F.bold, fontSize: 14, lineHeight: 18 }}>{inside ? 'Doğru aralıkta' : 'Aralığın dışında'}</T>
       </View>
       <GestureDetector gesture={Gesture.Exclusive(pan, tap)}>
         <View

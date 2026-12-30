@@ -7,6 +7,7 @@ import { useEffect, useRef, useState } from 'react';
 import { AppState, Image, StyleSheet, View } from 'react-native';
 import Animated, { FadeOut, interpolateColor, useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import { TEAMS } from '@pitwall/shared';
+import { useIsFocused } from 'expo-router';
 import { useSession } from '@/store/session';
 import { themeOf } from '@/theme';
 import { useLayout } from '@/ui/layout';
@@ -69,6 +70,9 @@ export function TitleScene({ hold, onTeam }: { /** somebody is typing: the light
     // eslint-disable-next-line react-hooks/exhaustive-deps -- `change` only touches state
   }, [live, hold, calm]);
   useEffect(() => { if (begun) send({ type: 'title', hold, calm }); }, [begun, hold, calm]);
+  // Under the lobby this scene would keep driving for nobody.
+  const focused = useIsFocused();
+  useEffect(() => { if (begun) send({ type: focused ? 'play' : 'pause' }); }, [begun, focused]);
   useEffect(() => {
     const sub = AppState.addEventListener('change', (s) => send({ type: s === 'active' ? 'play' : 'pause' }));
     return () => sub.remove();

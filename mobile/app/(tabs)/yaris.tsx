@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useLayout, usePage } from '@/ui/layout';
 import { SETUP, lapTime, lastName, outlineOf, raceTarget, seatDrivers, teamInfo, trackOf } from '@pitwall/shared';
@@ -75,7 +75,7 @@ function Weather() {
         <Svg width={34} height={34} viewBox="0 0 24 24">{wet ? <Path d="M12 2.5c4 5.2 6.6 8.6 6.6 12a6.6 6.6 0 0 1-13.2 0c0-3.4 2.6-6.8 6.6-12z" fill={c} /> : <><Circle cx={12} cy={12} r={5.2} fill={c} /><Path d="M12 1.5v3.4M12 19.1v3.4M1.5 12h3.4M19.1 12h3.4M4.6 4.6L7 7M17 17l2.4 2.4M4.6 19.4L7 17M17 7l2.4-2.4" stroke={c} strokeWidth={2.4} /></>}</Svg>
         <T c={c} style={{ fontFamily: F.wide, fontSize: 43.5, lineHeight: 51}}>%{rain}</T>
       </View>
-      <T style={{ flex: 1 }}>{wet ? 'Yarışta yağmur ihtimali.' : 'Yağmur ihtimali, kuru görünüyor.'} Pist {wear}, {pass}. Beklenen: bir araç ilk {raceTarget(v.me.goal)}.</T>
+      <T style={{ flex: 1 }}>{wet ? 'Yarışta yağmur ihtimali.' : 'Yağmur ihtimali, kuru görünüyor.'} Pist {wear}, {pass}. Bu yarıştan beklenen: bir araç ilk {raceTarget(v.me.goal)}.</T>
     </Band>
   );
 }
@@ -152,24 +152,31 @@ function Grid() {
   );
 }
 
-function Plan() {
+/** The plan as it is being changed, and the one button that makes it count. It is held by the page, so that the button can stay in sight. */
+function usePlan() {
   const v = useView();
   const act = useLeague((s) => s.act);
   const busy = useLeague((s) => s.busy);
   const round = v.rounds[v.round - 1];
-  const track = trackOf(round.track);
   const server = JSON.stringify([v.round, v.season, v.me.plan.quali, v.me.plan.drivers]);
   const [quali, setQuali] = useState<QualiRisk>(v.me.plan.quali);
   const [drivers, setDrivers] = useState<[DriverPlan, DriverPlan]>(v.me.plan.drivers);
-  const [i, setI] = useState<0 | 1>(0);
   useEffect(() => {
     const [, , q, d] = JSON.parse(server) as [number, number, QualiRisk, [DriverPlan, DriverPlan]];
     setQuali(q);
     setDrivers(d);
   }, [server]);
-  const seats = seatDrivers(v.me);
   const changed = JSON.stringify([quali, drivers]) !== JSON.stringify([v.me.plan.quali, v.me.plan.drivers]);
+  const open = !v.me.plan.own || changed;
   const approve = <Btn label={v.me.plan.own && !changed ? 'Plan onaylı' : v.me.plan.own ? 'Değişikliği onayla' : 'Planı onayla'} disabled={busy || (v.me.plan.own && !changed)} onPress={() => void act({ do: 'plan', quali, drivers }).then((ok) => ok && say('Plan duvara asıldı.', 'good'))} />;
+  return { quali, setQuali, drivers, setDrivers, open, approve, round };
+}
+function Plan({ plan }: { plan: ReturnType<typeof usePlan> }) {
+  const v = useView();
+  const { quali, setQuali, drivers, setDrivers, round } = plan;
+  const track = trackOf(round.track);
+  const [i, setI] = useState<0 | 1>(0);
+  const seats = seatDrivers(v.me);
   return (
     <>
       {v.step === 0 && (
@@ -196,7 +203,7 @@ function Plan() {
       </View>
       <Ground style={{ paddingBottom: 22 }}>
         <Strategy key={i} driver={seats[i]} car={v.me.car} track={track} tyreKnow={v.me.knowledge.tyre / 100} plan={drivers[i]} onChange={(p) => setDrivers(i === 0 ? [p, drivers[1]] : [drivers[0], p])} />
-        <View style={{ paddingHorizontal: S.edge, paddingTop: 20, gap: 10 }}>{approve}<T v="small" c={C.ink2} style={{ fontSize: 14 }}>{v.step === 0 ? `Ayar saat ${hhmm(round.qualiAt)} olunca mühürlenir. Strateji ışıklar sönene kadar değişir.` : 'Işıklar sönene kadar değiştirebilirsin.'}</T></View>
+        <View style={{ paddingHorizontal: S.edge, paddingTop: 20, gap: 10 }}><T v="small" c={C.ink2} style={{ fontSize: 14 }}>{v.step === 0 ? `Ayar saat ${hhmm(round.qualiAt)} olunca mühürlenir. Strateji ışıklar sönene kadar değişir.` : 'Işıklar sönene kadar değiştirebilirsin.'}</T></View>
       </Ground>
     </>
   );
@@ -208,16 +215,21 @@ export default function RaceWeek() {
   const now = useNow(1000);
   const start = v.race?.startAt ?? 0;
   const racing = v.phase === 'racing';
+  const plan = usePlan();
+  const first = useLocalSearchParams<{ plan?: string }>().plan === '1';
   return (
-    <Page tab share={0.42} head={<Hero />}>
+    <Page tab share={0.42} head={<Hero />} foot={racing && v.step <= 1 && plan.open ? <View style={{ backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line, paddingHorizontal: S.edge, paddingVertical: 10 }}>{plan.approve}</View> : undefined}>
+      {/* Whoever came to change the plan finds it at once. */}
+      {racing && v.step <= 1 && first && <Plan plan={plan} />}
       {!racing ? <Band title="Sezon bitti"><T c={C.ink2}>Yeni takvim kış arasının sonunda açıklanacak.</T></Band> : v.step === 2 ? (
         <Band title={now < start ? 'Formasyon turu' : 'Yarış sürüyor'}><Kerb value={(now - start) / ((v.race?.lapMs ?? 1) * (v.race?.laps ?? 1))} /><Btn label="Pit duvarına geç" style={{ marginTop: 16 }} onPress={() => router.push('/canli')} /></Band>
       ) : <Weather />}
       {racing && v.step <= 1 && v.me.drop.some((x) => x > 0) && <Band style={{ paddingTop: 14, paddingBottom: 14 }}><T v="strong" c={C.bad}>{v.me.drop.map((x, i) => (x ? `${lastName(seatDrivers(v.me)[i].name)} yeni motor için ${x} sıra geriden başlar.` : '')).filter(Boolean).join(' ')}</T></Band>}
       {racing && v.step >= 1 && <Grid />}
       {racing && <DuelCard quiet />}
-      {racing && v.step === 0 && <><Practice /><Setup /></>}
-      {racing && v.step <= 1 && <Plan />}
+      {racing && v.step === 0 && <Practice />}
+      {racing && v.step <= 1 && !first && <Plan plan={plan} />}
+      {racing && v.step === 0 && <Setup />}
       {v.last && (
         <Tap accessibilityLabel="Son yarışın sonucunu aç" onPress={() => router.push('/sonuc')} style={{ flexDirection: 'row', alignItems: 'center', gap: 13, paddingHorizontal: S.edge, paddingVertical: 18 }}>
           <TeamMark team={v.last.rows[0].team} size={34} />

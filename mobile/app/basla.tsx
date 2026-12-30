@@ -71,11 +71,11 @@ export default function Start() {
     if (!r.ok) return say(r.text, 'bad');
     router.replace('/');
   };
-  const link = (label: string, go: () => void) => <Tap accessibilityLabel={label} onPress={go} style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}><T c="#FFFFFF" style={{ fontFamily: F.bold, fontSize: 15.5 }}>{label}</T></Tap>;
+  const link = (label: string, go: () => void) => <Tap accessibilityLabel={label} onPress={go} style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}><T c="#FFFFFF" style={{ fontFamily: F.big, fontSize: 18.5, lineHeight: 23 }}>{label}</T></Tap>;
   const words = (
     <View style={{ gap: l.wide ? 10 : 9 }}>
       <Logo size={l.wide ? Math.min(58, l.width * 0.066) : Math.min(62, l.width * 0.158)} />
-      <T c="#FFFFFF" style={{ fontSize: l.wide ? 16 : 18, lineHeight: l.wide ? 22 : 25, maxWidth: l.wide ? 300 : 330 }}>Takımını al. Her akşam 21.00{'\u2019'}de arkadaşlarına karşı yarış.</T>
+      <T c="#FFFFFF" style={{ fontFamily: F.big, fontSize: l.wide ? 19 : 21.5, lineHeight: l.wide ? 23 : 26, maxWidth: l.wide ? 300 : 330 }}>Takımını al. Her akşam 21.00{'\u2019'}de arkadaşlarına karşı yarış.</T>
       {crowd >= 20 && <T c="#FFFFFF" style={{ fontFamily: F.bold, fontSize: 15 }}>Şu an {num(crowd)} patron ızgarada</T>}
     </View>
   );

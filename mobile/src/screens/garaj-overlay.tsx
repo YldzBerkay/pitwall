@@ -58,7 +58,7 @@ export function GarageOverlay({ height }: { height: number }) {
   const step = nextStep(v, now);
   const moment = nextMoment(v, now);
   const room = garageRoom(width, height, top);
-  const goal = v.me.goal === 1 ? 'hedef şampiyonluk' : `hedef ilk ${v.me.goal}`;
+  const goal = v.me.goal === 1 ? 'hedef şampiyonluk' : `sezon hedefi ilk ${v.me.goal}`;
   const time = moment ? pieces(moment.at - now) : [];
   const figure = { fontFamily: F.say, fontSize: 21.5, lineHeight: 26, color: t.on };
   return (

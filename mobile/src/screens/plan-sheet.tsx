@@ -26,7 +26,7 @@ export function PlanSheet({ open, onClose }: { open: boolean; onClose: () => voi
     if (await act({ do: 'plan', quali, drivers })) say('Plan duvara asıldı.', 'good');
   };
   return (
-    <Sheet open={open} onClose={onClose} title="Yarış planı" note={`${trackOf(round.track).name}, yağmur ihtimali %${rain}.`} foot={<><Btn label="Planı onayla" disabled={busy} onPress={() => void approve()} /><Btn label="Değiştir" kind="quiet" size="s" onPress={() => { onClose(); router.push('/yaris'); }} /></>}>
+    <Sheet open={open} onClose={onClose} title="Yarış planı" note={`${trackOf(round.track).name}, yağmur ihtimali %${rain}.`} foot={<><Btn label="Planı onayla" disabled={busy} onPress={() => void approve()} /><Btn label="Değiştir" kind="quiet" size="s" onPress={() => { onClose(); router.push({ pathname: '/yaris', params: { plan: '1' } }); }} /></>}>
       <View style={{ gap: 18 }}>
         {seatDrivers(v.me).map((d, i) => (
           <View key={d.id} style={{ gap: 8 }}>
