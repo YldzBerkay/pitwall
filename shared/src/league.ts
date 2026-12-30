@@ -225,7 +225,7 @@ export const rivalsOf = (l: League, t: TeamState): TeamKey[] => {
 
 // ── Market ─────────────────────────────────────────────────────────────────
 
-export const MARKET_DRIVERS = 11;
+export const MARKET_DRIVERS = 14;
 export const MARKET_STAFF = 7;
 
 export function refreshMarket(l: League, at: number): void {

@@ -93,7 +93,7 @@ export function TitleScene({ hold, onTeam }: { /** somebody is typing: the light
             <>
               <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: l.wide ? '30%' : '34%', backgroundColor: themeOf(team).night2 }} />
               <View style={{ position: 'absolute', left: 0, right: 0, bottom: l.wide ? '30%' : '34%', height: l.height * (l.wide ? 0.36 : 0.2), backgroundColor: themeOf(team).board }} />
-              <View style={{ position: 'absolute', top: l.height * (l.wide ? 0.07 : 0.26), left: l.wide ? l.width * 0.56 : 0, right: 0, alignItems: 'center' }}><Lights on={lamp} /></View>
+              <View style={{ position: 'absolute', top: l.height * (l.wide ? 0.07 : 0.31), left: l.wide ? l.width * 0.56 : 0, right: 0, alignItems: 'center' }}><Lights on={lamp} /></View>
               {CAR_STILL[team] && <Animated.Image key={team} source={CAR_STILL[team]} resizeMode="contain" style={{ position: 'absolute', left: l.wide ? l.width * 0.04 : -l.width * 0.02, bottom: l.height * (l.wide ? 0.08 : 0.22), width: w, height: w * 0.52 }} />}
             </>
           )}

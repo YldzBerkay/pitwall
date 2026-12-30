@@ -27,7 +27,7 @@ export const PACE_LABEL: Record<PaceMode, string> = { save: 'Koru', normal: 'Tem
 
 /** Share of a lap that one point of car or driver is worth. */
 export const K_CAR = 0.00078;
-export const K_DRIVER = 0.0003;
+export const K_DRIVER = 0.00025;
 /** Fresh tyre against a fresh soft one, share of a lap. */
 const FRESH: Record<Compound, number> = { soft: 0, medium: 0.0055, hard: 0.0105, inter: 0.0, wet: 0.0 };
 /** Loss per lap of age, share of a lap. */

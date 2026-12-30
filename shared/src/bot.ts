@@ -157,7 +157,7 @@ function market(l: League, t: TeamState, r: Rand, at: number): void {
     const d = m.person as typeof weaker;
     const better = overall(d) - overall(weaker);
     // A place gained is worth money every race that is left; a young one keeps its price.
-    const earns = better * (0.055 + rich * 0.09) * left * (prizeOf(5, false) - prizeOf(12, false)) + (d.potential - overall(d)) * (t.bot === 'talent' ? 0.32 : 0.12);
+    const earns = better * (0.055 + rich * 0.04) * left * (prizeOf(5, false) - prizeOf(12, false)) + (d.potential - overall(d)) * (t.bot === 'talent' ? 0.32 : 0.12);
     const resale = (t.bot === 'trader' ? 0.92 : 0.6) * driverValue(d) + (better > 0 ? 0.35 * driverValue(weaker) : 0);
     return { m, d, better, s: (earns + resale - m.price) * (1 + gauss(r) * 0.2 * (1.3 - t.botSkill)) };
   }).filter((x) => x.s > 0.4 && x.m.price <= free && (x.better >= 2 || (t.bot === 'trader' && x.m.price < driverValue(x.d) * 0.93) || (t.bot === 'talent' && x.d.age <= 22 && x.d.potential >= 84))).sort((x, y) => y.s - x.s);
