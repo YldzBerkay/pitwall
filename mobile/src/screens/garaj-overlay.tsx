@@ -33,7 +33,7 @@ export function GarageOverlay({ height }: { height: number }) {
   return (
     <View style={{ flex: 1, pointerEvents: 'box-none' }}>
       <View style={{ position: 'absolute', top: top + 4, left: S.edge, right: 4, flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', pointerEvents: 'box-none' }}>
-        <Tap accessibilityLabel={`${teamInfo(v.me.key).name}, ${v.config.name}. Takımlarını aç`} onPress={() => router.push('/ligler')} style={{ minHeight: 48, justifyContent: 'center', maxWidth: width * 0.56 }}>
+        <Tap accessibilityLabel={`${teamInfo(v.me.key).name}, ${v.config.name}. Takımlarını aç`} onPress={() => router.push('/lobi')} style={{ minHeight: 48, justifyContent: 'center', maxWidth: width * 0.56 }}>
           <T c={t.on} numberOfLines={1} style={{ fontFamily: F.wideBold, fontSize: 17, lineHeight: 21 }}>{teamInfo(v.me.key).name}</T>
           <T v="small" c={t.on} numberOfLines={1}>{v.config.name}, hedef {v.me.goal === 1 ? 'şampiyonluk' : `ilk ${v.me.goal}`}</T>
         </Tap>

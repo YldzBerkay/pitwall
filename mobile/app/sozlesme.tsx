@@ -1,18 +1,20 @@
 /** The only thing the game asks for before it begins: a name under a contract. */
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Image, KeyboardAvoidingView, Platform, ScrollView, View } from 'react-native';
 import { Redirect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { ChevronLeft } from 'lucide-react-native';
-import { seasonGoal, teamInfo } from '@pitwall/shared';
-import { post } from '@/api/client';
+import { lastName, money, seasonGoal, teamInfo, trackOf } from '@pitwall/shared';
+import { get, post } from '@/api/client';
+import type { Peek } from '@/api/types';
 import { CAR_STILL } from '@/scene/assets';
 import { useLeague } from '@/store/league';
-import { useSession } from '@/store/session';
+import { serverNow, useSession } from '@/store/session';
 import { C, F, S, ThemeContext, themeOf } from '@/theme';
 import { useLayout } from '@/ui/layout';
 import { Btn, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
+import { span } from '@/ui/time';
 import { Field } from './basla';
 
 const NAMES = ['Geç Fren', 'Son Viraj', 'Taze Lastik', 'Sessiz Telsiz', 'Mor Sektör', 'Temiz Hava', 'Erken Pit', 'Kuru Hat', 'Beşinci Işık', 'Uzun Düzlük', 'Çift Duruş', 'Kerb Ustası', 'İlk Cep', 'Damalı', 'Yağmur Usta', 'Gece Vardiyası'];
@@ -27,7 +29,17 @@ export default function Contract() {
   const [error, setError] = useState('');
   const info = teamInfo(team);
   const t = themeOf(team);
-  const goal = seasonGoal(info.expected);
+  const [peek, setPeek] = useState<Peek | null>(null);
+  useEffect(() => { if (code) void get<Peek>(`/league/peek?code=${code}`).then((r) => r.ok && setPeek(r.data)); }, [code]);
+  const seat = peek?.teams.find((x) => x.key === team);
+  const goal = seat?.goal ?? seasonGoal(info.expected);
+  const terms: [string, string][] = [
+    ['Lig', peek ? `${peek.name}, ${peek.teams.filter((x) => !x.free).length} kişi` : 'Yeni açılıyor, ilk koltuk senin'],
+    ['Hedef', goal === 1 ? 'şampiyonluk' : `sezonu ilk ${goal} içinde bitirmek`],
+    ['Kasa', money(seat?.money ?? info.money)],
+    ...(peek ? [['İlk yarışın', `${trackOf(peek.track).country}, ${span(peek.raceAt - serverNow())} sonra`] as [string, string]] : []),
+    ...(seat ? [['Sürücülerin', seat.drivers.map((d) => `${lastName(d.name)} ${d.overall}`).join(' ve ')] as [string, string]] : []),
+  ];
   const clean = name.trim().replace(/\s+/g, ' ');
   const sign = async () => {
     setBusy(true);
@@ -57,8 +69,11 @@ export default function Contract() {
   const paper = (
     <View style={{ backgroundColor: C.card, borderRadius: 4, paddingHorizontal: 22, paddingTop: 20, paddingBottom: 22, transform: [{ rotate: '-0.7deg' }] }}>
       <T v="h1">Sözleşme</T>
-      <T style={{ marginTop: 10, fontSize: 16, lineHeight: 23 }}>{info.name}, {info.city}. Aşağıda imzası olan kişi bugünden itibaren takımın patronudur. {goal === 1 ? 'Takım ondan şampiyonluk bekler' : `Takım ondan sezonu ilk ${goal} içinde bitirmesini bekler`}, o da takımdan her sabah sıcak kahve.</T>
-      <View style={{ height: 78, justifyContent: 'flex-end', borderBottomWidth: 2, borderBottomColor: C.ink, marginTop: 6 }}>
+      <T style={{ marginTop: 8, fontSize: 15.5, lineHeight: 21.5 }}>{info.name}, {info.city}. Aşağıda imzası olan kişi bugünden itibaren takımın patronudur.</T>
+      <View style={{ marginTop: 8 }}>
+        {terms.map(([k, v]) => <View key={k} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, paddingVertical: 5, borderTopWidth: 1, borderTopColor: C.line }}><T v="small" c={C.ink2} style={{ width: 88, fontSize: 14 }}>{k}</T><T v="strong" style={{ flex: 1 }}>{v}</T></View>)}
+      </View>
+      <View style={{ height: 58, justifyContent: 'flex-end', borderBottomWidth: 2, borderBottomColor: C.ink }}>
         <T c={t.ink} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.wide, fontSize: 32, lineHeight: 40, letterSpacing: -1.2, transform: [{ skewX: '-14deg' }, { rotate: '-3deg' }], marginLeft: 10, marginBottom: 4 }}>{clean || ' '}</T>
       </View>
       <T v="small" c={C.ink2} style={{ marginTop: 6 }}>İmza</T>

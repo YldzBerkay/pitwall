@@ -24,7 +24,7 @@ export default function Gate() {
     });
   }, [token, again]);
   if (!token) return <Redirect href="/basla" />;
-  if (home && home.leagues.length === 0) return <Redirect href="/takim-sec" />;
+  if (home && home.leagues.length === 0) return <Redirect href="/lobi" />;
   if (home && current && view?.id === current) return <Redirect href="/garaj" />;
   const text = trouble ?? lost;
   return (

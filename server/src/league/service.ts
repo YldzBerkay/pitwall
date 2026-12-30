@@ -2,8 +2,8 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
 import { LEAGUE_ADS, LEAGUE_ADS_HOURS, LEAGUE_PRICE, TEAM_KEYS, createLeague, join, leave, teamList } from '@pitwall/shared';
-import type { League, LeagueLength } from '@pitwall/shared';
-import { withTransaction } from '../db/pool.ts';
+import type { League, LeagueLength, OpenLeague } from '@pitwall/shared';
+import { query, withTransaction } from '../db/pool.ts';
 import { moveJeton } from '../store/wallet.ts';
 import { inLeague, insertLeague } from './store.ts';
 
@@ -46,6 +46,19 @@ const enrol = async (client: PoolClient, id: string, userId: string, team: strin
 };
 
 export interface Player { id: string; name: string }
+
+/** The public leagues somebody may still walk into, the fullest first. Open to people without an account: no names in it, only how many. */
+export async function openLeagues(utcOffset: number): Promise<OpenLeague[]> {
+  const wish = (((PUBLIC_HOUR * 60 - utcOffset) % 1440) + 1440) % 1440;
+  const { rows } = await query<{ code: string; name: string; humans: number; taken: string[]; round: number; rounds: number; next: { raceAt: number; track: string } | null; near: boolean }>(
+    `select code, name, humans, taken, round, rounds, state->'rounds'->(round - 1) as next, least(abs(race_utc - $2), 1440 - abs(race_utc - $2)) <= 60 as near
+       from leagues
+      where phase = 'racing' and not is_private and season = 1 and round <= greatest(1, rounds * $1::float8) and humans < $3
+      order by near desc, humans desc, round asc limit 24`,
+    [OPEN_SHARE, wish, TEAM_KEYS.length],
+  );
+  return rows.filter((r) => r.next).map((r) => ({ code: r.code, name: r.name, humans: r.humans, free: TEAM_KEYS.filter((k) => !r.taken.includes(k)), round: r.round, rounds: r.rounds, raceAt: r.next!.raceAt, track: r.next!.track, near: r.near }));
+}
 
 /** The player picks a team; the server finds a league where it is free, with as many people as possible, or opens one. */
 export async function quickJoin(player: Player, team: string, utcOffset: number, now: number): Promise<{ id: string; opened: boolean }> {

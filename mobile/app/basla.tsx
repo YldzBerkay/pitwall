@@ -71,7 +71,7 @@ export default function Start() {
   const buttons = (
     <View style={{ gap: 4 }}>
       <Animated.View key={team} entering={FadeInUp.duration(260)}><T c="#FFFFFF" style={{ fontFamily: F.wideBold, fontSize: 17, lineHeight: 23, marginBottom: 8 }}>{teamInfo(team).name} patron arıyor</T></Animated.View>
-      <Btn label="Takımını seç" onPress={() => router.push({ pathname: '/takim-sec', params: { ilk: team } })} kind={t.btn === t.main ? 'main' : 'light'} />
+      <Btn label="Oyna" onPress={() => router.push('/lobi')} kind={t.btn === t.main ? 'main' : 'light'} />
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: l.wide ? 2 : 8 }}>{link('Deneme yarışı', () => router.push('/deneme'))}{link('Kodum var', () => setAsk('code'))}{link('Hesabım var', () => setAsk('account'))}</View>
     </View>
   );

@@ -18,4 +18,5 @@ export * from './commentary';
 export * from './tr';
 export * from './view';
 export * from './trial';
+export * from './lobby';
 export * from './regions';

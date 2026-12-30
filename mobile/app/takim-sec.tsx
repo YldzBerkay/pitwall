@@ -41,7 +41,7 @@ export default function PickTeam() {
     void get<Peek>(`/league/peek?code=${code}`).then((r) => {
       if (!r.ok) return say(r.text, 'bad');
       setPeek(r.data);
-      const free = r.data.teams.find((x) => x.free);
+      const free = r.data.teams.find((x) => x.free && x.key === ilk) ?? r.data.teams.find((x) => x.free);
       if (free) choose(free.key);
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per code

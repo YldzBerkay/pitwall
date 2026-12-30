@@ -1,6 +1,7 @@
 /** Everything the app asks about leagues. Times are the server's; the app never decides what the clock says. */
 import {
   DAILY_MONEY, ERROR_TEXT, LEAGUE_ADS, act, actPaid, advance, canSkip, lapAt, liveOf, roundNow, setupWord, standingOf, teamList, viewOf,
+  overall, seatDrivers,
 } from '@pitwall/shared';
 import type { Command, League } from '@pitwall/shared';
 import { loadUser } from '../auth/userRepo.ts';
@@ -9,7 +10,7 @@ import { verifySession } from '../auth/jwt.ts';
 import { query, withTransaction } from '../db/pool.ts';
 import type { RequestContext, RouteResult, Router } from '../http/router.ts';
 import { moveJeton } from '../store/wallet.ts';
-import { LeagueError, joinByCode, leagueAds, leaveLeague, openLeague, quickJoin } from './service.ts';
+import { LeagueError, joinByCode, leagueAds, leaveLeague, openLeague, openLeagues, quickJoin } from './service.ts';
 import type { NewLeague } from './service.ts';
 import { inLeague, memberTeam, readLeague, withLeague } from './store.ts';
 
@@ -146,11 +147,12 @@ export function registerLeagueRoutes(router: Router): void {
 
   router.post('/league/quick', signedIn((ctx, user) => guard(async () => ({ status: 200, body: await quickJoin(playerOf(user), str(ctx.body.team), Number(ctx.body.utcOffset), Date.now()) }))));
 
-  /** What the choice of a public team looks like: how many people wait where. */
-  router.get('/league/open', signedIn(async () => {
-    const { rows } = await query<{ humans: number; round: number; taken: string[] }>(`select humans, round, taken from leagues where phase = 'racing' and not is_private and season = 1 and round <= greatest(1, rounds * 0.34) order by humans desc limit 20`);
-    return { status: 200, body: { leagues: rows } };
-  }));
+  /** The lobby's list. Open to everybody: a newcomer looks around before giving a name. */
+  router.get('/league/open', async (ctx) => {
+    const offset = Number(ctx.url.searchParams.get('utcOffset') ?? 180);
+    if (!Number.isInteger(offset) || Math.abs(offset) > 840) return err(400, 'invalid', TEXT.invalid);
+    return { status: 200, body: { leagues: await openLeagues(offset) } };
+  });
 
   router.post('/league/create', signedIn((ctx, user) => guard(async () => ({ status: 201, body: await openLeague(playerOf(user), ctx.body as unknown as NewLeague & Record<string, unknown>, Date.now()) }))));
 
@@ -164,7 +166,8 @@ export function registerLeagueRoutes(router: Router): void {
       status: 200,
       body: {
         id: l.id, code: row.code, name: l.config.name, raceHour: l.config.raceHour, utcOffset: l.config.utcOffset, length: l.config.length, fair: l.config.fair, season: l.season, round: roundNow(l).n, rounds: l.rounds.length, phase: l.phase,
-        teams: teamList(l).map((t) => ({ key: t.key, manager: t.manager, free: t.userId === null, expected: t.expected, goal: t.goal, position: standingOf(l, t.key) })),
+        raceAt: roundNow(l).raceAt, track: roundNow(l).track,
+        teams: teamList(l).map((t) => ({ key: t.key, manager: t.manager, free: t.userId === null, expected: t.expected, goal: t.goal, position: standingOf(l, t.key), money: t.money, drivers: seatDrivers(t).map((d) => ({ name: d.name, face: d.face, overall: overall(d) })) })),
       },
     };
   });
