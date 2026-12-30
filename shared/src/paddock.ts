@@ -46,6 +46,10 @@ export const LINES: readonly { key: string; group: LineGroup; text: string }[] =
   { key: 'yagmur', group: 'yaris', text: 'Yağmur geliyor, inanın bana.' },
   { key: 'hakem', group: 'yaris', text: 'Hakemler bunu görmedi mi?' },
   { key: 'son', group: 'yaris', text: 'Son turlar. Nefes almak yok.' },
+  // Small talk of the bosses.
+  { key: 'motor', group: 'rakip', text: 'Motoru dinledim, bu sabah iyi uyanmış.' }, { key: 'kahve', group: 'rakip', text: 'Simülatörde rekor kırdık. Kahve makinesini de.' }, { key: 'kanat', group: 'rakip', text: 'Kanadı iki milim indirdik. Göreceğiz.' },
+  { key: 'diz', group: 'rakip', text: 'Dizim sızlıyor. Yağmur var demektir.' }, { key: 'pasta', group: 'rakip', text: 'Toplantı uzadı, pasta bitti.' }, { key: 'taban', group: 'rakip', text: 'Bugün kimse bana tabanı sormasın.' },
+  { key: 'ikisn', group: 'rakip', text: 'Pit ekibi iki saniyenin altını gördü. Bir kere.' }, { key: 'uyku', group: 'rakip', text: 'Mühendislerim uyumuyor. İyiye işaret mi, bilmiyorum.' }, { key: 'radyo', group: 'rakip', text: 'Telsizde şarkı söyleyen kimdi?' },
   // What a player's own rival says, each kind of boss in their own way: ahead of them, behind them, and on the morning of a race.
   { key: 'on_racer', group: 'rakip', text: '{to}, farları yak da yetiş.' }, { key: 'arka_racer', group: 'rakip', text: '{to}, bugün senin. Yarın bakarız.' }, { key: 'sabah_racer', group: 'rakip', text: '{to}, bu akşam yanından geçerken selam veririm.' },
   { key: 'on_trader', group: 'rakip', text: '{to}, sürücünü satarsan ilk beni ara.' }, { key: 'arka_trader', group: 'rakip', text: '{to}, o sürücüyü kaça aldın sen?' }, { key: 'sabah_trader', group: 'rakip', text: '{to}, pazarda aynı isme bakıyoruz galiba.' },
@@ -325,7 +329,11 @@ export function paddockTick(l: League, at: number): void {
     }
     if (r() < 0.25) botVote(l, t);
     needle(l, t, r, at);
-    if (r() < 0.012) say(l, t, ['gunaydin', 'hafta', 'isik', 'paket', 'cay'][Math.floor(r() * 5)], undefined, at);
+    if (r() < 0.012) {
+      // Nobody repeats what the paddock has heard in the last two days.
+      const fresh = SMALL_TALK.filter((k) => !l.wire.some((w) => w.key === k && at - w.at < 48 * HOUR));
+      if (fresh.length) say(l, t, fresh[Math.floor(r() * fresh.length)], undefined, at);
+    }
   }
 }
 /** Every player has one rival for the season: the bot that was expected nearest to them. */
@@ -345,6 +353,8 @@ function needle(l: League, t: TeamState, r: Rand, at: number): void {
     if (r() < 0.09 && !duelOf(l, p.key) && !l.duels.some((d) => d.b === p.key && d.state === 'asked')) askDuel(l, t, p.key);
   }
 }
+
+const SMALL_TALK = ['gunaydin', 'hafta', 'isik', 'paket', 'cay', 'motor', 'kahve', 'kanat', 'diz', 'pasta', 'taban', 'ikisn', 'uyku', 'radyo'];
 
 /** Before the ballot closes every bot has voted. */
 export const allBotsVote = (l: League): void => { for (const t of teamList(l)) if (!t.userId) botVote(l, t); };

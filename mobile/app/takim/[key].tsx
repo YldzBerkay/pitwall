@@ -7,7 +7,7 @@ import { BOSSES,
 } from '@pitwall/shared';
 import type { Driver, PartKey } from '@pitwall/shared';
 import { CAR_STILL } from '@/scene/assets';
-import { Bust, Face } from '@/scene/portrait';
+import { Face } from '@/scene/portrait';
 import { OfferSheet, SaySheet } from '@/screens/paddock';
 import { useLeague, useView } from '@/store/league';
 import { C, F, ThemeContext, themeOf } from '@/theme';
@@ -50,7 +50,13 @@ function TeamPage() {
   return (
     <ThemeContext.Provider value={t}>
       <View style={{ flex: 1 }}>
-        <Page pad share={0.42} head={<Head title={info.name} note={x.manager ? `${x.manager}, takım patronu` : `${BOSSES[x.key].name}, takım patronu (bot). ${BOT_LABEL[x.bot]}.`} right={!x.manager ? <Bust alive id={BOSSES[x.key].face} team={x.key} width={74} height={70} style={{ marginBottom: -14, marginRight: -6 }} /> : undefined}>
+        <Page pad share={0.42} head={<Head title={info.name} note={x.manager ? `${x.manager}, takım patronu` : undefined}>
+          {!x.manager && (
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 4 }}>
+              <Face id={BOSSES[x.key].face} team={x.key} size={58} />
+              <View style={{ flex: 1 }}><T c={t.on} numberOfLines={1} style={{ fontFamily: F.say, fontSize: 21, lineHeight: 25 }}>{BOSSES[x.key].name}</T><T c={t.on} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 21 }}>takım patronu, bot. {BOT_LABEL[x.bot]}</T></View>
+            </View>
+          )}
           {CAR_STILL[x.key] && <Image source={CAR_STILL[x.key]} resizeMode="contain" accessibilityLabel={`${info.name} aracı`} style={{ width: page.head - 10, height: Math.min(200, page.head * 0.46), marginLeft: -15, marginBottom: page.wide ? 0 : -24, marginTop: page.wide ? 'auto' : 0 }} />}
         </Head>}>
           {!page.wide && <View style={{ height: 14 }} />}
