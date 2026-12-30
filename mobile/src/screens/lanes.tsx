@@ -74,6 +74,19 @@ function Lane({ team, stops, step, again = 0, height, me, mark }: { team: string
   );
 }
 
+/** Appears when the season has been driven through: places and gaps are today's, not those of the road. */
+function Then({ after, again, children }: { after: number; again: number; children: ReactNode }) {
+  const calm = useSession((x) => x.settings.calm);
+  const v = useSharedValue(calm || !after ? 1 : 0);
+  useEffect(() => {
+    if (calm || !after) { v.value = 1; return; }
+    v.value = 0;
+    v.value = withDelay(after, withTiming(1, { duration: 260 }));
+  }, [after, again, calm, v]);
+  const show = useAnimatedStyle(() => ({ opacity: v.value }));
+  return <Animated.View style={[{ flexDirection: 'row', alignItems: 'center', gap: 8 }, show]}>{children}</Animated.View>;
+}
+
 /** Where every row stands for a given order; the player's own is taller. */
 const heightsOf = (order: string[], me: string, h: number, mineH: number, goal = 0): Record<string, number> => {
   let y = 0;
@@ -164,13 +177,14 @@ export function SpeedLanes({ onOpen }: { onOpen: (key: string) => void }) {
   const [lo, hi] = [Math.min(...all) - 1, Math.max(...all)];
   const x = (value: number) => (value - lo) / Math.max(1, hi - lo);
   const step = Math.max(110, Math.min(900, 3000 / Math.max(1, n - 1)));
+  const ends = n > 1 ? 420 + step * (n - 1) : 0;
   const rows = orders.map((o) => heightsOf(o, v.me.key, h, mineH));
   const best = at(n - 1, now[0]);
   const gone = orders[0].indexOf(v.me.key) - now.indexOf(v.me.key);
   return (
     <View style={{ backgroundColor: C.card, ...useBleed(0) }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: S.edge, paddingRight: 6, minHeight: 46 }}>
-        <T c={C.ink2} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 21, flexShrink: 1 }}>{n < 2 || !gone ? 'Tur başına fark. Çizgi, sezon başındaki yer.' : gone > 0 ? `Sezon başından beri ${gone} sıra hızlandın.` : `Sezon başından beri ${-gone} sıra yavaş kaldın.`}</T>
+        <T c={C.ink2} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 21, flexShrink: 1 }}>{n < 2 || !gone ? 'Tur başına fark. Çizgi, sezon başındaki yer.' : gone > 0 ? `Sezon başından beri ${gone} sıra hızlandın.` : `Sezon başından beri ${-gone} sıra geriledin.`}</T>
         <Tap accessibilityLabel="Sezonu baştan oynat" onPress={() => setAgain(again + 1)} style={{ width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}><RotateCcw size={21} color={C.ink} strokeWidth={2.4} /></Tap>
       </View>
       <View style={{ height: h * 10 + mineH }}>
@@ -182,11 +196,11 @@ export function SpeedLanes({ onOpen }: { onOpen: (key: string) => void }) {
             <Climb key={key} ys={rows.map((r) => r[key])} step={step} again={again} height={me ? mineH : h} front={me}>
               <Tap accessibilityLabel={`${i + 1}. hızlı araba ${teamInfo(key).name}${i ? `, turda ${num(gap, 2)} saniye geride` : ''}`} onPress={() => onOpen(key)} style={{ flexDirection: 'row', alignItems: 'center', height: me ? mineH : h, paddingRight: S.edge, gap: 8, backgroundColor: me ? t.main : C.card, borderBottomWidth: me ? 0 : 1, borderBottomColor: C.line }}>
                 {me && <Paint color="#FFFFFF" full />}
-                <T tab c={ink} numberOfLines={1} style={{ width: 32, textAlign: 'right', fontFamily: F.wideBold, fontSize: me ? 18 : i < 3 ? 17 : 14.5, lineHeight: 24 }}>{i + 1}</T>
-                <Move from={n > 1 ? orders[0].indexOf(key) + 1 : 0} to={i + 1} c={me ? t.on : undefined} />
+                <Then after={ends} again={again}><T tab c={ink} numberOfLines={1} style={{ width: 32, textAlign: 'right', fontFamily: F.wideBold, fontSize: me ? 18 : i < 3 ? 17 : 14.5, lineHeight: 24 }}>{i + 1}</T>
+                <Move from={n > 1 ? orders[0].indexOf(key) + 1 : 0} to={i + 1} c={me ? t.on : undefined} /></Then>
                 <T c={ink} numberOfLines={1} style={{ width: 84, fontFamily: me ? F.bold : F.medium, fontSize: me ? 16.5 : 15, lineHeight: 19 }}>{teamInfo(key).short}</T>
                 <Lane team={key} stops={v.speed[key].slice(0, n).map(x)} step={step} again={again} height={me ? mineH : h} me={me} mark />
-                <T tab right c={ink} numberOfLines={1} style={{ width: 66, fontFamily: F.tightBold, fontSize: 16, lineHeight: 22 }}>{i ? `+${num(gap, 2)} sn` : 'en hızlı'}</T>
+                <Then after={ends} again={again}><T tab right c={ink} numberOfLines={1} style={{ width: 66, fontFamily: F.tightBold, fontSize: 16, lineHeight: 22 }}>{i ? `+${num(gap, 2)} sn` : 'en hızlı'}</T></Then>
               </Tap>
             </Climb>
           );

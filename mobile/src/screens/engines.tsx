@@ -1,7 +1,7 @@
 /** Engines at a glance: how many of the season's allowance are used, how fresh the fitted one is, and what the next one costs. */
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
-import { ENGINE_COST, K_CAR, engineCount, engineDrop, engineLoss, lastName, money, num, seatDrivers, trackOf } from '@pitwall/shared';
+import { ENGINE_COST, K_CAR, engineCount, engineDrop, engineFrom, engineLoss, engineRaces, lastName, money, num, seatDrivers, trackOf } from '@pitwall/shared';
 import { Face } from '@/scene/portrait';
 import { useLeague, useView } from '@/store/league';
 import { C, F, S, useTheme } from '@/theme';
@@ -40,6 +40,7 @@ export function Engines() {
   const { me } = v;
   const of = engineCount(v.rounds.length);
   const track = trackOf(v.rounds[v.round - 1].track);
+  const ahead = v.rounds.slice(v.round - 1).map((r) => trackOf(r.track).demand.straight);
   return (
     <View>
       {seatDrivers(me).map((d, i) => {
@@ -49,6 +50,8 @@ export function Engines() {
         const used = of - me.spares[car] + extra;
         const slow = engineLoss(h) * track.demand.straight * K_CAR * track.lapSec;
         const fitting = me.jobs.find((j) => j.kind === 'engine' && j.car === car);
+        const lasts = engineRaces(h, v.rounds.length, ahead);
+        const from = engineFrom(me.spares[car], v.rounds.length, ahead);
         const cost = me.spares[car] > 0 ? 'cezasız' : `${engineDrop(extra)} sıra ceza`;
         const colour = h >= FULL ? C.good : h >= 35 ? '#B97A00' : C.bad;
         return (
@@ -67,6 +70,10 @@ export function Engines() {
                 <T c={colour} style={{ fontFamily: F.big, fontSize: 18, lineHeight: 21 }}>{h >= FULL ? 'Tam güç' : `Güç düştü, turda ${num(slow, 2)} sn kayıp`}</T>
                 <T tab style={{ fontFamily: F.say, fontSize: 18, lineHeight: 21 }}>%{Math.round(h)}</T>
               </View>
+            </View>
+            <View style={{ gap: 1 }}>
+              <T c={lasts ? C.ink : C.bad} style={{ fontFamily: F.big, fontSize: 18, lineHeight: 22 }}>{lasts >= ahead.length ? 'Bu motor sezon sonuna yeter' : lasts ? `Bu motor ${lasts} yarış daha gider, ${ahead.length} yarış kaldı` : 'Bu motor bir sonraki yarışta bozulabilir'}</T>
+              {lasts < ahead.length && from !== null && <T c={C.ink2} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 21 }}>{from === 0 ? 'Yenisini şimdi takarsan sezon sonuna yeter' : from >= ahead.length ? 'Yenisini son yarışlara sakla' : `Yenisini ${from} yarış sonra takarsan sezon sonuna yeter`}</T>}
             </View>
             {me.drop[car] ? <T c={C.bad} style={{ fontFamily: F.big, fontSize: 18 }}>Bu yarışa {me.drop[car]} sıra geriden başlıyor</T> : (
               <Btn size="s" kind={h < 35 && me.spares[car] > 0 ? 'main' : 'quiet'} label={fitting ? 'Takılıyor' : h >= 95 ? 'Motor yeni' : 'Yeni motor tak'} note={fitting ? span(fitting.endsAt - v.now) : `${money(ENGINE_COST)}, ${cost}`} disabled={busy || !!fitting || v.step !== 0 || v.phase !== 'racing' || h >= 95 || me.money < ENGINE_COST}

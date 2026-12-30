@@ -486,7 +486,11 @@ export interface RaceResultRow {
   stops: Compound[];
   best: number;
   status: 'finished' | 'crash' | 'heavy' | 'mechanical';
+  /** Seconds won (+) or lost (-) against the middle of the field; only for those who finished. */
+  ledger?: Ledger;
 }
+/** What the pit wall's own decisions were worth: tyres, stops and tempo; the tyre in the rain; the crew's hands; the age of the engine. */
+export interface Ledger { plan: number; wet: number; crew: number; engine: number }
 
 export interface RaceSummary {
   season: number;

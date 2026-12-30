@@ -55,7 +55,7 @@ function visit(l: League, t: TeamState, d: Day, now: number, first: boolean): st
     if (d.personel) go({ do: 'buy', listing: d.personel }, `personel ${d.personel}`);
     if (d.tesis && FAC[d.tesis]) go({ do: 'build', facility: FAC[d.tesis] }, `tesis ${d.tesis}`);
     for (const c of d.motor ?? []) go({ do: 'engine', car: c as 0 | 1 }, `motor ${c}`);
-    for (const x of d.antrenman ?? []) { const p = t.drivers.find((q) => q.id === x); if (p) go({ do: 'train', driverId: x, skill: SKILLS.slice().sort((a, b) => p.skills[a] - p.skills[b])[0] === 'pace' ? 'pace' : 'pace' }, `antrenman ${x}`); }
+    for (const x of d.antrenman ?? []) { const [id, name] = x.split(':'); const p = t.drivers.find((q) => q.id === id); if (!p) { no.push(`antrenman ${x}: bilinmiyor`); continue; } const skill = ({ hiz: 'pace', yaris: 'race', lastik: 'tyre', yagmur: 'wet', kalkis: 'start', odak: 'focus' } as Record<string, string>)[name ?? 'hiz'] ?? 'pace'; go({ do: 'train', driverId: id, skill: (SKILLS as readonly string[]).includes(skill) ? skill : 'pace' } as never, `antrenman ${x}`); }
     act(l, t.key, { do: 'crew' }, now); if (t.choice?.pick === null) act(l, t.key, { do: 'choose', pick: 0 }, now); if (l.vote) act(l, t.key, { do: 'vote', rule: l.vote.options[0] }, now);
     if (d.gelecek) go({ do: 'future', approach: 'safe' }, 'gelecek sezon');
   }
@@ -66,6 +66,8 @@ function visit(l: League, t: TeamState, d: Day, now: number, first: boolean): st
 }
 if (cmd === 'kur') {
   fs.mkdirSync(dir, { recursive: true });
+  // Plans of an earlier game would be taken for today's.
+  for (const k of Object.keys(LEAGUES)) fs.rmSync(path.join(dir, `${k}-in`), { recursive: true, force: true });
   Object.entries(LEAGUES).forEach(([k, teams], i) => { const l = createLeague({ id: k, seed: 700 + i * 13, now: START, owner: 'u0', config: { name: k, raceHour: 21, utcOffset: 180, length: 'sprint', isPrivate: false, fair: false, language: 'tr' } }); teams.forEach((t, j) => join(l, t, `u${j}`, `O${j}`, START)); advance(l, at(l, 9)); save(k, l); fs.mkdirSync(path.join(dir, `${k}-in`), { recursive: true }); });
   console.log('kuruldu');
 } else if (cmd === 'durum') { const l = load(lig); console.log(state(l, l.teams[team as TeamKey])); } else if (cmd === 'gun') {

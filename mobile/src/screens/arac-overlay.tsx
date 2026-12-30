@@ -39,8 +39,8 @@ export function CarOverlay({ height }: { height: number }) {
   return (
     <View style={{ flex: 1, pointerEvents: 'box-none' }}>
       <View style={{ position: 'absolute', left: S.edge, right: 100, top: top + 4, pointerEvents: 'none' }}>
-        <T v="giant" c={t.on} accessibilityRole="header" numberOfLines={1} style={{ fontSize: fit(PART_LABEL[part], width - 116, 44) }}>{PART_LABEL[part]}</T>
-        <T c={t.on} style={{ fontFamily: F.medium, fontSize: 15, lineHeight: 20, paddingTop: 2 }}>{SHORT[part]}</T>
+        <T v="giant" c={t.on} accessibilityRole="header" numberOfLines={1} style={{ fontSize: fit(PART_LABEL[part], width - 116, 37), lineHeight: 40 }}>{PART_LABEL[part]}</T>
+        <T c={t.on} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 19 }}>{SHORT[part]}</T>
       </View>
       <View style={{ position: 'absolute', right: S.edge, top: top + 4, alignItems: 'flex-end', gap: 2, pointerEvents: 'box-none' }}>
         <T tab c={t.on} style={{ fontFamily: F.tightBold, fontSize: 22.5, lineHeight: 44 }}>{money(v.me.money)}</T>

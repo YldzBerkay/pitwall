@@ -22,6 +22,7 @@ import { LiveRun } from '@/ui/run';
 import { Paint } from '@/ui/marks';
 import { Band } from '@/ui/screen';
 import { Sheet } from '@/ui/sheet';
+import { useColumn } from '@/ui/layout';
 import { Btn, Go, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { span } from '@/ui/time';
@@ -33,6 +34,7 @@ const lean17 = { fontFamily: F.lean, fontSize: 17, lineHeight: 20 };
 
 /** The whole life of a part in one picture: its five shapes, how far it is, what this job adds and where the best team stands. */
 function Growth({ part, add, best }: { part: PartKey; add: number; best: number }) {
+  const tight = useColumn() < 350;
   const v = useView();
   const t = useTheme();
   const { level, xp } = v.me.car[part];
@@ -53,7 +55,7 @@ function Growth({ part, add, best }: { part: PartKey; add: number; best: number 
             <View key={i} style={{ flex: 1, alignItems: 'center', paddingTop: 6, paddingBottom: 3 }}>
               {now && <Paint color={t.ink} full />}
               <Image source={PART_STILL[`${part}_${i + 1}`]} resizeMode="contain" style={{ width: '88%', height: 38, opacity: i < phase ? 1 : 0.85, ...(i < phase ? {} : { tintColor: '#C9CAC5' }) }} />
-              <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} c={now ? t.ink : C.ink2} maxFontSizeMultiplier={1.1} style={{ fontFamily: now ? F.say : F.lean, fontSize: 15, letterSpacing: -0.2, lineHeight: 18, paddingHorizontal: 2 }}>{now ? 'şimdi' : `${i * PHASE_LEVELS + 1}. seviye`}</T>
+              <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} c={now ? t.ink : C.ink2} maxFontSizeMultiplier={1.1} style={{ fontFamily: now ? F.say : F.lean, fontSize: 15, lineHeight: 18 }}>{now ? 'şimdi' : `${i * PHASE_LEVELS + 1}.${tight ? '' : ' seviye'}`}</T>
             </View>
           );
         })}

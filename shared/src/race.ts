@@ -10,10 +10,10 @@
 import { trackScore } from './car';
 import { trackOf } from './tracks';
 import type { Track } from './tracks';
-import { engineRisk } from './economy';
+import { engineLoss, engineRisk } from './economy';
 import { clamp, gauss, mix, rng, round2 } from './rng';
 import type {
-  CarAxes, Compound, Driver, DriverPlan, Entry, Flag, LapFrame, LapRow, LiveOrder, PaceMode, QualiRow, RaceEvent, RaceRecipe, RaceResultRow, RaceSummary, Stint,
+  CarAxes, Compound, Driver, DriverPlan, Entry, Flag, LapFrame, LapRow, Ledger, LiveOrder, PaceMode, QualiRow, RaceEvent, RaceRecipe, RaceResultRow, RaceSummary, Stint,
 } from './types';
 
 export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1] as const;
@@ -229,6 +229,8 @@ interface Runner {
   call: Compound | null;
   cliffTold: boolean;
   held: number;
+  /** Seconds each decision has cost so far. */
+  cost: Ledger;
 }
 
 export interface RaceRun {
@@ -280,7 +282,7 @@ export function runRace(recipe: RaceRecipe, orders: readonly LiveOrder[] = [], u
     const compound = startTyre === 'dry' ? e.plan.stints[0].compound : startTyre === 'inter' ? 'inter' : 'wet';
     return {
       e, t: i * 0.27 + launch, pace: basePace(e, track) + dayForm(seed, e), compound, age: 0, wear: wearOf(track, e.axes, e.driver, e.plan.pace, e.tyreKnow) * wallWear(e.wall), used: [compound], stops: 0,
-      queue: queueOf(e.plan), mode: e.plan.pace, out: null, outLap: 0, best: Infinity, last: 0, call: null, cliffTold: false, held: 0,
+      queue: queueOf(e.plan), mode: e.plan.pace, out: null, outLap: 0, best: Infinity, last: 0, call: null, cliffTold: false, held: 0, cost: { plan: 0, wet: 0, crew: 0, engine: engineLoss(e.engine) * track.demand.straight * K_CAR * L * laps },
     };
   });
   events.push({ lap: 0, kind: 'start', value: round2(wet0) });
@@ -331,6 +333,10 @@ export function runRace(recipe: RaceRecipe, orders: readonly LiveOrder[] = [], u
       const { skills } = driver;
       const match = wetLoss(x.compound, w);
       let time = L * (1 + x.pace + PACE_TIME[x.mode] + tyreLoss(x.compound, x.age, x.wear, scale) + FUEL * left + w * (0.115 + (100 - skills.wet) * 0.00055) + match);
+      if (!neutral) {
+        x.cost.plan += L * (PACE_TIME[x.mode] + tyreLoss(x.compound, x.age, x.wear, scale));
+        x.cost.wet += L * match;
+      }
       time += L * d[0] * 0.0015 * (1.6 - skills.focus / 100);
       // A tyre that is driven past its end lets go sooner or later.
       const dead = isDry(x.compound) ? clamp((x.age - (LIFE[x.compound] * scale) / x.wear - 2) / 8, 0, 2) : 0;
@@ -389,6 +395,8 @@ export function runRace(recipe: RaceRecipe, orders: readonly LiveOrder[] = [], u
         const same = pitted.get(x.e.team) ?? 0;
         // The strategist finds the gap in the traffic, or does not.
         time += loss + stop + (same ? 2.6 : 0) + (1 - wall) * TRAFFIC;
+        x.cost.plan += loss + (same ? 2.6 : 0) + (1 - wall) * TRAFFIC;
+        x.cost.crew += stop;
         pitted.set(x.e.team, same + 1);
         events.push({ lap, kind: slip ? 'slowPit' : 'pit', car: x.e.car, value: round2(stop), compound: on });
         x.compound = on;
@@ -561,10 +569,21 @@ export function runRace(recipe: RaceRecipe, orders: readonly LiveOrder[] = [], u
   const field = running();
   const win = field[0]?.t ?? 0;
   const gridOf = new Map(recipe.grid.map((c, i) => [c, i + 1]));
+  // A usual stop belongs to the strategy, only what the crew was faster or slower belongs to the crew.
+  const stopsMade = events.filter((x) => x.kind === 'pit' || x.kind === 'slowPit').map((x) => x.value ?? 0).sort((p, q) => p - q);
+  const usual = stopsMade[stopsMade.length >> 1] ?? 0;
+  for (const x of field) {
+    x.cost.plan += usual * x.stops;
+    x.cost.crew -= usual * x.stops;
+  }
+  const middle = (k: keyof Ledger): number => { const a = field.map((x) => x.cost[k]).sort((p, q) => p - q); return a.length ? (a[(a.length - 1) >> 1] + a[a.length >> 1]) / 2 : 0; };
+  const mid: Ledger = { plan: middle('plan'), wet: middle('wet'), crew: middle('crew'), engine: middle('engine') };
+  const round1 = (x: number): number => Math.round(x * 10) / 10 + 0;
+  const won = (c: Ledger): Ledger => ({ plan: round1(mid.plan - c.plan), wet: round1(mid.wet - c.wet), crew: round1(mid.crew - c.crew), engine: round1(mid.engine - c.engine) });
   const rows = [...field, ...order.filter((x) => x.out).sort((a, b) => b.outLap - a.outLap)].map((x, i): RaceResultRow => ({
     car: x.e.car, team: x.e.team, driverId: x.e.driver.id, driver: x.e.driver.name, face: x.e.driver.face, grid: gridOf.get(x.e.car)!, pos: i + 1,
     gap: x.out ? null : round2(x.t - win), laps: x.out ? x.outLap : laps, points: x.out ? 0 : (recipe.points ?? POINTS)[i] ?? 0, stops: x.used,
-    best: x.best === Infinity ? 0 : round2(x.best), status: x.out ?? 'finished',
+    best: x.best === Infinity ? 0 : round2(x.best), status: x.out ?? 'finished', ...(x.out ? {} : { ledger: won(x.cost) }),
   }));
   if (field[0]) events.push({ lap: laps, kind: 'flag', car: field[0].e.car, other: field[1]?.e.car, value: round2((field[1]?.t ?? win) - win) });
   return { frames, events, rows, fastest, overtakes, sc: scCount };

@@ -172,7 +172,7 @@ function Live() {
 
   // The broadcast can be heard as well: only the lines that matter, never two at once.
   useEffect(() => {
-    if (!settings.voice) return void Speech.stop();
+    if (!settings.voice || !settings.sound) return void Speech.stop();
     const next = lines.filter((l) => l.n > spoken.current && l.weight >= 2).at(-1);
     if (!next) return;
     spoken.current = next.n;
@@ -181,7 +181,7 @@ function Live() {
       if (busy) void Speech.stop();
       Speech.speak(next.text, { language: 'tr-TR', rate: 1.08, pitch: next.by === 'p1' ? 1.1 : 0.9 });
     }).catch(() => undefined);
-  }, [lines, settings.voice]);
+  }, [lines, settings.voice, settings.sound]);
   useEffect(() => () => void Speech.stop(), []);
 
   const leave = () => {
@@ -246,7 +246,7 @@ function Live() {
       <T c={WHITE} style={{ fontFamily: F.big, fontSize: 18, lineHeight: 19 }}>{waiting ? 'sonra\nstart' : 'tur\nkaldı'}</T>
       <View style={{ flex: 1 }} />
       <View style={{ height: 32, borderRadius: 5, paddingHorizontal: 11, justifyContent: 'center', backgroundColor: chip.bg }}><T c={chip.ink} numberOfLines={1} style={{ fontFamily: F.say, fontSize: 17, lineHeight: 21 }}>{chip.text}</T></View>
-      <Tap accessibilityLabel={settings.voice ? 'Sesli anlatımı kapat' : 'Sesli anlatımı aç'} onPress={() => set({ voice: !settings.voice })} style={{ width: 40, height: 46, alignItems: 'center', justifyContent: 'center' }}>{settings.voice ? <Volume2 size={23} color={WHITE} /> : <VolumeX size={23} color="#B9C3BF" />}</Tap>
+      <Tap accessibilityLabel={settings.sound ? 'Sesleri kapat' : 'Sesleri aç'} onPress={() => set({ sound: !settings.sound })} style={{ width: 40, height: 46, alignItems: 'center', justifyContent: 'center' }}>{settings.sound ? <Volume2 size={23} color={WHITE} /> : <VolumeX size={23} color="#B9C3BF" />}</Tap>
       <Tap accessibilityLabel="Yayını küçült" onPress={leave} style={{ width: 40, height: 46, alignItems: 'center', justifyContent: 'center' }}>{down(WHITE)}</Tap>
     </View>
   );

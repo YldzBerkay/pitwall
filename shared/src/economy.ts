@@ -145,8 +145,30 @@ export const wantsEngine = (health: number, spares: number, rounds: number, left
 /** Places lost on the grid for an engine beyond the allowance: ten for the first, five for every further one, as in the real rules. */
 export const ENGINE_DROP = 10;
 export const engineDrop = (extra: number): number => (extra > 0 ? 5 : ENGINE_DROP);
-/** What a full race takes out of an engine: long straights hurt it, a calm race spares it. */
-export const engineWear = (rounds: number, straight: number, pace: 'save' | 'normal' | 'push'): number => ((100 * engineCount(rounds)) / rounds) * (0.85 + 0.42 * straight) * (pace === 'push' ? 1.2 : pace === 'save' ? 0.8 : 1);
+/** What a full race takes out of an engine: long straights hurt it, a calm race spares it. Changed in time, no engine has to go below a fifth. */
+export const engineWear = (rounds: number, straight: number, pace: 'save' | 'normal' | 'push'): number => ((80 * engineCount(rounds)) / rounds) * (0.85 + 0.42 * straight) * (pace === 'push' ? 1.2 : pace === 'save' ? 0.8 : 1);
+/** Below this an engine may fail in the next race. */
+export const ENGINE_LOW = 12;
+/** How many of the coming races an engine still carries. `straights`: how much each of them asks of it. */
+export function engineRaces(health: number, rounds: number, straights: number[], pace: 'save' | 'normal' | 'push' = 'normal'): number {
+  let n = 0;
+  for (const s of straights) {
+    health -= engineWear(rounds, s, pace);
+    if (health < ENGINE_LOW) break;
+    n++;
+  }
+  return n;
+}
+/** After how many more races the fresh engines on the shelf reach the last flag; null when there are none. */
+export function engineFrom(spares: number, rounds: number, straights: number[]): number | null {
+  if (spares <= 0) return null;
+  for (let k = 0; k < straights.length; k++) {
+    let at = k;
+    for (let i = 0; i < spares && at < straights.length; i++) at += Math.max(1, engineRaces(100, rounds, straights.slice(at)));
+    if (at >= straights.length) return k;
+  }
+  return straights.length;
+}
 /** Points of straight-line speed a tired engine has lost. */
 export const engineLoss = (health: number): number => Math.max(0, 70 - health) * 0.14;
 export const engineRisk = (health: number): number => 0.75 + 1.6 * ((100 - health) / 100) ** 2;
