@@ -14,7 +14,7 @@
 | Rakip sisi | OSM casusu | Rakibin sayıları gizli, yalnız evre ve kelime görünür. Casus üç yarış açar, perde korur | Bitti |
 | Tasarım şefinin imzası | iGP, Motorsport Manager | Her şefin iki güçlü, bir zayıf parçası | Bitti |
 | Günün kararı | Motorsport Manager ikilemleri | On yedi küçük olay, iki cevap | Bitti |
-| Düello | Dönem rakipleri | Birine meydan oku, önde bitiren ligden para alır. İnsan insana eşleşir, defter tutulur | Bitti |
+| Düello | Dönem rakipleri | Oyundan çıkarıldı (30 Aralık 2026) | Kalktı |
 | Teklif ve takas | Top Eleven pazarlığı | Rakibin sürücüsüne para ya da sürücü öner | Bitti |
 | Kural oylaması | F1 Manager, gerçek F1 komisyonu | Sezonda üç oylama, sekiz kural. İnsanın oyu iki, botunki bir | Bitti |
 | Telsiz | OSM hazır mesajları | Yirmi hazır söz. Serbest yazı yok, denetim gerekmez | Bitti |
