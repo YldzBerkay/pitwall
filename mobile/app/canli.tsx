@@ -74,15 +74,16 @@ function Command({ car, live, frame }: { car: 0 | 1; live: LiveView; frame: LapF
   const t = themeOf(v.me.key);
   const side = useLayout().wide;
   const [pit, setPit] = useState(false);
-  const [sent, setSent] = useState<Compound | null>(null);
+  // The tyre that was called for, and how many stops the car had then: one more stop means it has been in, seen or not.
+  const [called, setCalled] = useState<{ tyre: Compound; stops: number } | null>(null);
   const mine = live.cars.filter((c) => c.team === v.me.key)[car];
   const ordered = live.orders.filter((o) => o.car === mine.car && o.kind === 'pace').at(-1)?.pace;
   const [mode, setMode] = useState<PaceMode>(ordered ?? v.me.plan.drivers[car].pace);
   const i = frame ? frame.rows.findIndex((r) => r[0] === mine.car) : -1;
   const row = i >= 0 ? frame!.rows[i] : null;
   const out = row ? row[1] < 0 : false;
-  const inPit = row?.[6] === 3;
-  useEffect(() => { if (inPit) setSent(null); }, [inPit]);
+  const stops = row?.[5] ?? 0;
+  const sent = called && stops <= called.stops && row?.[6] !== 3 && !out ? called.tyre : null;
   const send = async (cmd: object): Promise<boolean> => {
     const r = await post<LeagueBody>('/league/act', { id: v.id, cmd });
     if (!r.ok) say(r.text, 'bad');
@@ -97,7 +98,7 @@ function Command({ car, live, frame }: { car: 0 | 1; live: LiveView; frame: LapF
   };
   const call = async (c: Compound) => {
     setPit(false);
-    if (await send({ do: 'call', car, compound: c })) setSent(c);
+    if (await send({ do: 'call', car, compound: c })) setCalled({ tyre: c, stops });
   };
   const wide = { fontFamily: F.wideBold, fontSize: 18, lineHeight: 24, letterSpacing: -0.2, color: t.on };
   const fact = { fontFamily: F.tight, fontSize: 17, lineHeight: 22, color: t.on };

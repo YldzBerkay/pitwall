@@ -191,7 +191,7 @@ export function runQuali(entries: Entry[], track: Track, seed: number, wet: numb
     for (const x of rows) if (x.crashed) down.add(x.e.car);
     const keep = part < 3 ? left[part - 1] : 0;
     rows.forEach((x, i) => {
-      if (i >= keep) out.push({ car: x.e.car, pos: i + 1, time: round2(x.time * 1) + (x.time * 1000 % 10 >= 5 ? 0.005 : 0), out: part as 1 | 2 | 3, crashed: x.crashed });
+      if (i >= keep) out.push({ car: x.e.car, pos: i + 1, time: Math.round(x.time * 1000) / 1000, out: part as 1 | 2 | 3, crashed: x.crashed });
     });
     field = rows.slice(0, keep).map((x) => x.e);
   }
