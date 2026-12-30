@@ -1,4 +1,5 @@
 /** The page under the stage: upright it begins below the scene and pulls it along, sideways it stands beside it. */
+import { useEffect } from 'react';
 import { RefreshControl, View } from 'react-native';
 import Animated, { useAnimatedScrollHandler } from 'react-native-reanimated';
 import { C } from '@/theme';
@@ -10,12 +11,14 @@ export function StagePage({ tab, children, foot, onPull, pulling }: { tab: 'gara
   const box = useStageBox(tab);
   const l = useLayout();
   const scroll = useAnimatedScrollHandler((e) => { stageScroll.value = e.contentOffset.y; });
+  // Turned over, the page starts again from its top: the scene above it does.
+  useEffect(() => { stageScroll.value = 0; }, [box.wide]);
   const width = box.wide ? l.width - box.left - box.width - l.right : l.width;
   const pull = onPull ? <RefreshControl refreshing={!!pulling} progressViewOffset={box.wide ? 0 : box.height} onRefresh={onPull} /> : undefined;
   return (
     <ColumnContext.Provider value={{ side: 'body', width, gutter: box.wide ? l.right : 0 }}>
       <View style={{ flex: 1, marginLeft: box.wide ? box.width : 0, backgroundColor: C.sheet }}>
-        <Animated.ScrollView onScroll={box.wide ? undefined : scroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: box.wide ? 0 : box.height, paddingBottom: 26, paddingRight: box.wide ? l.right : 0 }} refreshControl={pull}>
+        <Animated.ScrollView key={box.wide ? 'side' : 'tall'} onScroll={box.wide ? undefined : scroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: box.wide ? 0 : box.height, paddingBottom: 26, paddingRight: box.wide ? l.right : 0 }} refreshControl={pull}>
           {children}
         </Animated.ScrollView>
         {box.wide && foot ? <View style={{ paddingRight: l.right, backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line }}>{foot}</View> : null}

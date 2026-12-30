@@ -40,6 +40,8 @@
 | Garaj | 256 → 10 | 213 bin → 121 bin |
 | Yağmurlu pist | 263 → 16 | 820 bin → 134 bin |
 
+Parmakla döndürme de ayrıldı: yana kaydırmak yalnız döndürür, yukarı aşağı kaydırmak yalnız bakış yüksekliğini değiştirir. Eskiden düz bir yatay hareket kamerayı tepeye tırmandırıyordu.
+
 Bilinen sınır: iPhone'da web görünümü saniyede 60 kare çizer, 120 Hz ekranda da. Gerçek telefonda ölçülmedi.
 
 ## 3. Denge
@@ -48,13 +50,17 @@ Bilinen sınır: iPhone'da web görünümü saniyede 60 kare çizer, 120 Hz ekra
 
 | Takım ve oyuncu | Sezon sonu |
 |---|---|
-| Jaguaré (en zayıf), günde dört giriş | 5,5. sıra, ilk galibiyet 10-12. yarış |
-| Jaguaré, günde iki üç giriş | 6,5 |
+| Jaguaré (en zayıf), günde dört giriş | 5,3. sıra, ilk galibiyet ortalama 7. yarış, hedef her sezon tuttu |
+| Jaguaré, günde iki üç giriş | 7,0, hedef altı sezonun beşinde tuttu |
+| Jaguaré, günde bir giriş | 10,5 |
+| Kitsune (sondan ikinci), iki üç giriş | 5,0 |
 | Jaguaré, ödeyen | Ödemeyenle arası yarım sıradan az |
-| Montclair (orta), iki üç giriş | 2,5 |
-| Kestrel (en güçlü), iki üç giriş | Çoğunlukla şampiyon: bu koltuk kolay mod |
+| Montclair (orta), iki üç giriş | 2,0; bir giriş 7,3 |
+| Kestrel (en güçlü), iki üç giriş | Şampiyon: bu koltuk kolay mod. Bir giriş 3,2 |
 
-Aynı sıra zayıf takımda daha çok jeton eder: Kestrel'le şampiyonluk 139, Jaguaré'yle altıncılık 140.
+Botlar kendi aralarında sezonda ortalama 6,8 farklı kazanan çıkarır, yarış başına 2,8 araç yarış dışı kalır. Yağmur kararını her pit duvarı kendi verir: duruşlar üç beş tura yayılır.
+
+Altı sezonluk ölçümler, yani bir iki onluk oynar. Aynı sıra zayıf takımda daha çok jeton eder: Kestrel'le şampiyonluk 139, Jaguaré'yle altıncılık 140.
 
 ## 4. Kötüye kullanmaya karşı
 

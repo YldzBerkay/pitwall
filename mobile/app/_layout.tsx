@@ -1,9 +1,9 @@
 import { useEffect } from 'react';
 import { useFonts } from 'expo-font';
-import { Stack } from 'expo-router';
+import { Stack, usePathname } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
-import { LogBox } from 'react-native';
+import { LogBox, Platform, StatusBar as Bar, useWindowDimensions } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { finishOpenPurchases } from '@/lib/iap';
@@ -15,8 +15,8 @@ import { Toasts, say } from '@/ui/toast';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
-// Development only: the core's modules know each other in circles on purpose, nothing is read while they load.
-LogBox.ignoreLogs(['Require cycle']);
+// Development only: warnings stay in the terminal and do not cover the tab bar. Errors still show.
+LogBox.ignoreAllLogs();
 
 export default function Root() {
   const [fonts, broken] = useFonts({
@@ -29,6 +29,15 @@ export default function Root() {
   useEffect(() => { if (ready) void holdScreen(turn); }, [ready, turn]);
   const team = useLeague((s) => s.view?.me.key ?? null);
   const theme = themeOf(team);
+  const { width, height } = useWindowDimensions();
+  const side = width > height && height < 500;
+  const path = usePathname();
+  // The system hides the clock while an iPhone lies on its side and forgets to bring it back; it only listens once the turn is over.
+  useEffect(() => {
+    if (side || Platform.OS !== 'ios') return;
+    const timer = setTimeout(() => { Bar.setHidden(true); Bar.setHidden(false, 'fade'); }, 700);
+    return () => clearTimeout(timer);
+  }, [side, path]);
   const up = ready && (fonts || !!broken);
   useEffect(() => { if (up) void SplashScreen.hideAsync().catch(() => undefined); }, [up]);
   // A purchase that was paid while the phone died is settled at the next start.
@@ -45,16 +54,17 @@ export default function Root() {
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.sheet }}>
       <SafeAreaProvider>
         <ThemeContext.Provider value={theme}>
-          <StatusBar style={theme.on === '#FFFFFF' ? 'light' : 'dark'} />
+          <StatusBar style={theme.on === '#FFFFFF' ? 'light' : 'dark'} hidden={side} />
           <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.sheet }, animation: 'slide_from_right' }}>
             <Stack.Screen name="index" options={{ animation: 'none' }} />
             <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
             <Stack.Screen name="basla" options={{ animation: 'fade' }} />
             <Stack.Screen name="deneme" options={{ animation: 'fade', gestureEnabled: false }} />
-            <Stack.Screen name="toren" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+            {/* Never as a modal: iOS would take the rest of the app off the screen, and it would not hear the phone being turned. */}
+            <Stack.Screen name="toren" options={{ animation: 'slide_from_bottom' }} />
             <Stack.Screen name="canli" options={{ animation: 'fade', gestureEnabled: false }} />
-            <Stack.Screen name="sonuc" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="magaza" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="sonuc" options={{ animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="magaza" options={{ animation: 'slide_from_bottom' }} />
           </Stack>
           <Toasts />
         </ThemeContext.Provider>

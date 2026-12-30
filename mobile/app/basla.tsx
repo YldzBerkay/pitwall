@@ -6,7 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import Animated, { FadeInUp } from 'react-native-reanimated';
 import { num, teamInfo } from '@pitwall/shared';
 import { get } from '@/api/client';
-import { TitleScene } from '@/scene/title';
+import { FIRST, TitleScene } from '@/scene/title';
 import { useLeague } from '@/store/league';
 import { useSession } from '@/store/session';
 import { C, F, ThemeContext, themeOf } from '@/theme';
@@ -39,7 +39,7 @@ export default function Start() {
   const router = useRouter();
   const l = useLayout();
   const { signIn } = useSession();
-  const [team, setTeam] = useState('erguvan');
+  const [team, setTeam] = useState(FIRST);
   const [ask, setAsk] = useState<'code' | 'account' | null>(null);
   const [code, setCode] = useState('');
   const [email, setEmail] = useState('');
@@ -62,7 +62,7 @@ export default function Start() {
   };
   const link = (label: string, go: () => void) => <Tap accessibilityLabel={label} onPress={go} style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}><T c="#FFFFFF" style={{ fontFamily: F.bold, fontSize: 15.5 }}>{label}</T></Tap>;
   const words = (
-    <View style={{ gap: l.wide ? 10 : 14 }}>
+    <View style={{ gap: l.wide ? 10 : 9 }}>
       <Logo size={l.wide ? Math.min(58, l.width * 0.066) : Math.min(62, l.width * 0.158)} />
       <T c="#FFFFFF" style={{ fontSize: l.wide ? 16 : 18, lineHeight: l.wide ? 22 : 25, maxWidth: l.wide ? 300 : 330 }}>Takımını al. Her akşam 21.00{'\u2019'}de arkadaşlarına karşı yarış.</T>
       {crowd >= 20 && <T c="#FFFFFF" style={{ fontFamily: F.bold, fontSize: 15 }}>Şu an {num(crowd)} patron ızgarada</T>}
@@ -87,8 +87,8 @@ export default function Start() {
           </>
         ) : (
           <>
-            <View style={{ position: 'absolute', left: 20, right: 20, top: l.top + 22 }}>{words}</View>
-            <View style={{ position: 'absolute', left: 20, right: 20, bottom: l.bottom + 10 }}>{buttons}</View>
+            <View style={{ position: 'absolute', left: 20, right: 20, top: l.top + 8 }}>{words}</View>
+            <View style={{ position: 'absolute', left: 20, right: 20, bottom: Math.max(l.bottom - 8, 10) }}>{buttons}</View>
           </>
         )}
         <Sheet open={ask === 'code'} onClose={() => setAsk(null)} title="Lig kodu" note="Arkadaşının paylaştığı altı harf." foot={<Btn label="Ligi bul" disabled={code.trim().length !== 6} onPress={() => { setAsk(null); router.push({ pathname: '/takim-sec', params: { code: code.trim().toUpperCase() } }); }} />}>

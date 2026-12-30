@@ -2,7 +2,7 @@
 
 Arkadaşlarınla oynanan yarış takımı menajerliği. Bir takım alırsın, günde üç dört kez birer dakika garaja uğrarsın, her akşam aynı saatte lig arkadaşlarınla beş dakikalık canlı yarış koşulur. Boş takımları botlar yönetir.
 
-Oyunun kuralları ve görünümü: [docs/v2/tasarim.md](docs/v2/tasarim.md). Araştırmalar: [OSM ve menajer oyunları](docs/v2/arastirma-osm.md), [2026 F1](docs/v2/arastirma-f1-2026.md), [gelir modeli](docs/v2/arastirma-gelir.md).
+Oyunun kuralları ve görünümü: [docs/v2/tasarim.md](docs/v2/tasarim.md). Neyin neden seçildiği ve sırada ne olduğu: [plan haritası](docs/v2/plan.md). Araştırmalar: [OSM ve menajer oyunları](docs/v2/arastirma-osm.md), [2026 F1](docs/v2/arastirma-f1-2026.md), [gelir modeli](docs/v2/arastirma-gelir.md), [geliştirme sistemleri](docs/v2/arastirma-gelistirme.md), [ekranlar](docs/v2/arastirma-ekranlar.md).
 
 ## Klasörler
 
@@ -12,7 +12,7 @@ Oyunun kuralları ve görünümü: [docs/v2/tasarim.md](docs/v2/tasarim.md). Ara
 | `server/` | Node + Postgres. Ligleri saklar, saati işletir, jetonu ve reklam ödülünü tutar ([server/README.md](server/README.md)) |
 | `mobile/` | Expo uygulaması, iOS, Android ve tarayıcı ([mobile/README.md](mobile/README.md)) |
 | `tools/car/` | Arabayı ve garajı üreten Blender betikleri ve 3B sahne |
-| `tools/characters/` | Karakter portrelerini üreten betikler |
+| `tools/characters/` | Portreleri ve canlı 3B karakterleri üreten betikler |
 | `docs/v1/` | Eski oyunun belgeleri, yalnız tarih |
 
 ## Çalıştırmak

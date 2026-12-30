@@ -31,4 +31,4 @@ export function T({ v = 'body', c = C.ink, center, right, tab, style, ...rest }:
 }
 
 /** The largest size at which a line of the wide black face still fits; the same on every platform. */
-export const fit = (text: string, width: number, base: number): number => Math.min(base, Math.floor(width / (Math.max(1, text.length) * 0.69)));
+export const fit = (text: string, width: number, base: number): number => Math.min(base, Math.floor(width / (Math.max(1, text.length) * 0.735)));

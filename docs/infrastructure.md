@@ -23,7 +23,7 @@ openssl rand -base64 48
 
 Şema açılışta kurulur ve hata olursa süreç çıkar. Tek kopya yeter; iki kopya da güvenlidir, çünkü saat ligleri satır kilidiyle alır.
 
-**v1 veritabanının üstüne kurma.** v2'nin şeması baştan yazıldı (`001_identity.sql`, `002_game.sql`). Yeni bir veritabanı aç.
+**v1 veritabanının üstüne kurma.** v2'nin şeması baştan yazıldı (`001_identity.sql`, `002_game.sql`, `003_visits.sql`). Yeni bir veritabanı aç.
 
 ## En kritik üç uyarı
 

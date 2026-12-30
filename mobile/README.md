@@ -24,13 +24,15 @@ Sunucu adresi: `EXPO_PUBLIC_API` verilmişse o, yoksa Metro'nun çalıştığı 
 |---|---|
 | `app/` | Sayfalar. `(tabs)` alt çubuktaki beş sayfa, ötekiler üstüne açılır |
 | `src/theme` | Takımın renginden bütün temayı üretir, yazı tipleri |
+| `src/ui/layout.ts` | Dikey ve yatay düzen: bir sayfa pencereyi değil kendi sütununu ölçer |
 | `src/ui` | Düğme, bant, grid yeri, kerb, pit tabelası, alttan açılan sayfa |
-| `src/scene` | 3B sahne (`stage.tsx`, `web.tsx`), karakterler (`portrait.tsx`), podyum, masa |
+| `src/scene` | 3B sahne (`stage.tsx`, `web.tsx`), giriş (`title.tsx`), canlı sunucular ve podyum (`cast.tsx`), küçük portreler (`portrait.tsx`) |
 | `src/screens` | Sayfaların büyük parçaları: strateji, pist haritası, sürücü, paketler |
 | `src/store` | Oturum ve lig durumu (zustand) |
 | `src/lib` | Reklam, satın alma, bildirim, ses, titreşim |
 | `assets/cast` | Karakterler: her kişi dört kat, kıyafet uygulamada boyanır |
-| `assets/stage` | 3B sayfa ve araba, parça, garaj resimleri |
+| `assets/people` | Canlı 3B karakterlerin parçaları; sayfa ister, uygulama yollar |
+| `assets/stage` | 3B sayfalar (`stage.html`, `people.html`) ve araba, parça, garaj, giriş resimleri |
 
 `src/scene/assets.ts` elle yazılmaz. Resimler değişince:
 

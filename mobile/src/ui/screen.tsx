@@ -18,10 +18,11 @@ import type { ReactNode } from 'react';
  */
 export function Page({ head, children, tab, share, ground = C.sheet, pad, foot, onPull, pulling, stay, cap = true, ...rest }: ScrollViewProps & {
   head: ReactNode; children?: ReactNode; tab?: boolean; /** the head's share of the width, sideways */ share?: number; ground?: string; pad?: boolean;
-  /** stands still under the work */ foot?: ReactNode; onPull?: () => void; pulling?: boolean; /** upright too, the head does not scroll away */ stay?: boolean; cap?: boolean;
+  /** stands still under the work */ foot?: ReactNode; onPull?: () => void; pulling?: boolean; /** upright too, the head does not scroll away */ stay?: boolean; /** a colour: the wall and the strip under the clock wear it instead of the team's */ cap?: boolean | string;
 }) {
   const t = useTheme();
   const l = useLayout();
+  const paint = typeof cap === 'string' ? cap : t.main;
   const { head: a, body: b } = columnsOf(l, !!tab, share);
   const inner = { paddingHorizontal: pad ? S.edge : 0, paddingTop: pad ? 20 : 0, paddingBottom: (tab ? 0 : l.bottom) + 30 };
   const pull = onPull ? <RefreshControl refreshing={!!pulling} onRefresh={onPull} /> : undefined;
@@ -29,7 +30,7 @@ export function Page({ head, children, tab, share, ground = C.sheet, pad, foot, 
     return (
       <View style={{ flex: 1, flexDirection: 'row', backgroundColor: ground }}>
         <ColumnContext.Provider value={{ side: 'head', width: a - (tab ? 0 : l.left), gutter: tab ? 0 : l.left }}>
-          <ScrollView style={{ width: a, flexGrow: 0, backgroundColor: t.main }} contentContainerStyle={{ flexGrow: 1, paddingLeft: tab ? 0 : l.left }} showsVerticalScrollIndicator={false} bounces={false} keyboardShouldPersistTaps="handled">{head}</ScrollView>
+          <ScrollView style={{ width: a, flexGrow: 0, backgroundColor: paint }} contentContainerStyle={{ flexGrow: 1, paddingLeft: tab ? 0 : l.left }} showsVerticalScrollIndicator={false} bounces={false} keyboardShouldPersistTaps="handled">{head}</ScrollView>
         </ColumnContext.Provider>
         <ColumnContext.Provider value={{ side: 'body', width: b - l.right, gutter: l.right }}>
           <View style={{ flex: 1 }}>
@@ -48,7 +49,7 @@ export function Page({ head, children, tab, share, ground = C.sheet, pad, foot, 
         <View style={{ paddingHorizontal: inner.paddingHorizontal, paddingTop: inner.paddingTop }}>{children}</View>
       </ScrollView>
       {foot}
-      {cap && !tab && !stay ? <TopCap /> : null}
+      {cap && !tab && !stay ? <TopCap color={paint} /> : null}
     </View>
   );
 }
@@ -78,13 +79,13 @@ export function Head({ title, note, right, back = true, children, close, small, 
 }
 
 /** Keeps the clock and the battery readable while a page scrolls: a strip of the team's wall, unseen until then. */
-export function TopCap({ split }: { split?: boolean }) {
+export function TopCap({ split, color }: { split?: boolean; color?: string }) {
   const t = useTheme();
   const { top } = useSafeAreaInsets();
   if (!top) return null;
   return (
     <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: top - 4, flexDirection: 'row', pointerEvents: 'none' }}>
-      <View style={{ flex: 1, backgroundColor: t.main }} />
+      <View style={{ flex: 1, backgroundColor: color ?? t.main }} />
       {split && <View style={{ flex: 1, backgroundColor: t.floor }} />}
     </View>
   );
@@ -135,6 +136,11 @@ export function Band({ tone = 'white', title, right, children, style, first, flu
       {children}
     </View>
   );
+}
+
+/** White ground for rows that reach both edges of the column. A band without its padding. */
+export function Ground({ children, style }: { children: ReactNode; style?: StyleProp<ViewStyle> }) {
+  return <View style={[{ backgroundColor: C.card }, useBleed(0), style]}>{children}</View>;
 }
 
 /** Inside a band: a picture that reaches both edges of the screen, the safe strip included. */

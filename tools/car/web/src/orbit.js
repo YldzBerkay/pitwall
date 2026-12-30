@@ -5,7 +5,7 @@ import { XS } from './dims.js';
 
 // arabanin kaba kutulari (x0,x1,y0,y1,z0,z1): parmagin hangi yuzeye degdigini bulmak icin
 const BOXES = [[-2.1, 2.6, .05, .62, -.36, .36], [-1.3, .8, .05, .66, -.74, .74], [-1.7, .1, .5, 1.04, -.26, .26], [1.19, 1.96, 0, .77, -.95, -.64], [1.19, 1.96, 0, .77, .64, .95], [-1.96, -1.19, 0, .77, -.95, -.56], [-1.96, -1.19, 0, .77, .56, .95], [2.0, 2.64, .03, .30, -.93, .93], [-2.25, -1.68, .3, .97, -.56, .56], [-2, 2, 0, .06, -.95, .95]].map((b) => [b[0] * XS, b[1] * XS, ...b.slice(2)]);
-const HALF = .42, ZMAX = 2.8;
+const HALF = .42, ZMAX = 2.8, TILT = 30;      // TILT: yarim ekran boyu kaydirmada derece
 
 export class Orbit {
   // view: kit.View; full(az): serbest bakista [D,sx,sy]; opt: {el:[alt,ust], az:[alt,ust]|null, home:()=>[az,el], spring:bool}
@@ -26,16 +26,14 @@ export class Orbit {
     if (best > 1e8) best = Math.max(1, this.v.D - 1.1); this.P[0] = O[0] + d[0] * best; this.P[1] = O[1] + d[1] * best; this.P[2] = O[2] + d[2] * best;
   }
   _x(az) { this.put(this.azS(az), this.elS()); return this.v.at(this.P[0], this.P[1], this.P[2])[0]; }
-  _y(el) { this.put(this.azS(), this.elS(el)); return this.v.at(this.P[0], this.P[1], this.P[2])[1]; }
-  // parmak nerede ise yakalanan nokta orada olacak sekilde acilari coz. Nokta kenara varip izlenemez olunca
-  // parmagin yolu kadar doner ve altindaki yeni noktayi yakalar: hareket hic takilmaz.
+  // Yana kaydirmak yalniz dondurur: yakalanan nokta parmagin dikey cizgisinde kalir; kenara varip izlenemez olunca parmagin yolu kadar doner ve
+  // altindaki yeni noktayi yakalar, hareket hic takilmaz. Yukari asagi kaydirmak yalniz bakis yuksekligini degistirir. Ikisi birbirine karismaz:
+  // noktayi iki yonde birden izlemek, duz bir yatay harekette kamerayi tepeye tirmandiriyordu.
   move(nx, ny, t) {
-    if (!this.held) return; const gx = this.v.fx / this.v.D * .75 * Math.PI / 180, gy = this.v.fy / this.v.D * .50 * Math.PI / 180, e = .6; let slipX = false, slipY = false;
-    for (let k = 0; k < 4; k++) {
-      if (!slipX) { const x = this._x(this.az), j = (this._x(this.az + e) - x) / e; if (j >= gx) this.az += clamp((nx - x) / j, -14, 14); else { slipX = true; this.az += (nx - this.lx) / gx; } }
-      if (!slipY) { const y = this._y(this.el), j = (this._y(this.el + e) - y) / e; if (j <= -gy) this.el += clamp((ny - y) / j, -9, 9); else { slipY = true; this.el -= (ny - this.ly) / gy; } }
-    }
-    const [a, b] = this.o.el; this.el = clamp(this.el, a - 40, b + 40); if (this.o.az) this.az = clamp(this.az, this.o.az[0] - 40, this.o.az[1] + 40); this.sync(); this.lx = nx; this.ly = ny; if (slipX || slipY) this._pick(nx, ny); this._note(t);
+    if (!this.held) return; const gx = this.v.fx / this.v.D * .75 * Math.PI / 180, e = .6, dx = Math.abs(nx - this.lx) * this.v.fy / this.v.fx, dy = Math.abs(ny - this.ly); let slipX = false;
+    this.el -= (ny - this.ly) * TILT * (dx > dy * 2 ? .3 : 1);          // neredeyse yatay harekette elin titremesi sayilmaz
+    for (let k = 0; k < 4 && !slipX; k++) { const x = this._x(this.az), j = (this._x(this.az + e) - x) / e; if (j >= gx) this.az += clamp((nx - x) / j, -14, 14); else { slipX = true; this.az += (nx - this.lx) / gx; } }
+    const [a, b] = this.o.el; this.el = clamp(this.el, a - 40, b + 40); if (this.o.az) this.az = clamp(this.az, this.o.az[0] - 40, this.o.az[1] + 40); this.sync(); this.lx = nx; this.ly = ny; if (slipX) this._pick(nx, ny); this._note(t);
   }
   _note(t) { const i = (this.sn++ % 16) * 3; this.S[i] = t; this.S[i + 1] = this.az; this.S[i + 2] = this.el; }
   release(t) {      // son ~90 ms'nin hizi

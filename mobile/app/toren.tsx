@@ -5,7 +5,7 @@ import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
 import { futureLevels, num, seasonJeton, teamInfo } from '@pitwall/shared';
 import { CAR_TOP } from '@/scene/assets';
 import { useLeague, useView } from '@/store/league';
-import { C, F, S, themeOf, useTheme } from '@/theme';
+import { C, F, S, ThemeContext, themeOf, useTheme } from '@/theme';
 import { Coin, Line, TeamMark } from '@/ui/bits';
 import { useColumn } from '@/ui/layout';
 import { Band, Empty, Head, Page } from '@/ui/screen';
@@ -48,11 +48,11 @@ function Ceremony() {
   const champ = s.constructors[0];
   const c = themeOf(champ.team);
   return (
-    <Page share={0.46} head={
-      <View style={{ backgroundColor: c.main, flexGrow: 1 }}>
+    <Page share={0.46} cap={c.main} head={
+      <ThemeContext.Provider value={c}><View style={{ backgroundColor: c.main, flexGrow: 1 }}>
         <Head title={`${s.season}. sezon bitti`} close small style={{ backgroundColor: c.main, flexGrow: 0, paddingBottom: 0 }} />
         <Champion team={champ.team} boss={champ.manager} points={champ.points} />
-      </View>
+      </View></ThemeContext.Provider>
     }>
       <Animated.View entering={FadeInDown.delay(250).duration(300)}>
         <Band title={`Sen ${pos}. bitirdin`} right={pos <= row.goal ? 'Hedef tuttu' : `Hedef ilk ${row.goal} idi`}>
@@ -61,7 +61,7 @@ function Ceremony() {
         <Band tone="sheet" title="Jeton" right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Coin size={20} /><T v="num">{Math.round(j.total * whole)}</T></View>}>
           <Line label={`${pos}. sıra`} value={`+${j.place}`} note={row.expected >= 7 ? 'Zayıf takımda aynı sıra daha çok eder.' : undefined} />
           <Line label={`Hedef, ilk ${row.goal}`} value={j.goal ? `+${j.goal}` : '0'} tone={j.goal ? 'good' : undefined} />
-          <Line label={`Beklentinin üstünde ${Math.max(0, row.expected - pos)} sıra`} value={`+${j.climb}`} tone={j.climb ? 'good' : undefined} last={j.scale === 1 && whole === 1} />
+          {row.expected > pos && <Line label={`Beklentinin üstünde ${row.expected - pos} sıra`} value={`+${j.climb}`} tone="good" last={j.scale === 1 && whole === 1} />}
           {j.scale !== 1 && <Line label={j.scale === 0 ? 'Sezonun yarısından azında vardın' : `Ligde ${humans} kişi vardı`} value={`× ${num(j.scale, 1)}`} tone="bad" last={whole === 1} />}
           {whole < 1 && <Line label="Sezona sonradan katıldın" value={`× ${num(whole, 2)}`} last />}
         </Band>
@@ -75,7 +75,7 @@ function Ceremony() {
         <Band tone="asphalt" title="Yeni sezon" right={v.nextSeasonAt ? `${span(v.nextSeasonAt - now)} sonra` : undefined}>
           <T c={C.asphaltInk2} style={{ marginBottom: 14 }}>Bütçeler sıfırlanır, arabalar baştan çizilir. Sürücülerin, tesislerinin çoğu ve düello defterin kalır.{v.me.future ? ` Biriktirdiğin çizimler yeni aracı ${num(futureLevels(v.me.future), 1)} seviye yukarıdan başlatır.` : ''}</T>
           <Btn label={v.me.stay ? 'Yerin ayrıldı' : 'Kalıyorum'} kind="light" disabled={busy || v.me.stay} onPress={() => void act({ do: 'stay', stay: true })} />
-          <Btn label="Sezonun hikâyesi" kind="light" style={{ marginTop: 10, backgroundColor: 'transparent', borderWidth: 2, borderColor: '#FFFFFF' }} onPress={() => router.replace('/bulten')} />
+          <Btn label="Sezonun hikâyesi" kind="line" style={{ marginTop: 10, borderWidth: 2, borderColor: '#FFFFFF' }} onPress={() => router.replace('/bulten')} />
         </Band>
       </Animated.View>
     </Page>

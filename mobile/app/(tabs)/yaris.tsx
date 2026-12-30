@@ -14,7 +14,7 @@ import { C, F, S, useTheme } from '@/theme';
 import { blend } from '@/theme/color';
 import { Seg, TeamMark, TyreStrip } from '@/ui/bits';
 import { Kerb, Paint, Tag } from '@/ui/marks';
-import { Band, Page } from '@/ui/screen';
+import { Ground, Band, Page } from '@/ui/screen';
 import { Sheet } from '@/ui/sheet';
 import { Slider } from '@/ui/slider';
 import { Btn, Go, Tap } from '@/ui/tap';
@@ -41,7 +41,7 @@ function Hero() {
   const round = v.rounds[v.round - 1];
   const track = trackOf(round.track);
   const { path, points } = outlineOf(track);
-  const size = page.wide ? Math.min(width * 0.94, page.height - 66 - 74) : Math.min(width * 0.8, 340);
+  const size = page.wide ? Math.min(width * 0.94, page.height - 66 - 74) : Math.min(width * 0.72, 300);
   const [[x, y], [u, w]] = [points[0], points[2]];
   const n = Math.hypot(u - x, w - y) || 1;
   const [px, py] = [(-(w - y) / n) * 4.5, ((u - x) / n) * 4.5];
@@ -49,8 +49,8 @@ function Hero() {
   const asks = [{ k: 'Viraj', x: corner, bg: t.second, c: t.onSecond }, { k: 'Düzlük', x: straight, bg: blend(t.main, '#FFFFFF', 0.28), c: t.on }, { k: 'Çekiş', x: traction, bg: t.floor, c: '#FFFFFF' }];
   return (
     <View style={{ backgroundColor: t.main, flexGrow: 1 }}>
-      <View style={{ height: page.wide ? undefined : top + 26 + size, flexGrow: page.wide ? 1 : 0, overflow: 'hidden' }}>
-        <Svg width={size} height={size} viewBox="0 0 100 100" style={{ position: 'absolute', right: page.wide ? (width - size) / 2 : -size * 0.04, top: page.wide ? 68 : top + 22 }} accessibilityLabel={`${track.name} pist çizgisi`}>
+      <View style={{ height: page.wide ? undefined : top + 74 + size, flexGrow: page.wide ? 1 : 0, overflow: 'hidden' }}>
+        <Svg width={size} height={size} viewBox="0 0 100 100" style={{ position: 'absolute', right: (width - size) / 2, top: page.wide ? 68 : top + 66 }} accessibilityLabel={`${track.name} pist çizgisi`}>
           <Path d={path} fill="none" stroke={t.floor} strokeWidth={5.8} strokeLinejoin="round" /><Path d={path} fill="none" stroke={t.on} strokeWidth={2.5} strokeLinejoin="round" /><Path d={`M${x - px} ${y - py}L${x + px} ${y + py}`} stroke={t.on} strokeWidth={1.6} />
         </Svg>
         <View style={{ paddingTop: top + 4, paddingHorizontal: S.edge }}>
@@ -209,10 +209,10 @@ function Plan() {
           })}
         </View>
       </View>
-      <View style={{ backgroundColor: C.card, paddingBottom: 22 }}>
+      <Ground style={{ paddingBottom: 22 }}>
         <Strategy key={i} driver={seats[i]} car={v.me.car} track={track} tyreKnow={v.me.knowledge.tyre / 100} plan={drivers[i]} onChange={(p) => setDrivers(i === 0 ? [p, drivers[1]] : [drivers[0], p])} />
         <View style={{ paddingHorizontal: S.edge, paddingTop: 20, gap: 10 }}>{approve}<T v="small" c={C.ink2} style={{ fontSize: 14 }}>{v.step === 0 ? `Ayar saat ${hhmm(round.qualiAt)} olunca mühürlenir. Strateji ışıklar sönene kadar değişir.` : 'Işıklar sönene kadar değiştirebilirsin.'}</T></View>
-      </View>
+      </Ground>
     </>
   );
 }

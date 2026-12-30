@@ -16,7 +16,7 @@ import { Page } from './web';
 import type { PageHandle } from './web';
 
 /** The team on the posters: the scene begins where they end. */
-const FIRST = 'kestrel';
+export const FIRST = 'kestrel';
 const EACH = 6200;
 
 /** The start lights as our own drawing, for as long as the scene has not taken over. */
@@ -96,7 +96,7 @@ export function TitleScene({ hold, onTeam }: { /** somebody is typing: the light
       {!live && (
         <Animated.View exiting={FadeOut.duration(500)} style={StyleSheet.absoluteFill}>
           <Animated.View style={[StyleSheet.absoluteFill, flood]} />
-          {poster ? <Image source={poster} resizeMode="cover" style={StyleSheet.absoluteFill} /> : (
+          {poster ? <Image source={poster} resizeMode="cover" style={[StyleSheet.absoluteFill, { width: '100%', height: '100%' }]} /> : (
             <>
               <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: l.wide ? '30%' : '34%', backgroundColor: themeOf(team).night2 }} />
               <View style={{ position: 'absolute', left: 0, right: 0, bottom: l.wide ? '30%' : '34%', height: l.height * (l.wide ? 0.36 : 0.2), backgroundColor: themeOf(team).board }} />

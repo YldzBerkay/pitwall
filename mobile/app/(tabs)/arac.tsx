@@ -18,7 +18,7 @@ import { Bar, Line, Seg, TrackLine } from '@/ui/bits';
 import { JobLine } from '@/ui/job';
 import { useLayout } from '@/ui/layout';
 import { Kerb, Paint, Slot, Tag } from '@/ui/marks';
-import { Band } from '@/ui/screen';
+import { Ground, Band } from '@/ui/screen';
 import { Btn, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { span } from '@/ui/time';
@@ -216,7 +216,7 @@ export default function CarScreen() {
       {running ? (
         <Band title="Şu an tezgâhta"><Slot on><JobLine job={running} /></Slot></Band>
       ) : open ? (
-        <View style={{ backgroundColor: C.card, paddingTop: 20, paddingBottom: wide ? 8 : 20 }}>
+        <Ground style={{ paddingTop: 20, paddingBottom: wide ? 8 : 20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: S.edge, paddingBottom: 10 }}><T v="h2">Tezgâha iş ver</T><T v="small" c={C.ink2} style={{ fontSize: 14 }}>{full ? 'Tezgâhlar dolu' : `${free} tezgâh boş`}</T></View>
           <View style={{ height: 22 }}>{goal < scale && <T numberOfLines={1} style={{ position: 'absolute', left: S.edge + 120, right: S.edge, fontFamily: F.tightBold, fontSize: 13.5, lineHeight: 18 }}>Beklenen puan, çizgi {level + 1}. seviye</T>}</View>
           {APPROACHES.map((a) => <Way key={a} a={a} level={level} on={way === a} pick={() => setWay(a)} mean={mean} scale={scale} goal={goal} />)}
@@ -226,7 +226,7 @@ export default function CarScreen() {
             {!wide && go}
             {me.money < cost ? <T v="small" c={C.bad}>Bütçen {money(cost - me.money)} eksik. Sponsor bul ya da yedek sürücü sat.</T> : full && !canQueue ? <T v="small" c={C.ink2}>Sırada yer yok. Atölye büyüyünce daha çok iş bekler.</T> : null}
           </View>
-        </View>
+        </Ground>
       ) : null}
 
       {me.queue.length > 0 && (

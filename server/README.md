@@ -26,6 +26,7 @@ npm install && cp .env.example .env && npm run dev
 | `SESSION_SECRET` | evet, 32+ karakter | Oturum imzası. Değişirse herkes yeniden girer |
 | `EMAIL_HASH_PEPPER` | evet | E-posta özeti. **Asla değiştirme**, hesap bağları kopar |
 | `PORT`, `HOST`, `PG_POOL_MAX` | hayır | Varsayılan 8787, tüm arayüzler, 10 |
+| `GUESTS_PER_HOUR` | hayır | Bir ağdan saatte açılabilecek misafir hesabı, varsayılan 60 |
 | `GOOGLE_CLIENT_IDS`, `APPLE_BUNDLE_IDS`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET` | hayır | Boşsa o giriş yolu kapalıdır |
 | `APPLE_SHARED_SECRET` | satış için | App Store makbuzu |
 | `GOOGLE_PLAY_PACKAGE_NAME`, `GOOGLE_SERVICE_ACCOUNT_EMAIL`, `GOOGLE_SERVICE_ACCOUNT_PRIVATE_KEY` | satış için | Google Play makbuzu |
@@ -39,9 +40,11 @@ npm install && cp .env.example .env && npm run dev
 | `GET /onboarding/bootstrap` | Takma ad ve bölge önerisi |
 | `POST /auth/guest`, `/auth/social`, `/auth/password/register`, `/auth/password/login` | Giriş |
 | `GET /me`, `PATCH /me`, `POST /me/avatar` | Hesap, karakter |
+| `POST /me/link`, `POST /me/delete` | Misafir hesabını e-posta ve şifreye bağlamak; hesabı geri dönüşsüz silmek |
+| `GET /crowd` | Girişsiz: şu an kaç patron var |
 | `GET /home`, `GET /career` | Takımların, jeton, reklam hakkı; kariyer ve kupa dolabı |
 | `POST /league/quick`, `/create`, `/join`, `/leave`; `GET /league/open`, `/peek`, `/ticket` | Lig bulmak, kurmak, girmek, çıkmak |
-| `GET /league`, `POST /league/act`, `POST /league/skip`, `GET /league/live` | Oyun: durum, hamle, jetonla kısaltma, canlı yarış |
+| `GET /league`, `POST /league/act`, `POST /league/skip`, `GET /league/live` | Oyun: durum, hamle, jetonla kısaltma, canlı yarış (kimin izlediği de gelir) |
 | `POST /wallet/slot`, `/wallet/purchase` | Takım yuvası, satın alma |
 | `POST /ads/start`, `/ads/claim`, `GET /ads/ssv` | Reklam ödülü |
 
@@ -49,6 +52,8 @@ npm install && cp .env.example .env && npm run dev
 
 ### Gizlilik sözleşmesi (KVKK/GDPR)
 
+- **Hesap açma sınırı adres tutmaz.** `src/http/limit.ts` adresin anahtarlı
+  özetini yalnız bellekte sayar; süreç kapanınca anahtar da özet de gider.
 - **İstemci IP'si asla saklanmaz.** `clientIpOf()` ile okunur, `regionForIp()`
   ile bir bölge kovasına (`EU`/`NA`/`LATAM`/…) çevrilir ve atılır — hiçbir
   tabloya, log satırına veya yanıta yazılmaz.
@@ -93,7 +98,7 @@ Bunlar inceleme sırasında bulundu ve kaybolmamalı:
 DATABASE_URL=postgres://pitwall:pitwall@localhost:5432/pitwall_test npm test
 ```
 
-`game.test.ts` gerçek HTTP ile baştan sona oynar: misafir girer, lig kurar, arkadaşını çağırır, iş koyar, yarışır, sezon biter, jeton yazılır.
+`game.test.ts` gerçek HTTP ile baştan sona oynar: misafir girer, lig kurar, arkadaşını çağırır, iş koyar, yarışır, sezon biter, jeton yazılır. `multiplayer.test.ts` on bir gerçek hesabı aynı lige koyar ve iki sezon oynatır: düello, teklif, takas, oylama, casus, itiraz, aynı anda gelen hamleler, terk eden ve dönen oyuncu.
 
 ## Yayına almak
 

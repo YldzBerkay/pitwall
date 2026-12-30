@@ -42,7 +42,8 @@ export interface BtnProps extends TapProps {
   label: string;
   /** Price or time, on the right. */
   note?: string;
-  kind?: 'main' | 'quiet' | 'dark' | 'light' | 'bad';
+  /** `line`: the second choice on a dark ground. */
+  kind?: 'main' | 'quiet' | 'dark' | 'light' | 'line' | 'bad';
   size?: 'm' | 's';
   icon?: ReactNode;
   wide?: boolean;
@@ -51,7 +52,7 @@ export interface BtnProps extends TapProps {
 export function Btn({ label, note, kind = 'main', size = 'm', icon, wide = true, disabled, style, ...rest }: BtnProps) {
   const t = useTheme();
   const main = kind === 'main';
-  const [bg, ink] = main ? [t.btn, t.onBtn] : kind === 'dark' ? [C.ink, '#FFFFFF'] : kind === 'light' ? ['#FFFFFF', C.ink] : kind === 'bad' ? [C.bad, '#FFFFFF'] : ['transparent', C.ink];
+  const [bg, ink] = main ? [t.btn, t.onBtn] : kind === 'dark' ? [C.ink, '#FFFFFF'] : kind === 'light' ? ['#FFFFFF', C.ink] : kind === 'line' ? ['transparent', '#FFFFFF'] : kind === 'bad' ? [C.bad, '#FFFFFF'] : ['transparent', C.ink];
   const c = disabled ? C.ink3 : ink;
   const big = size === 'm';
   return (
