@@ -117,7 +117,7 @@ export class Person {
   dress(team) { this.kit.set(team); return this; }
 
   play(name, { loop = true, fade = 0.3, at = 0, speed = 1 } = {}) {
-    const c = this.moves[name]; if (!c) return false; const far = (k) => k === 'kneel_work' || !!this.moves[k]?.sit; if (fade > 0 && this.cur && far(name) !== far(this.cur.c.name)) fade = Math.max(fade, 0.9); /* nobody kneels down in a third of a second */ this.wanted = name; this.loop = loop; if (this.cur) { this.old = fade > 0 ? { ...this.cur } : null; this.fade = fade; this.fadeT = 0; } this.cur = { c, t: at % c.s, speed: speed * (IDLE.has(name) || c.speaks ? 0.94 + 0.12 * this.rnd() : 1), base: speed }; this.idle = true; return true;
+    const c = this.moves[name]; if (!c) return false; const far = (k) => k === 'kneel_work' || k === 'stand_work' || !!this.moves[k]?.sit; if (fade > 0 && this.cur && far(name) !== far(this.cur.c.name)) fade = Math.max(fade, 0.9); /* nobody kneels down in a third of a second */ this.wanted = name; this.loop = loop; if (this.cur) { this.old = fade > 0 ? { ...this.cur } : null; this.fade = fade; this.fadeT = 0; } this.cur = { c, t: at % c.s, speed: speed * (IDLE.has(name) || c.speaks ? 0.94 + 0.12 * this.rnd() : 1), base: speed }; this.idle = true; return true;
   }
 
   /** where head and eyes go: a point in the world, or null */

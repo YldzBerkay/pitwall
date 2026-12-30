@@ -18,7 +18,7 @@ import { Field } from './basla';
 
 const ROWS = [
   { key: 'notify', label: 'Hatırlatmalar', note: 'İş bitince ve yarıştan beş dakika önce' },
-  { key: 'sound', label: 'Garaj sesleri', note: 'Tezgâh ve parça sesleri' },
+  { key: 'sound', label: 'Sesler', note: 'Garaj, yarış ve telsiz. Sessiz modda çalmaz' },
   { key: 'voice', label: 'Sesli anlatım', note: 'Defne ve Kerem yarışı sesli anlatır' },
   { key: 'haptics', label: 'Titreşim', note: 'Dokunuşlarda ve büyük anlarda' },
   { key: 'calm', label: 'Hareketi azalt', note: 'Garaj sahnesi durur, pil az gider' },

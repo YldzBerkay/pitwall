@@ -21,6 +21,9 @@ const PTS = turnY(CAR_PTS, YAW), LIFT = .052, STEER = -9 * Math.PI / 180;
 const at = (x, z, lx, lz, more = {}) => { const c = Math.cos(YAW), s = Math.sin(YAW), W = (x, z) => [x * c + z * s, -x * s + z * c], [X, Z] = W(x, z), [A, B] = W(lx, lz); return { x: X, z: Z, yaw: Math.atan2(A - X, B - Z), ...more }; };
 const PLACE = { left: at(-3.15, -.35, 1.4, 2.6), right: at(.35, -1.52, 1.5, 1.8), kneel: at(AXLE + .02, -1.60, AXLE + .02, 0) };
 const CREW = ['s13', 's06', 's02'];
+// is nerede yapilir: onde diz coker, govdenin arkasindan arabaya egilir
+const WORK = { frontWing: ['kneel_work', at(1.98, -1.52, 2.35, -.2)], suspension: ['kneel_work', at(AXLE + .02, -1.60, AXLE + .02, 0)], floor: ['stand_work', at(-.62, -1.20, -.62, 0)], sidepod: ['stand_work', at(-.36, -1.20, -.36, 0)], powerUnit: ['stand_work', at(-1.15, -1.02, -1.15, 0)], rearWing: ['stand_work', at(-2.10, -1.12, -2.10, 0)] };
+const SEAT = { x: 2.42, z: .02, yaw: -.42 };
 const AA = 'float aas(float d){ float k = fwidth(d) * .75 + 1e-5; return smoothstep(-k, k, d); } float h21(vec2 p){ return fract(sin(dot(p, vec2(41.3, 289.1))) * 43758.5); } float ns(vec2 p){ vec2 i = floor(p), f = fract(p); f = f*f*(3.-2.*f); return mix(mix(h21(i), h21(i+vec2(1,0)), f.x), mix(h21(i+vec2(0,1)), h21(i+vec2(1,1)), f.x), f.y); }';
 const VERT = 'varying vec3 w; void main(){ w = (modelMatrix * vec4(position,1.)).xyz; gl_Position = projectionMatrix * viewMatrix * vec4(w,1.); }';
 const ALB = { White: ['#efece6', .5, 0], Grey: ['#8d9096', .5, .1], DarkM: ['#23252a', .45, .1], Steel: ['#c3c6cb', .32, .7], Rubber2: ['#17181b', .8, 0], BlanketR: ['#dd3a30', .75, 0], BlanketY: ['#f4bb27', .75, 0], BlanketW: ['#efede7', .75, 0], BlanketG: ['#2ea354', .75, 0], BlanketB: ['#2f6fd0', .75, 0], Gold: ['#f2ba44', .26, .8], Wood: ['#a8713f', .6, 0], Red: ['#d8322a', .4, 0], Leaf: ['#4b9a48', .6, 0], Glass: ['#333355', .1, 0], Glow: ['#fff6e6', .5, 0, 1] };
@@ -62,12 +65,20 @@ export class Garage {
   _stands() {
     const b = new Build(); for (const [x, z, w] of [[AXLE, .8075, .285], [AXLE, -.8075, .285], [-AXLE, .76, .38], [-AXLE, -.76, .38]]) { b.box(x, .040, z, .50, .022, w + .10, '#2a2d33'); for (const d of [-1, 1]) { b.box(x + d * .215, .066, z, .05, .055, w + .06, '#c9ccd1'); b.box(x + d * .262, .040, z, .03, .030, w + .16, '#ffffff', { kind: 3 }); for (const e of [-1, 1]) b.cyl(x + d * .20, .016, z + e * (w / 2 + .075), .030, .032, '#141518', { n: 12 }); } }
     const g = b.geometry(); g.setAttribute('color', g.attributes.tint); this.stand = new THREE.Mesh(g, new THREE.MeshStandardMaterial({ roughness: .42, metalness: .35 })); this.stand.material.onBeforeCompile = (sh) => { sh.uniforms.uAc = this.uAc; sh.vertexShader = 'attribute vec4 tint; varying vec4 vT;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\n vT = tint;'); sh.fragmentShader = 'uniform vec3 uAc; varying vec4 vT;\n' + sh.fragmentShader.replace('#include <color_fragment>', 'diffuseColor.rgb = vT.a > 2.5 ? uAc : vT.rgb;'); };
+    // isi olmayanin oturdugu alet sandigi
+    const q = new Build(), bx = SEAT.x - Math.sin(SEAT.yaw) * .13, bz = SEAT.z - Math.cos(SEAT.yaw) * .13, r = { r: SEAT.yaw }; q.box(bx, .215, bz, .50, .40, .38, '#2b2f35', r); q.box(bx, .425, bz, .53, .035, .41, '#c9ccd1', r); q.box(bx, .30, bz, .515, .03, .39, '#ffffff', { ...r, kind: 3 }); const qg = q.geometry(); qg.setAttribute('color', qg.attributes.tint); this.bench = new THREE.Mesh(qg, null); this.bench.visible = false; this.scene.add(this.bench);
     this.uAc = { value: new THREE.Color() }; const m = contactMaterial(); m.uniforms.uQ = { value: 1 }; this.standC = new THREE.Mesh(g, m); this.standC.rotation.y = YAW; this.pivot.add(this.stand); this.contact.scene.add(this.standC);
+    this.bench.material = this.stand.material; this.bench.renderOrder = -1; this.benchC = new THREE.Mesh(qg, m); this.benchC.visible = false; this.contact.scene.add(this.benchC);
   }
   // {type:'people', left:{id, clip}|null, right:{id, clip}|null, crew:0..3}  (canli)
   live(m) {
     const C = this.cast; for (const k of ['left', 'right']) if (m[k] !== undefined) { if (m[k]?.id) this._drop(k); C.set(k, m[k]?.id ? m[k] : null, 'stand', PLACE[k]); } if (m.crew === undefined) return; const n = clamp(m.crew | 0, 0, 3), busy = [m.left?.id, m.right?.id], ids = (m.crewIds || CREW).filter((i) => !busy.includes(i));
-    C.set('kneel', n > 0 ? { id: ids[0] } : null, 'kneel', PLACE.kneel); C.set('walk', n > 1 && ids[1] ? { id: ids[1] } : null, 'walk', { x: 2.0, x2: -.55, z: -3.45, yaw: 0 }); C.set('back', n > 2 && ids[2] ? { id: ids[2], clip: 'arms_crossed' } : null, 'stand', { x: 2.75, z: -2.9, yaw: -.75 });
+    // m.work: su an gelistirilen parcalar. Isi olan arabanin basinda, isi olmayan oturur ya da kollarini kavusturur.
+    const W = (m.work || []).filter((k) => WORK[k]).slice(0, 2), used = new Set(); const spot = (k) => { let [clip, w] = WORK[k]; if (used.has(k)) w = { ...w, x: w.x + .5, z: w.z - .3 }; used.add(k); return [clip, w]; };
+    const one = (slot, id, k, rest) => { if (!id) return C.set(slot, null); if (!k) return rest(); const [clip, w] = spot(k); C.set(slot, { id, clip }, 'work', w); };
+    one('kneel', n > 0 || W[0] ? ids[0] : null, W[0], () => C.set('kneel', { id: ids[0], clip: 'sit_idle' }, 'sit', SEAT));
+    one('walk', n > 1 || W[1] ? ids[1] : null, W[1], () => C.set('walk', { id: ids[1] }, 'walk', { x: 2.0, x2: -.55, z: -3.45, yaw: 0 }));
+    C.set('back', n > 2 && ids[2] ? { id: ids[2], clip: 'arms_crossed' } : null, 'stand', { x: 2.75, z: -2.9, yaw: -.75 }); this.bench.visible = this.benchC.visible = !W[0] && n > 0; this.dirtyShadow = true;
   }
   // {type:'people', left:{src|layers:[{src,tint?}], h?, flip?}|null, right:{...}}: duvarla araba arasina cizilir, arabanin arkasinda kalir
   people(m) {

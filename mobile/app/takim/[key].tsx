@@ -3,7 +3,7 @@ import { useState } from 'react';
 import { Image, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { BOSSES,
-  AXES, AXIS_LABEL, BOT_LABEL, INTEL_RACES, LOOK_WORD, PARTS, PART_LABEL, PHASES, PROTEST_COST, SIDE_LABEL, SPY_CHANCE, SPY_COST, SPY_HOURS, VEIL_COST, axesOf, difficulty, money, overall, teamInfo,
+  AXES, AXIS_LABEL, BOT_LABEL, INTEL_RACES, LOOK_WORD, PARTS, PART_LABEL, PHASE_LEVELS, PROTEST_COST, SIDE_LABEL, SPY_CHANCE, SPY_COST, SPY_HOURS, VEIL_COST, axesOf, difficulty, money, overall, teamInfo,
 } from '@pitwall/shared';
 import type { Driver, PartKey } from '@pitwall/shared';
 import { CAR_STILL } from '@/scene/assets';
@@ -94,12 +94,12 @@ function TeamPage() {
                 return (
                   <View key={p} style={{ width: '46%', flexGrow: 1, minHeight: 48, justifyContent: 'center', borderTopWidth: 1, borderTopColor: C.line }}>
                     <T style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18 }}>{PART_LABEL[p]}{sus ? <T c={C.bad} style={{ fontFamily: F.bold, fontSize: 14 }}> ?</T> : null}</T>
-                    <T v="cell" c={C.ink2} numberOfLines={1}>{k ? `${k.level}. seviye${Math.abs(k.lean) > 0.2 ? `, ${SIDE_LABEL[p][k.lean > 0 ? 1 : 0].toLocaleLowerCase('tr')}` : ''}` : PHASES[x.phases[p] - 1]}</T>
+                    <T v="cell" c={C.ink2} numberOfLines={1}>{k ? `${k.level}. seviye${Math.abs(k.lean) > 0.2 ? `, ${SIDE_LABEL[p][k.lean > 0 ? 1 : 0].toLocaleLowerCase('tr')}` : ''}` : `${(x.phases[p] - 1) * PHASE_LEVELS + 1}-${x.phases[p] * PHASE_LEVELS}. seviye`}</T>
                   </View>
                 );
               })}
             </View>
-            {known && !isMe && <T c={C.ink2} style={{ marginTop: 12 }}>Motorları %{known.engines.map((e) => Math.round(e)).join(' ve %')}. {known.jobs.length ? `Tezgâhta ${known.jobs.map((j) => PART_LABEL[j.part!].toLocaleLowerCase('tr')).join(', ')}.` : 'Tezgâhları boş.'}</T>}
+            {known && !isMe && <T c={C.ink2} style={{ marginTop: 12 }}>Motorları %{known.engines.map((e) => Math.round(e)).join(' ve %')}. {known.jobs.length ? `Şu an geliştirdiği: ${known.jobs.map((j) => PART_LABEL[j.part!].toLocaleLowerCase('tr')).join(', ')}.` : 'Şu an bir şey geliştirmiyor.'}</T>}
           </Part>
           {!isMe && racing && (
             <Part title="İçeriye bir göz">
@@ -135,7 +135,7 @@ function TeamPage() {
         <SaySheet open={talk} onClose={() => setTalk(false)} to={x.key} />
         <Sheet open={doubt} onClose={() => setDoubt(false)} title="Hangi parça?" note={`${info.short}. Tutmazsa ${money(PROTEST_COST)} yanar.`}>
           <View style={{ marginBottom: 8 }}>
-            {PARTS.map((p: PartKey) => <Tap key={p} feel="light" accessibilityLabel={PART_LABEL[p]} onPress={() => { setDoubt(false); void act({ do: 'protest', target: x.key, part: p }).then((ok) => { if (!ok) return; const hit = useLeague.getState().view!.news[0]; say(hit.title, hit.title.startsWith('Kural') ? 'good' : 'bad'); }); }} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: C.line }}><T v="h3">{PART_LABEL[p]}</T><T v="cell" c={whisper?.part === p ? C.bad : C.ink2}>{whisper?.part === p ? 'padok bunu konuşuyor' : PHASES[x.phases[p] - 1]}</T></Tap>)}
+            {PARTS.map((p: PartKey) => <Tap key={p} feel="light" accessibilityLabel={PART_LABEL[p]} onPress={() => { setDoubt(false); void act({ do: 'protest', target: x.key, part: p }).then((ok) => { if (!ok) return; const hit = useLeague.getState().view!.news[0]; say(hit.title, hit.title.startsWith('Kural') ? 'good' : 'bad'); }); }} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: C.line }}><T v="h3">{PART_LABEL[p]}</T><T v="cell" c={whisper?.part === p ? C.bad : C.ink2}>{whisper?.part === p ? 'padok bunu konuşuyor' : `${(x.phases[p] - 1) * PHASE_LEVELS + 1}-${x.phases[p] * PHASE_LEVELS}. seviye`}</T></Tap>)}
           </View>
         </Sheet>
       </View>

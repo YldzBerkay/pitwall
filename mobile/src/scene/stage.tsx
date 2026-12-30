@@ -63,9 +63,9 @@ export function carMessage(team: string, car: Car, sponsors: Partial<Record<Zone
 /** Who stands beside the car, by their name in the cast, and what they are doing. */
 export interface Someone { id: string; clip?: string }
 /** More hands in a bigger garage. */
-const CREW = [0, 1, 1, 2, 3, 3];
+const CREW = [0, 2, 2, 2, 3, 3];
 
-export function Stage({ team, car, paint, sponsors, no, level, night, wet, wall, left, right, insets, style, touch }: { /** shares of the garage the words over it take */ insets?: { top: number; bottom: number; left: number; right: number }; left: Someone; right: Someone; wall: string; team: string; car: Car; paint?: Look | null; sponsors: Partial<Record<ZoneKey, SponsorDeal>>; no: number; level: number; night: boolean; wet: boolean; style?: StyleProp<ViewStyle>; touch?: boolean }) {
+export function Stage({ work, onWork, team, car, paint, sponsors, no, level, night, wet, wall, left, right, insets, style, touch }: { /** the parts somebody works on right now, with commas */ work?: string; /** an air gun runs for so many seconds */ onWork?: (seconds: number) => void; /** shares of the garage the words over it take */ insets?: { top: number; bottom: number; left: number; right: number }; left: Someone; right: Someone; wall: string; team: string; car: Car; paint?: Look | null; sponsors: Partial<Record<ZoneKey, SponsorDeal>>; no: number; level: number; night: boolean; wet: boolean; style?: StyleProp<ViewStyle>; touch?: boolean }) {
   const page = useRef<PageHandle>(null);
   // Counts how often the page has started: the system may take it away and it comes back empty.
   const [ready, setReady] = useState(0);
@@ -81,8 +81,8 @@ export function Stage({ team, car, paint, sponsors, no, level, night, wet, wall,
   useEffect(() => { if (ready) send(JSON.parse(key) as object); }, [ready, key]);
   // The two who stand beside the car: the player on the left, Selin on the right.
   useEffect(() => {
-    if (ready) send({ type: 'people', left: { id: left.id, clip: left.clip }, right: { id: right.id, clip: right.clip }, crew: CREW[level] ?? 1 });
-  }, [ready, left.id, left.clip, right.id, right.clip, level]);
+    if (ready) send({ type: 'people', left: { id: left.id, clip: left.clip }, right: { id: right.id, clip: right.clip }, crew: CREW[level] ?? 1, work: work ? work.split(',') : [] });
+  }, [ready, left.id, left.clip, right.id, right.clip, level, work]);
   useEffect(() => { if (ready) send({ type: 'pointer', ...pointer }); }, [ready, pointer]);
   useEffect(() => { if (ready) send({ type: 'focus', part: focus }); }, [ready, focus, scene]);
   useEffect(() => { if (ready) send({ type: 'aero', mode: aero }); }, [ready, aero]);
@@ -107,6 +107,7 @@ export function Stage({ team, car, paint, sponsors, no, level, night, wet, wall,
             setShown(true);
           }
           if (m.type === 'need') hand(m.names, send);
+          if (m.type === 'work') onWork?.(Number(m.seconds));
         }}
       />
       {/* Stands until the car wears this team's colours and the camera has come to rest. */}

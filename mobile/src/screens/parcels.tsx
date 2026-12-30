@@ -122,8 +122,8 @@ export function Parcels({ open, onClose }: { open: boolean; onClose: () => void 
   const r = list[i];
   useEffect(() => {
     if (!open || !r || r.kind === 'part') return;
-    haptic.light();
-    sfx.play('wrench');
+    haptic.success();
+    sfx.play(r.kind === 'sale' ? 'para' : r.kind === 'paint' ? 'boya' : r.kind === 'engine' ? 'motor' : 'bitti');
   }, [open, r]);
   const done = () => {
     const ids = list.map((x) => x.id);

@@ -20,8 +20,8 @@ export const PART_TEXT: Record<PartKey, string> = {
 };
 export const AXIS_LABEL: Record<AxisKey, string> = { corner: 'Viraj', straight: 'Düzlük', traction: 'Çekiş', tyre: 'Lastik', reliability: 'Dayanıklılık' };
 
-/** What the phases are called. A phase is a new shape on the car. */
-export const PHASES = ['Tanıtım', 'İlk paket', 'Avrupa paketi', 'Yaz paketi', 'Son sürüm'] as const;
+/** Every fourth level the part gets a new shape. It has no name of its own: the picture says it. */
+export const PHASE_COUNT = 5;
 export const phaseOf = (level: number): 1 | 2 | 3 | 4 | 5 => clamp(Math.ceil(level / PHASE_LEVELS), 1, 5) as 1 | 2 | 3 | 4 | 5;
 
 /** Which part feeds which quality. Every row sums to 1. */
@@ -49,9 +49,8 @@ export const need = (level: number): number => Math.round(100 + 22 * (level - 1)
 export const SIDES: Record<PartKey, [AxisKey, AxisKey]> = {
   frontWing: ['corner', 'tyre'], floor: ['corner', 'traction'], sidepod: ['straight', 'reliability'], rearWing: ['corner', 'straight'], suspension: ['traction', 'tyre'], powerUnit: ['straight', 'reliability'],
 };
-export const SIDE_LABEL: Record<PartKey, [string, string]> = {
-  frontWing: ['Keskin burun', 'Lastik dostu'], floor: ['Hızlı viraj', 'Yavaş viraj'], sidepod: ['Dar gövde', 'İyi soğutma'], rearWing: ['Çok tutuş', 'Az sürtünme'], suspension: ['Sert çıkış', 'Yumuşak basış'], powerUnit: ['Tam güç', 'Uzun ömür'],
-};
+/** The two are called what they are everywhere else in the game. */
+export const SIDE_LABEL = Object.fromEntries(Object.entries(SIDES).map(([p, [a, b]]) => [p, [AXIS_LABEL[a], AXIS_LABEL[b]]])) as Record<PartKey, [string, string]>;
 /** Points of a quality at the end of the scale. Tyres and reliability decide less per point, so they move further. */
 const SHIFT: Record<AxisKey, number> = { corner: 6.5, straight: 6.5, traction: 8, tyre: 17, reliability: 22 };
 /** How far one job pulls. */
@@ -182,4 +181,12 @@ export function partWorth(car: Car, part: PartKey, tracks: readonly Track[]): nu
   const gain = tracks.reduce((s, t, i) => s + partGain(part, t) / (1 + i * 0.2), 0);
   const { level } = car[part];
   return (gain + (AXIS_PARTS.reliability[part] ?? 0) * 1.4) / (need(level) * (0.4 + level * 0.05));
+}
+
+/** What that much work is worth, in levels: the one number a player has to compare. */
+export function levelsOf(p: Pick<CarPart, 'level' | 'xp'>, gain: number): number {
+  let { level } = p;
+  let xp = p.xp + gain;
+  while (level < MAX_LEVEL && xp >= need(level)) xp -= need(level++);
+  return level + (level >= MAX_LEVEL ? 0 : xp / need(level)) - (p.level + p.xp / need(p.level));
 }

@@ -1,55 +1,84 @@
-/** Two cars, a few engines for a whole season: when does the fresh one go in? */
+/** Engines at a glance: how many of the season's allowance are used, how fresh the fitted one is, and what the next one costs. */
 import { View } from 'react-native';
-import { ENGINE_COST, ENGINE_DROP, engineLoss, lastName, money, num, seatDrivers, trackOf } from '@pitwall/shared';
+import Svg, { Path } from 'react-native-svg';
+import { ENGINE_COST, K_CAR, engineCount, engineDrop, engineLoss, lastName, money, num, seatDrivers, trackOf } from '@pitwall/shared';
+import { Face } from '@/scene/portrait';
 import { useLeague, useView } from '@/store/league';
-import { C, F, useTheme } from '@/theme';
-import { Kerb } from '@/ui/marks';
-import { Band } from '@/ui/screen';
+import { C, F, S, useTheme } from '@/theme';
 import { Btn } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { span } from '@/ui/time';
 import { say } from '@/ui/toast';
 
-export function Engines({ tone = 'white' }: { tone?: 'white' | 'sheet' }) {
-  const v = useView();
+/** An engine as everybody knows it from the dashboard. */
+const Engine = ({ c }: { c: string }) => <Svg width={36} height={28} viewBox="0 0 36 28"><Path d="M12 3h10M17 3v4M9 7h15l4 4v3h3v-3h3v13h-3v-3h-3v3l-3 3H13l-4-4H5v-5H2v5" fill="none" stroke={c} strokeWidth={2.6} strokeLinejoin="round" strokeLinecap="round" /></Svg>;
+
+/** Below this the power goes down. */
+const FULL = 70;
+
+/** One little engine for every one of the season: gone, in the car, still new. */
+function Allowance({ used, of }: { used: number; of: number }) {
   const t = useTheme();
+  return (
+    <View style={{ flexDirection: 'row', gap: 6 }} accessible accessibilityLabel={`${of} motor hakkından ${used} tanesi kullanıldı`}>
+      {Array.from({ length: Math.max(of, used) }, (_, i) => {
+        const state = i < used - 1 ? 'old' : i === used - 1 ? 'in' : 'new';
+        return (
+          <View key={i} style={{ width: 52, height: 42, borderRadius: 5, borderWidth: state === 'in' ? 2.5 : 1.5, borderColor: state === 'in' ? t.ink : i >= of ? C.bad : C.line, backgroundColor: state === 'in' ? t.tint : C.card, alignItems: 'center', justifyContent: 'center', opacity: state === 'old' ? 0.35 : 1 }}>
+            <Engine c={state === 'in' ? t.ink : i >= of ? C.bad : C.ink} />
+          </View>
+        );
+      })}
+    </View>
+  );
+}
+
+export function Engines() {
+  const v = useView();
   const act = useLeague((s) => s.act);
   const busy = useLeague((s) => s.busy);
   const { me } = v;
-  const names = seatDrivers(me).map((d) => lastName(d.name));
-  const here = trackOf(v.rounds[v.round - 1].track);
-  // The circuits ahead that ask for power: there a fresh engine pays most.
-  const wish = v.rounds.slice(v.round - 1).map((r) => ({ r, x: trackOf(r.track).demand.straight })).filter((q) => q.x >= 0.42).slice(0, 3);
+  const of = engineCount(v.rounds.length);
+  const track = trackOf(v.rounds[v.round - 1].track);
   return (
-    <Band tone={tone} title="Motorlar" right={wish.length ? `Güç isteyen: ${wish.map((q) => trackOf(q.r.track).country).join(', ')}` : undefined}>
-      <View style={{ gap: 18 }}>
-        {([0, 1] as const).map((i) => {
-          const h = me.engines[i];
-          const lost = engineLoss(h);
-          const spare = me.spares[i];
-          const fitting = me.jobs.find((j) => j.kind === 'engine' && j.car === i);
-          return (
-            <View key={i} style={{ gap: 8 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
-                <T v="h3">{names[i]}</T>
-                <T v="row" c={h < 35 ? C.bad : C.ink}>%{Math.round(h)}</T>
+    <View>
+      {seatDrivers(me).map((d, i) => {
+        const car = i as 0 | 1;
+        const h = me.engines[car];
+        const extra = me.extra?.[car] ?? 0;
+        const used = of - me.spares[car] + extra;
+        const slow = engineLoss(h) * track.demand.straight * K_CAR * track.lapSec;
+        const fitting = me.jobs.find((j) => j.kind === 'engine' && j.car === car);
+        const cost = me.spares[car] > 0 ? 'cezasız' : `${engineDrop(extra)} sıra ceza`;
+        const colour = h >= FULL ? C.good : h >= 35 ? '#B97A00' : C.bad;
+        return (
+          <View key={d.id} style={{ backgroundColor: C.card, paddingHorizontal: S.edge, paddingTop: 16, paddingBottom: 18, marginBottom: 8, gap: 14 }}>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <Face id={d.face} team={me.key} size={44} />
+              <View style={{ flex: 1 }}><T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: F.say, fontSize: 22, lineHeight: 26 }}>{lastName(d.name)}</T><T c={C.ink2} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 20 }}>{Math.min(used, of)}/{of} motor hakkı{extra ? `, ${extra} fazla` : ''}</T></View>
+              <Allowance used={used} of={of} />
+            </View>
+            <View style={{ gap: 6 }} accessible accessibilityLabel={`Motorun durumu yüzde ${Math.round(h)}`}>
+              <View style={{ height: 18, borderRadius: 3, backgroundColor: '#E4E4DE', overflow: 'hidden' }}>
+                <View style={{ width: `${Math.max(2, h)}%`, height: 18, backgroundColor: colour }} />
+                <View style={{ position: 'absolute', left: `${FULL}%`, top: 0, bottom: 0, width: 2, backgroundColor: C.ink }} />
               </View>
-              <Kerb value={h / 100} height={12} />
-              <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={{ flex: 1 }}>
-                  <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }} accessible accessibilityLabel={`Rafta ${spare} yeni motor`}>
-                    <T v="small" c={C.ink2} style={{ fontSize: 14 }}>Rafta</T>
-                    {spare > 0 ? Array.from({ length: spare }, (_, n) => <View key={n} style={{ width: 17, height: 13, borderRadius: 2, backgroundColor: t.ink }} />) : <T v="small" c={C.bad} style={{ fontFamily: F.bold, fontSize: 14 }}>motor kalmadı</T>}
-                  </View>
-                  <T v="small" c={lost > 0.4 ? C.bad : C.ink2} style={{ fontSize: 14 }}>{me.drop[i] ? `Yarına ${me.drop[i]} sıra geriden başlar` : lost > 0.4 ? `Düzlükte ${num(lost, 1)} puan eksik, arıza riski artıyor` : h > 70 ? 'Tam güç veriyor' : 'Yorulmaya başladı'}</T>
-                </View>
-                <Btn size="s" wide={false} kind="quiet" label={fitting ? 'Takılıyor' : 'Yenisini tak'} note={fitting ? span(fitting.endsAt - v.now) : money(ENGINE_COST)} disabled={busy || !!fitting || v.step !== 0 || v.phase !== 'racing' || h >= 95 || me.money < ENGINE_COST} onPress={() => void act({ do: 'engine', car: i }).then((ok) => ok && say(spare > 0 ? 'Usta motoru takıyor, yarım saat sürer.' : `Hak doldu: ${names[i]} ${ENGINE_DROP} sıra geriden başlayacak.`, spare > 0 ? 'good' : 'bad'))} />
+              <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}>
+                <T c={colour} style={{ fontFamily: F.big, fontSize: 18, lineHeight: 21 }}>{h >= FULL ? 'Tam güç' : `Güç düştü, turda ${num(slow, 2)} sn kayıp`}</T>
+                <T tab style={{ fontFamily: F.say, fontSize: 18, lineHeight: 21 }}>%{Math.round(h)}</T>
               </View>
             </View>
-          );
-        })}
+            {me.drop[car] ? <T c={C.bad} style={{ fontFamily: F.big, fontSize: 18 }}>Bu yarışa {me.drop[car]} sıra geriden başlıyor</T> : (
+              <Btn size="s" kind={h < 35 && me.spares[car] > 0 ? 'main' : 'quiet'} label={fitting ? 'Takılıyor' : h >= 95 ? 'Motor yeni' : 'Yeni motor tak'} note={fitting ? span(fitting.endsAt - v.now) : `${money(ENGINE_COST)}, ${cost}`} disabled={busy || !!fitting || v.step !== 0 || v.phase !== 'racing' || h >= 95 || me.money < ENGINE_COST}
+                onPress={() => void act({ do: 'engine', car }).then((ok) => ok && say('Yeni motor takılıyor.', 'good'))} />
+            )}
+          </View>
+        );
+      })}
+      <View style={{ paddingHorizontal: S.edge, paddingTop: 8, gap: 4 }}>
+        <T c={C.ink2} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 21 }}>Sürücü başına sezonda {of} motor. Fazlası 10 sıra ceza, sonrakiler 5.</T>
+        <T c={C.ink2} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 21 }}>Siyah çizginin altında güç düşer, arıza artar.</T>
       </View>
-      <T v="small" c={C.ink2} style={{ marginTop: 14, fontSize: 14 }}>Raf boşken takılan motor {ENGINE_DROP} sıra ceza getirir{here.passing > 0.6 ? '. Bu pistte geçiş kolay, ceza ucuz' : ''}.</T>
-    </Band>
+    </View>
   );
 }

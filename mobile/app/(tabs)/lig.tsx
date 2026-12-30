@@ -4,7 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { ChevronsUpDown } from 'lucide-react-native';
 import { countryShort, trackOf } from '@pitwall/shared';
 import { useDesk } from '@/screens/desk-store';
-import { DriverLanes, TeamLanes } from '@/screens/lanes';
+import { DriverLanes, SpeedLanes, TeamLanes } from '@/screens/lanes';
 import { Ballot, WireBand } from '@/screens/paddock';
 import { useLeague, useView } from '@/store/league';
 import { serverNow } from '@/store/session';
@@ -16,7 +16,7 @@ import { Page } from '@/ui/screen';
 import { Btn, Tap } from '@/ui/tap';
 import { T, fit } from '@/ui/text';
 
-type Tab = 'teams' | 'paddock' | 'drivers' | 'calendar';
+type Tab = 'teams' | 'speed' | 'paddock' | 'drivers' | 'calendar';
 const DAY = 86_400_000;
 
 function Calendar() {
@@ -93,7 +93,7 @@ export default function LeagueScreen() {
   const waiting = v.vote && !v.vote.mine ? 1 : 0;
   const humans = v.teams.filter((x) => x.human).length;
   const invite = humans < 11 ? <Btn label="Arkadaşını çağır" note={code} kind={page.wide ? 'light' : 'quiet'} size={page.wide ? 's' : 'm'} onPress={() => void Share.share({ message: `Pit Wall'da ${v.config.name} liginde yarışıyorum. Kodla gel, bir takım al: ${code}` }).catch(() => undefined)} /> : null;
-  const tabs = <PaintTabs up={page.wide} items={[{ key: 'teams', label: 'Takımlar' }, { key: 'paddock', label: waiting ? `Padok ${waiting}` : 'Padok' }, { key: 'drivers', label: 'Sürücüler' }, { key: 'calendar', label: 'Takvim' }]} value={tab} onChange={setTab} />;
+  const tabs = <PaintTabs up={page.wide} items={[{ key: 'teams', label: 'Puan' }, { key: 'speed', label: 'Hız' }, { key: 'paddock', label: waiting ? `Padok ${waiting}` : 'Padok' }, { key: 'drivers', label: 'Sürücüler' }, { key: 'calendar', label: 'Takvim' }]} value={tab} onChange={setTab} />;
   const sub = `${v.season}. sezon, ${humans} kişi`;
   return (
     <Page tab share={SHARE} head={
@@ -112,7 +112,7 @@ export default function LeagueScreen() {
         {page.wide && <View style={{ marginTop: 'auto', padding: S.edge }}>{invite}</View>}
       </View>
     }>
-      {tab === 'teams' ? <TeamLanes onOpen={(key) => router.push(`/takim/${key}`)} /> : tab === 'paddock' ? <><Ballot /><WireBand /></> : tab === 'drivers' ? <DriverLanes /> : <Calendar />}
+      {tab === 'teams' ? <TeamLanes onOpen={(key) => router.push(`/takim/${key}`)} /> : tab === 'speed' ? <SpeedLanes onOpen={(key) => router.push(`/takim/${key}`)} /> : tab === 'paddock' ? <><Ballot /><WireBand /></> : tab === 'drivers' ? <DriverLanes /> : <Calendar />}
       <View style={{ padding: S.edge, gap: 16 }}>
         {tab === 'teams' && <T c={C.ink2}>Sezon ödülü: hedefi tuttur 40 jeton, fazladan her sıra 12.</T>}
         {!page.wide && invite}

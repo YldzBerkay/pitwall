@@ -4,6 +4,7 @@ import Animated, { FadeInDown, FadeOutDown } from 'react-native-reanimated';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { create } from 'zustand';
 import { haptic } from '@/lib/haptics';
+import { sfx } from '@/lib/sfx';
 import { C } from '@/theme';
 import { T } from './text';
 
@@ -12,7 +13,7 @@ const useToast = create<{ n: number; text: string; kind: Kind }>(() => ({ n: 0, 
 /** One short sentence at the bottom. A new one replaces the old one. */
 export const say = (text: string, kind: Kind = 'plain'): void => {
   if (!text) return;
-  if (kind === 'bad') haptic.warning();
+  if (kind === 'bad') { haptic.error(); sfx.play('olmaz'); }
   if (kind === 'good') haptic.success();
   useToast.setState((s) => ({ n: s.n + 1, text, kind }));
 };

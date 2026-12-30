@@ -13,6 +13,7 @@ import type { Compound, Flag, LapFrame, Line, LiveView, PaceMode, WallCar } from
 import { get, post } from '@/api/client';
 import type { LeagueBody, LiveBody } from '@/api/types';
 import { haptic } from '@/lib/haptics';
+import { sfx } from '@/lib/sfx';
 import { ENGINEER_NAME } from '@/lib/next';
 import { Bust } from '@/scene/portrait';
 import { SaySheet, WireRow } from '@/screens/paddock';
@@ -127,7 +128,47 @@ function Live() {
   const ask = live && frame && !live.rows && !waiting ? wallAsk(cars, frame, track, live.laps, nameOf) : null;
   const question = ask && !answered.includes(ask.key) ? ask : null;
   const askKey = question?.key;
-  useEffect(() => { if (askKey) haptic.light(); }, [askKey]);
+  useEffect(() => { if (askKey) { haptic.press(); sfx.radio('selin'); } }, [askKey]);
+
+  // ── what is heard: the lights, the start, our own cars, and what the race control says
+  useEffect(() => { sfx.bed('yaris', live && !live.rows ? 1 : 0); sfx.bed('yagmur', live && !live.rows && wet >= 0.17 ? 1 : 0); }, [live, wet]);
+  useEffect(() => () => { sfx.bed('yaris', 0); sfx.bed('yagmur', 0); }, []);
+  const red = Math.ceil((start - now) / 1000);
+  const lit = useRef(99);
+  useEffect(() => {
+    if (red === lit.current) return;
+    if (red >= 1 && red <= 5) { sfx.play('isik'); haptic.rigid(); }
+    if (red <= 0 && lit.current <= 5 && lit.current >= 1) { sfx.play('kalkis'); haptic.heavy(); }
+    lit.current = red;
+  }, [red]);
+  const lap = frame?.lap ?? 0;
+  const heard = useRef<{ lap: number; at: number; n: number | null }>({ lap: 0, at: 0, n: null });
+  const mineIds = ours.map((c) => c.car).join();
+  useEffect(() => {
+    const h = heard.current;
+    // Whoever comes in late does not hear the whole race at once.
+    if (h.n === null) { h.n = lines.at(-1)?.n ?? 0; return; }
+    const fresh = lines.filter((x) => x.n > h.n!);
+    if (!fresh.length) return;
+    h.n = fresh.at(-1)!.n;
+    const own = (car?: number) => car !== undefined && mineIds.split(',').includes(String(car));
+    const pick = fresh.find((x) => own(x.car) && ['pit', 'slowPit', 'crash', 'heavy', 'mechanical'].includes(x.kind)) ?? fresh.find((x) => ['sc', 'vsc', 'red', 'rainStart', 'rainHeavy'].includes(x.kind)) ?? fresh.find((x) => own(x.car) && x.kind === 'overtake');
+    if (!pick) return;
+    if (pick.kind === 'pit' || pick.kind === 'slowPit') { sfx.play('pit'); haptic.pit(); }
+    else if (pick.kind === 'overtake') { sfx.play('motorkisa'); haptic.rigid(); }
+    else if (own(pick.car)) { sfx.play('kaza'); haptic.error(); }
+    else { sfx.play('uyari'); haptic.warning(); }
+  }, [lines, mineIds]);
+  // Our car comes by the pit wall once a lap, but not every lap is heard.
+  useEffect(() => {
+    if (!lap || lap === heard.current.lap || live?.rows) return;
+    heard.current.lap = lap;
+    if (serverNow() - heard.current.at < 9000) return;
+    heard.current.at = serverNow();
+    sfx.pass();
+  }, [lap, live?.rows]);
+  const flagged = !!live?.rows;
+  useEffect(() => { if (flagged) { sfx.play('bayrak'); haptic.success(); } }, [flagged]);
 
   // The broadcast can be heard as well: only the lines that matter, never two at once.
   useEffect(() => {
@@ -142,7 +183,6 @@ function Live() {
     }).catch(() => undefined);
   }, [lines, settings.voice]);
   useEffect(() => () => void Speech.stop(), []);
-  useEffect(() => { if (last?.weight === 3) haptic.heavy(); }, [last]);
 
   const leave = () => {
     void useLeague.getState().load(v.id, true);

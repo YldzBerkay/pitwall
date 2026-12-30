@@ -77,10 +77,10 @@ export const copyShare = (behind: number): number => 1 + clamp(behind * 0.03, 0,
  * once, an ordinary shift, and a long one for people who look in once a day.
  */
 export const APPROACH: Record<Approach, { label: string; text: string; time: number; cost: number; lo: number; hi: number }> = {
-  bold: { label: 'Cesur', text: 'Çabuk biter. Ya sıçrar ya boşa gider.', time: 0.66, cost: 0.9, lo: 0.2, hi: 1.66 },
-  normal: { label: 'Dengeli', text: 'Beklediğini alırsın.', time: 1, cost: 1, lo: 0.78, hi: 1.24 },
-  grey: { label: 'Gri alan', text: 'Kuralın kenarında. Çok getirir, üç yarış yakalanabilirsin.', time: 1, cost: 1, lo: 1.35, hi: 1.65 },
-  safe: { label: 'Uzun mesai', text: 'Uzun sürer, iki kat getirir. Gece için.', time: 2.3, cost: 1.85, lo: 1.72, hi: 1.98 },
+  bold: { label: 'Hızlı', text: 'sonucu belirsiz', time: 0.66, cost: 0.9, lo: 0.2, hi: 1.66 },
+  normal: { label: 'Normal', text: '', time: 1, cost: 1, lo: 0.78, hi: 1.24 },
+  grey: { label: 'Riskli', text: '%17 ceza riski', time: 1, cost: 1, lo: 1.35, hi: 1.65 },
+  safe: { label: 'Uzun', text: 'gece için ideal', time: 2.3, cost: 1.85, lo: 1.72, hi: 1.98 },
 };
 
 export const PART_XP = 140;
@@ -142,7 +142,9 @@ export const engineCount = (rounds: number): number => (rounds <= 12 ? 2 : round
 export const ENGINE_COST = 1.4;
 /** Engines are shared out over the season: a tired one goes when the fresh ones reach the last flag, a dead one always. */
 export const wantsEngine = (health: number, spares: number, rounds: number, left: number, tired = 26): boolean => spares > 0 && health < tired && (health < 12 || spares * (rounds / engineCount(rounds)) >= left);
+/** Places lost on the grid for an engine beyond the allowance: ten for the first, five for every further one, as in the real rules. */
 export const ENGINE_DROP = 10;
+export const engineDrop = (extra: number): number => (extra > 0 ? 5 : ENGINE_DROP);
 /** What a full race takes out of an engine: long straights hurt it, a calm race spares it. */
 export const engineWear = (rounds: number, straight: number, pace: 'save' | 'normal' | 'push'): number => ((100 * engineCount(rounds)) / rounds) * (0.85 + 0.42 * straight) * (pace === 'push' ? 1.2 : pace === 'save' ? 0.8 : 1);
 /** Points of straight-line speed a tired engine has lost. */

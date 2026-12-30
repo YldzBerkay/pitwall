@@ -4,13 +4,16 @@
  * for the title is seen at once. A kerb is painted where the goal lies.
  */
 import { useEffect, useMemo, useState } from 'react';
+import type { ReactNode } from 'react';
 import { Image, View } from 'react-native';
-import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
+import Animated, { Easing, useAnimatedStyle, useSharedValue, withDelay, withSequence, withTiming } from 'react-native-reanimated';
+import { RotateCcw } from 'lucide-react-native';
 import type { LeagueView, OpenTeam } from '@pitwall/shared';
-import { BOSSES, teamInfo } from '@pitwall/shared';
+import { BOSSES, K_CAR, num, teamInfo } from '@pitwall/shared';
 import { CAR_TOP } from '@/scene/assets';
 import { Face } from '@/scene/portrait';
 import { useView } from '@/store/league';
+import { useSession } from '@/store/session';
 import { C, F, S, useTheme } from '@/theme';
 import { blend } from '@/theme/color';
 import { useBleed, useColumn, useLayout } from '@/ui/layout';
@@ -32,23 +35,50 @@ export function Move({ from, to, c }: { from: number; to: number; c?: string }) 
   return <T tab center c={c ?? (n > 0 ? C.good : C.bad)} accessibilityLabel={n > 0 ? `${n} sıra yükseldi` : `${-n} sıra düştü`} style={{ width: 26, fontFamily: F.tightBold, fontSize: 14.5, lineHeight: 18 }}>{n > 0 ? '▲' : '▼'}{Math.abs(n)}</T>;
 }
 
-/** One lane. The car drives from where it stood to where it stands, once. */
-function Lane({ team, from, to, height, me }: { team: string; from: number; to: number; height: number; me: boolean }) {
+/** A value that goes through everything it has been, one stop after the other. */
+function useThrough(stops: number[], step: number, again: number) {
+  const calm = useSession((x) => x.settings.calm);
+  const v = useSharedValue(stops[0]);
+  const key = stops.join();
+  useEffect(() => {
+    const all = key.split(',').map(Number);
+    if (calm || all.length < 2) { v.value = all[all.length - 1]; return; }
+    v.value = all[0];
+    v.value = withDelay(420, withSequence(...all.slice(1).map((to) => withTiming(to, { duration: step, easing: all.length > 2 ? Easing.linear : Easing.inOut(Easing.cubic) }))));
+  }, [key, step, calm, again, v]);
+  return v;
+}
+/** A row of the table that climbs and falls to its place. */
+function Climb({ ys, step, again = 0, height, front, children }: { ys: number[]; step: number; again?: number; height: number; front?: boolean; children: ReactNode }) {
+  const y = useThrough(ys, step, again);
+  const move = useAnimatedStyle(() => ({ transform: [{ translateY: y.value }] }));
+  return <Animated.View style={[{ position: 'absolute', left: 0, right: 0, top: 0, height, zIndex: front ? 2 : 1 }, move]}>{children}</Animated.View>;
+}
+
+/** One lane: the car drives through the places it has had on it. `mark`: where it began. */
+function Lane({ team, stops, step, again = 0, height, me, mark }: { team: string; stops: number[]; step: number; again?: number; height: number; me: boolean; mark?: boolean }) {
   const t = useTheme();
   const [w, setW] = useState(0);
   const car = me ? 74 : 60;
-  const at = useSharedValue(from);
-  useEffect(() => { at.value = withDelay(250, withTiming(to, { duration: 700 })); }, [at, to]);
+  const at = useThrough(stops, step, again);
   const go = useAnimatedStyle(() => ({ transform: [{ translateX: at.value * Math.max(0, w - car) }] }));
   const trail = useAnimatedStyle(() => ({ width: at.value * Math.max(0, w - car) + car * 0.5 }));
+  const from = stops[0] * Math.max(0, w - car) + car * 0.5;
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ flex: 1, height, justifyContent: 'center' }}>
       <View style={{ position: 'absolute', left: 0, right: 0, height: 1.5, backgroundColor: me ? t.mural : C.line }} />
       {w > 0 && <Animated.View style={[{ position: 'absolute', left: 0, height: Math.min(16, height * 0.42), backgroundColor: me ? t.mural : blend('#FFFFFF', teamInfo(team).primary, 0.26) }, trail]} />}
+      {w > 0 && mark && <View style={{ position: 'absolute', left: from - 1, width: 2.5, top: height * 0.2, bottom: height * 0.2, backgroundColor: me ? t.on : C.ink2 }} />}
       {w > 0 && CAR_TOP[team] && <Animated.View style={go}><Image source={CAR_TOP[team]} resizeMode="contain" style={{ width: car, height: car * 0.44 }} /></Animated.View>}
     </View>
   );
 }
+
+/** Where every row stands for a given order; the player's own is taller. */
+const heightsOf = (order: string[], me: string, h: number, mineH: number, goal = 0): Record<string, number> => {
+  let y = 0;
+  return Object.fromEntries(order.map((k, i) => { const at = y; y += (k === me ? mineH : h) + (goal && i + 1 === goal && i < 10 ? 15 : 0); return [k, at]; }));
+};
 
 export function TeamLanes({ onOpen }: { onOpen: (key: string) => void }) {
   const v = useView();
@@ -65,9 +95,14 @@ export function TeamLanes({ onOpen }: { onOpen: (key: string) => void }) {
   const mineH = l.wide ? h * 1.25 : 64;
   const goal = v.me.goal;
   const mine = v.me.points;
+  const wasOrder = v.table.slice().sort((a, b) => (was.get(a)?.place || v.table.indexOf(a) + 1) - (was.get(b)?.place || v.table.indexOf(b) + 1));
+  const ysWas = heightsOf(wasOrder, v.me.key, h, mineH, goal);
+  const ysNow = heightsOf(v.table, v.me.key, h, mineH, goal);
+  const total = h * 10 + mineH + (goal < 11 ? 15 : 0);
   const gapText = place <= goal ? (place < 11 ? (mine > points(goal) ? `Hedeftesin. Arkandaki tehlike ${mine - points(goal)} puan geride.` : 'Hedeftesin ama eşit puanda, tek yarış her şeyi değiştirir.') : '') : points(goal - 1) > mine ? `Hedefe ${points(goal - 1) - mine} puan var.` : 'Hedefle eşit puandasın, bir iyi yarış yeter.';
   return (
     <View style={{ backgroundColor: C.card, ...useBleed(0) }}>
+      <View style={{ height: total }}>
       {v.table.map((key, i) => {
         const x = v.teams.find((q) => q.key === key)!;
         const me = key === v.me.key;
@@ -75,7 +110,7 @@ export function TeamLanes({ onOpen }: { onOpen: (key: string) => void }) {
         const b = was.get(key);
         const ahead = i > 0 ? points(i - 1) - x.points : 0;
         return (
-          <View key={key}>
+          <Climb key={key} ys={[ysWas[key], ysNow[key]]} step={900} height={me ? mineH : h} front={me}>
             <Tap accessibilityLabel={`${i + 1}. ${teamInfo(key).name}, ${x.points} puan${x.manager ? `, ${x.manager} yönetiyor` : ''}`} onPress={() => onOpen(key)} style={{ flexDirection: 'row', alignItems: 'center', height: me ? mineH : h, paddingLeft: S.edge - 10, paddingRight: S.edge, backgroundColor: me ? t.main : C.card, borderTopWidth: i && i !== goal ? 1 : 0, borderTopColor: C.line }}>
               {me && <Paint color="#FFFFFF" full />}
               <T tab c={ink} numberOfLines={1} style={{ width: 32, textAlign: 'right', fontFamily: F.wideBold, fontSize: me ? 18 : i < 3 ? 17 : 14.5, lineHeight: 24 }}>{i + 1}</T>
@@ -84,14 +119,15 @@ export function TeamLanes({ onOpen }: { onOpen: (key: string) => void }) {
                 <T c={ink} numberOfLines={1} style={{ fontFamily: me ? F.bold : F.medium, fontSize: me ? 16.5 : 15, lineHeight: 19 }}>{teamInfo(key).short}</T>
                 {(!l.wide || h >= 36 || me) && <T c={me ? t.on : C.ink2} numberOfLines={1} style={{ fontFamily: x.manager ? F.tightBold : F.tight, fontSize: 12.5, lineHeight: 15 }}>{x.manager ?? BOSSES[key].name}</T>}
               </View>
-              <Lane team={key} from={(b?.points ?? 0) / topWas} to={x.points / top} height={me ? mineH : h} me={me} />
+              <Lane team={key} stops={[(b?.points ?? 0) / topWas, x.points / top]} step={900} height={me ? mineH : h} me={me} />
               {l.wide && width > 430 && <T tab right c={me ? t.on : C.ink2} style={{ width: 44, fontFamily: F.tight, fontSize: 16 }}>{ahead ? `−${ahead}` : ''}</T>}
               <T tab right c={ink} style={{ width: 44, fontFamily: F.tightBold, fontSize: me ? 23 : 19, lineHeight: 26 }}>{x.points}</T>
             </Tap>
-            {i + 1 === goal && i < 10 && <GoalLine text="Hedefin" />}
-          </View>
+          </Climb>
         );
       })}
+      {goal < 11 && <View style={{ position: 'absolute', left: 0, right: 0, top: ysNow[v.table[goal]] - 15 }}><GoalLine text="Hedefin" /></View>}
+      </View>
       {gapText ? <T v="small" c={C.ink2} style={{ paddingHorizontal: S.edge, paddingVertical: 12, fontSize: 14 }}>{gapText}</T> : null}
     </View>
   );
@@ -103,6 +139,59 @@ function GoalLine({ text }: { text: string }) {
     <View style={{ flexDirection: 'row', alignItems: 'center', height: 15 }} accessible accessibilityLabel="Hedefin bu çizginin üstü">
       <Kerb value={1} height={8} style={{ flex: 1 }} />
       <T c={t.ink} style={{ fontFamily: F.tightBold, fontSize: 14, lineHeight: 16, paddingHorizontal: 8 }}>{text}</T>
+    </View>
+  );
+}
+
+/**
+ * How fast the cars are, and how far each one has come: they drive through the
+ * season from its first day and overtake where they really did. The line on a
+ * lane is where that car began.
+ */
+export function SpeedLanes({ onOpen }: { onOpen: (key: string) => void }) {
+  const v = useView();
+  const t = useTheme();
+  const l = useLayout();
+  const [again, setAgain] = useState(0);
+  const h = l.wide ? Math.max(29, Math.min(44, (l.height - l.bottom - 84) / 11.6)) : 46;
+  const mineH = l.wide ? h * 1.25 : 64;
+  const keys = v.teams.map((x) => x.key);
+  const n = Math.min(...keys.map((k) => v.speed[k].length));
+  const at = (r: number, k: string) => v.speed[k][r];
+  const orders = Array.from({ length: n }, (_, r) => keys.slice().sort((a, b) => at(r, b) - at(r, a)));
+  const now = orders[n - 1];
+  const all = keys.flatMap((k) => v.speed[k]);
+  const [lo, hi] = [Math.min(...all) - 1, Math.max(...all)];
+  const x = (value: number) => (value - lo) / Math.max(1, hi - lo);
+  const step = Math.max(110, Math.min(900, 3000 / Math.max(1, n - 1)));
+  const rows = orders.map((o) => heightsOf(o, v.me.key, h, mineH));
+  const best = at(n - 1, now[0]);
+  const gone = orders[0].indexOf(v.me.key) - now.indexOf(v.me.key);
+  return (
+    <View style={{ backgroundColor: C.card, ...useBleed(0) }}>
+      <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', paddingLeft: S.edge, paddingRight: 6, minHeight: 46 }}>
+        <T c={C.ink2} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 21, flexShrink: 1 }}>{n < 2 || !gone ? 'Tur başına fark. Çizgi, sezon başındaki yer.' : gone > 0 ? `Sezon başından beri ${gone} sıra hızlandın.` : `Sezon başından beri ${-gone} sıra yavaş kaldın.`}</T>
+        <Tap accessibilityLabel="Sezonu baştan oynat" onPress={() => setAgain(again + 1)} style={{ width: 46, height: 46, alignItems: 'center', justifyContent: 'center' }}><RotateCcw size={21} color={C.ink} strokeWidth={2.4} /></Tap>
+      </View>
+      <View style={{ height: h * 10 + mineH }}>
+        {now.map((key, i) => {
+          const me = key === v.me.key;
+          const ink = me ? t.on : C.ink;
+          const gap = (best - at(n - 1, key)) * K_CAR * 88;
+          return (
+            <Climb key={key} ys={rows.map((r) => r[key])} step={step} again={again} height={me ? mineH : h} front={me}>
+              <Tap accessibilityLabel={`${i + 1}. hızlı araba ${teamInfo(key).name}${i ? `, turda ${num(gap, 2)} saniye geride` : ''}`} onPress={() => onOpen(key)} style={{ flexDirection: 'row', alignItems: 'center', height: me ? mineH : h, paddingRight: S.edge, gap: 8, backgroundColor: me ? t.main : C.card, borderBottomWidth: me ? 0 : 1, borderBottomColor: C.line }}>
+                {me && <Paint color="#FFFFFF" full />}
+                <T tab c={ink} numberOfLines={1} style={{ width: 32, textAlign: 'right', fontFamily: F.wideBold, fontSize: me ? 18 : i < 3 ? 17 : 14.5, lineHeight: 24 }}>{i + 1}</T>
+                <Move from={n > 1 ? orders[0].indexOf(key) + 1 : 0} to={i + 1} c={me ? t.on : undefined} />
+                <T c={ink} numberOfLines={1} style={{ width: 84, fontFamily: me ? F.bold : F.medium, fontSize: me ? 16.5 : 15, lineHeight: 19 }}>{teamInfo(key).short}</T>
+                <Lane team={key} stops={v.speed[key].slice(0, n).map(x)} step={step} again={again} height={me ? mineH : h} me={me} mark />
+                <T tab right c={ink} numberOfLines={1} style={{ width: 66, fontFamily: F.tightBold, fontSize: 16, lineHeight: 22 }}>{i ? `+${num(gap, 2)} sn` : 'en hızlı'}</T>
+              </Tap>
+            </Climb>
+          );
+        })}
+      </View>
     </View>
   );
 }

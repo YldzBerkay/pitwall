@@ -102,7 +102,7 @@ export function PaintTabs<K extends string>({ items, value, onChange, up }: { it
   return (
     <View accessibilityRole="tablist" style={{ flexDirection: up ? 'column' : 'row' }}>
       {items.map((x) => (
-        <Tap key={x.key} accessibilityRole="tab" accessibilityState={{ selected: x.key === value }} onPress={() => onChange(x.key)} style={{ height: up ? 46 : 48, paddingHorizontal: up ? 16 : items.length > 3 ? 13 : 22, justifyContent: 'center' }}>
+        <Tap key={x.key} accessibilityRole="tab" accessibilityState={{ selected: x.key === value }} onPress={() => onChange(x.key)} style={{ height: up ? 46 : 48, paddingHorizontal: up ? 16 : items.length > 4 ? 10 : items.length > 3 ? 13 : 22, justifyContent: 'center' }}>
           {x.key === value && <Paint color={t.on} full />}
           <T c={t.on} maxFontSizeMultiplier={1.1} style={{ fontFamily: x.key === value ? F.say : F.big, fontSize: 19, lineHeight: 23 }}>{x.label}</T>
         </Tap>

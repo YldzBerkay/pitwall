@@ -47,6 +47,11 @@ export const RAIN_LEVELS = 10;
 // ── Small helpers ──────────────────────────────────────────────────────────
 
 export const teamList = (l: League): TeamState[] => Object.values(l.teams);
+/** Writes down how good every car is now; `fresh` begins a new season. */
+export const noteSpeed = (l: League, fresh = false): void => {
+  const was = fresh ? {} : l.speed ?? {};
+  l.speed = Object.fromEntries(teamList(l).map((t) => [t.key, [...((was as Record<TeamKey, number[]>)[t.key] ?? []), Math.round(carRating(t.car) * 100) / 100]])) as Record<TeamKey, number[]>;
+};
 /** Whatever a request says: "constructor" is a key of every object, but not a team. */
 export const isTeam = (l: Pick<League, 'teams'>, key: unknown): key is TeamKey => typeof key === 'string' && Object.hasOwn(l.teams, key);
 export const roundNow = (l: League): Round => l.rounds[Math.min(l.now, l.rounds.length - 1)];
@@ -89,7 +94,7 @@ export function racingDrivers(l: League, t: TeamState): [Driver, Driver] {
 }
 
 /** Every season begins with a new engine in each car and the rest on the shelf. */
-const freshEngines = (rounds: number): Pick<TeamState, 'engines' | 'spares' | 'drop'> => ({ engines: [100, 100], spares: [engineCount(rounds) - 1, engineCount(rounds) - 1], drop: [0, 0] });
+const freshEngines = (rounds: number): Pick<TeamState, 'engines' | 'spares' | 'drop' | 'extra'> => ({ engines: [100, 100], spares: [engineCount(rounds) - 1, engineCount(rounds) - 1], drop: [0, 0], extra: [0, 0] });
 
 const emptyKnowledge = (round: Round): Knowledge => ({ setup: 0, tyre: 0, runs: [], bands: bandsOf(round, 0) });
 
@@ -217,6 +222,7 @@ export function createLeague(input: { id: string; seed: number; config: LeagueCo
   for (let i = next; i < people.length; i++) l.pool.push(makeStaff(r, people[i], ROLES[i % ROLES.length], clamp(54 + gauss(r) * 13, 28, 88), 0, `st${i}`));
   announceLast(l);
   fillMarket(l, now);
+  noteSpeed(l, true);
   for (const t of teamList(l)) {
     t.offers = makeOffers(t, t.expected, 0, l.seed, rivalsOf(l, t));
     askQuestion(l, t, 1, now);
@@ -581,6 +587,7 @@ function settle(l: League, at: number): void {
   const top = s.rows.slice(0, 3);
   l.results.push({ round: round.n, track: round.track, podium: top.map((x) => x.driver) as [string, string, string], teams: top.map((x) => x.team) as [string, string, string], pole: nameOf(s, pole), fastest: s.fastest ? nameOf(s, s.fastest.car) : '' });
   newsOf.report(l, s, orderBefore, at);
+  noteSpeed(l);
   scrutiny(l, round.n, at);
   chatter(l, top[0].team, at);
   quarter(l, round.n, at);
@@ -745,6 +752,7 @@ function newSeason(l: League, at: number): void {
     Object.assign(t, { points: 0, history: [], tests: TESTS_PER_SEASON, spyBonus: {}, ...freshEngines(l.rounds.length), grey: [], intel: {}, veil: 0, protests: [], stay: false, joinedRound: 0, activeRounds: 0, seenAt: Math.max(t.seenAt, at - DAY) });
   });
   winterPeople(l, r, winter, at);
+  noteSpeed(l, true);
   nextRound(l, at);
   fillMarket(l, at);
 }
@@ -753,6 +761,7 @@ function newSeason(l: League, at: number): void {
 export function upgrade(l: League): void {
   // Duels are gone from the game.
   for (const k of ['duels', 'duelLog', 'h2h']) delete (l as unknown as Record<string, unknown>)[k];
+  if (!l.speed) noteSpeed(l, true);
   if (l.v >= 4) return;
   const old = l as Partial<League>;
   if (!old.wire) Object.assign(l, { wire: [], bids: [], vote: null, rule: null, nextRule: null });

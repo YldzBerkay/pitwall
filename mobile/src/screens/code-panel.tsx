@@ -11,6 +11,7 @@ import Animated, { Easing, FadeIn, FadeOut, SlideInDown, useAnimatedStyle, useSh
 import { get } from '@/api/client';
 import type { Peek } from '@/api/types';
 import { haptic } from '@/lib/haptics';
+import { sfx } from '@/lib/sfx';
 import { useSession } from '@/store/session';
 import { C, F, ThemeContext, themeOf } from '@/theme';
 import { Plate } from '@/ui/board';
@@ -39,7 +40,7 @@ export function CodePanel({ onClose, onFound }: { onClose: () => void; onFound: 
   useEffect(() => { tell.current = onFound; });
   const type = (text: string) => {
     const next = codeIn(text);
-    if (next.length > code.length) haptic.select();
+    if (next.length > code.length) { haptic.rigid(); sfx.play('levha'); }
     setError('');
     setCode(next);
   };

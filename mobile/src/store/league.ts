@@ -1,4 +1,6 @@
 /** The league on the screen and everything a player does in it. */
+import { sfx } from '@/lib/sfx';
+import type { SfxName } from '@/lib/sfx';
 import type { Command, LeagueView } from '@pitwall/shared';
 import { create } from 'zustand';
 import { get as ask, post } from '@/api/client';
@@ -25,6 +27,11 @@ interface LeagueStore {
   take: (body: LeagueBody) => void;
   clear: () => void;
 }
+
+/** What a move sounds like once the server has taken it. */
+const HEARD: Partial<Record<Command['do'], SfxName>> = {
+  part: 'basla', queue: 'basla', future: 'basla', build: 'basla', crew: 'sok1', repair: 'sok2', engine: 'motor', test: 'motorkisa', practice: 'motorkisa', paint: 'boya', buy: 'para', quickSale: 'para', sign: 'imza', bidAnswer: 'imza', stay: 'imza', say: 'telsizac', bid: 'telsizac',
+};
 
 export const useLeague = create<LeagueStore>()((set, get) => ({
   id: null, code: '', view: null, setup: 'uzak', dailyMoney: 0, busy: false, lost: null,
@@ -56,6 +63,8 @@ export const useLeague = create<LeagueStore>()((set, get) => ({
     set({ busy: false });
     if (r.ok) {
       get().take(r.data);
+      const sound = HEARD[cmd.do];
+      if (sound) sfx.play(sound);
       return true;
     }
     say(r.text, 'bad');

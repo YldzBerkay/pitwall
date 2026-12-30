@@ -4,6 +4,7 @@ import type { PressableProps, StyleProp, ViewStyle } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { haptic } from '@/lib/haptics';
+import { sfx } from '@/lib/sfx';
 import { C, F, S, useTheme } from '@/theme';
 import { T } from './text';
 import type { ReactNode } from 'react';
@@ -11,7 +12,7 @@ import type { ReactNode } from 'react';
 export interface TapProps extends Omit<PressableProps, 'style' | 'children'> {
   style?: StyleProp<ViewStyle>;
   children?: ReactNode;
-  feel?: 'none' | 'light' | 'select';
+  feel?: 'none' | 'light' | 'select' | 'press';
 }
 /** Everything that can be pressed gives way a little under the finger. */
 export function Tap({ style, children, feel = 'select', onPress, disabled, ...rest }: TapProps) {
@@ -30,6 +31,7 @@ export function Tap({ style, children, feel = 'select', onPress, disabled, ...re
         last.current = now;
         if (feel === 'select') haptic.select();
         if (feel === 'light') haptic.light();
+        if (feel === 'press') { haptic.press(); sfx.play('tik'); }
         onPress?.(e);
       }}
     >
@@ -57,7 +59,7 @@ export function Btn({ label, note, kind = 'main', size = 'm', icon, wide = true,
   const big = size === 'm';
   return (
     <Tap
-      disabled={disabled} feel="light" accessibilityLabel={note ? `${label}, ${note}` : label} accessibilityState={{ disabled: !!disabled }} {...rest}
+      disabled={disabled} feel="press" accessibilityLabel={note ? `${label}, ${note}` : label} accessibilityState={{ disabled: !!disabled }} {...rest}
       style={[{ minHeight: big ? 56 : 44, borderRadius: S.r, paddingLeft: big ? 20 : 15, paddingRight: big ? 18 : 15, flexDirection: 'row', alignItems: 'center', justifyContent: wide && big ? 'space-between' : note ? 'space-between' : 'center', gap: 10, backgroundColor: bg, alignSelf: wide ? 'stretch' : 'flex-start' }, kind === 'quiet' && { borderWidth: 2, borderColor: C.ink }, disabled && { backgroundColor: kind === 'quiet' ? 'transparent' : '#E4E4DE', borderColor: C.line }, style]}
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 }}>

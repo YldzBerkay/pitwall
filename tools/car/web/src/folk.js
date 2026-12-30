@@ -25,7 +25,7 @@ export class Actor {
     const r = Math.random(), v = this.eye; if (r < .42) v.copy(car).add(tmp.set((Math.random() - .5) * 2.4, (Math.random() - .3) * .4, (Math.random() - .5) * .6)); else if (r < .64 && others.length) { const o = others[Math.floor(Math.random() * others.length)]; o.head(v); } else if (r < .80) v.copy(cam); else { this.p.look(null); this.next = 1.6 + Math.random() * 2.6; return; } this.p.look(v); this.next = 1.8 + Math.random() * 3.6;
   }
   update(dt, car, cam, all) {
-    this.t += dt; if (this.job === 'walk') this._walk(dt); else if (this.job === 'stand' && (this.next -= dt) <= 0) this.glance(car, cam, all.filter((a) => a !== this && a.job === 'stand')); return this.p.update(dt);
+    this.t += dt; if (this.job === 'walk') this._walk(dt); else if (this.job === 'work') { const c = this.p.cur, at = c ? c.t % c.c.s : 0; if (this.was < 1 && at >= 1) this.hit?.(1.1); else if (this.was < 2.8 && at >= 2.8) this.hit?.(.5); this.was = at; } else if ((this.job === 'stand' || this.job === 'sit') && (this.next -= dt) <= 0) this.glance(car, cam, all.filter((a) => a !== this && a.job === 'stand')); return this.p.update(dt);
   }
   // arkada iki uc arasinda gider gelir, uclarda durup bakinir
   _walk(dt) {
@@ -55,9 +55,9 @@ export class Cast {
   get list() { return Object.values(this.at); }
   async set(slot, want, job, where) {
     const t = (this.tok[slot] = (this.tok[slot] || 0) + 1), old = this.at[slot]; if (!want) { this._drop(slot); return; }
-    if (old && old.p.id === want.id) { old.put(where); if (want.clip && old.clip !== want.clip) { old.clip = want.clip; old.p.play(want.clip); } return; }
+    if (old && old.p.id === want.id) { old.job = job; old.put(where); if (want.clip && old.clip !== want.clip) { old.clip = want.clip; old.p.play(want.clip); } return; }
     let p; try { p = await this.st.folk.make(want.id); } catch (e) { this.st.post({ type: 'error', message: 'insan: ' + (e && e.message || e) }); return; } if (!p) { this.st.post({ type: 'error', message: 'insan yok: ' + want.id }); return; } if (this.tok[slot] !== t) { p.dispose(); return; }
-    if (this.colors) p.dress(this.colors); const clip = want.clip && p.clips.includes(want.clip) ? want.clip : job === 'kneel' && p.clips.includes('kneel_work') ? 'kneel_work' : 'idle_a'; p.play(clip, { fade: 0, at: slot.length * .7 }); const a = new Actor(p, job, where); a.clip = want.clip; p.update(.016);
+    if (this.colors) p.dress(this.colors); const clip = want.clip && p.clips.includes(want.clip) ? want.clip : job === 'kneel' && p.clips.includes('kneel_work') ? 'kneel_work' : 'idle_a'; p.play(clip, { fade: 0, at: slot.length * .7 }); const a = new Actor(p, job, where); a.clip = want.clip; a.hit = (s) => this.st.post({ type: 'work', seconds: s }); p.update(.016);
     try { await this.st.renderer.compileAsync(p.object, this.st.cur.cam, this.scene); } catch {} if (this.tok[slot] !== t) { p.dispose(); return; } this._drop(slot); this.at[slot] = a; this.scene.add(p.object); this.st.wake(3); this.onset?.();
   }
   _drop(slot) { const a = this.at[slot]; if (!a) return; delete this.at[slot]; this.scene.remove(a.p.object); a.p.dispose(); this.st.wake(3); }

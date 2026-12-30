@@ -6,7 +6,7 @@ import { answerQuestion } from './events';
 import { protest } from './scrutiny';
 import { answerBid, castVote, dealt, dropBid, honest, makeBid, say } from './paddock';
 import {
-  AD_SKIPS_PER_RACE, AD_SKIP_MS, CREW_HOURS, ENGINE_COST, ENGINE_DROP, ENGINE_HOURS, FUTURE_FROM, VEIL_COST, HOUR, MAX_FACILITY, queueSize, SKIPS_PER_RACE, SPY_COST, SPY_HOURS, PAINT_HOURS, PRACTICE_HOURS, TEST_COST, TEST_HOURS, TRAIN_ENERGY, TRAIN_HOURS, buildCost, buildHours, crewCost, partCost, partHours, partSlots, pay,
+  AD_SKIPS_PER_RACE, AD_SKIP_MS, CREW_HOURS, ENGINE_COST, engineDrop, ENGINE_HOURS, FUTURE_FROM, VEIL_COST, HOUR, MAX_FACILITY, queueSize, SKIPS_PER_RACE, SPY_COST, SPY_HOURS, PAINT_HOURS, PRACTICE_HOURS, TEST_COST, TEST_HOURS, TRAIN_ENERGY, TRAIN_HOURS, buildCost, buildHours, crewCost, partCost, partHours, partSlots, pay,
   repairCost, repairHours, skipPrice, trainCost, valueOfPerson,
 } from './economy';
 import { quickPrice } from './market';
@@ -190,7 +190,10 @@ function run(l: League, t: TeamState, c: Command, now: number, n: number): ActRe
       if (t.money < ENGINE_COST) return no('money');
       pay(t, now, n, 'engine', -ENGINE_COST, String(c.car + 1));
       if (t.spares[c.car] > 0) t.spares[c.car]--;
-      else t.drop[c.car] = ENGINE_DROP;
+      else {
+        t.extra ??= [0, 0];
+        t.drop[c.car] = engineDrop(t.extra[c.car]++);
+      }
       timely(l, t, now, ENGINE_HOURS, { kind: 'engine', car: c.car, cost: ENGINE_COST });
       return yes;
     }

@@ -3,7 +3,7 @@
  * qualifying, the report after the race with reasons a manager can use, and
  * whatever happens in between.
  */
-import { PART_LABEL, PHASES, axesOf, phaseOf, trackScore } from './car';
+import { PART_LABEL, axesOf, phaseOf, trackScore } from './car';
 import { money, overall } from './economy';
 import { lapTime } from './commentary';
 import { standings, roundNow, seatDrivers } from './league';
@@ -148,7 +148,7 @@ function upgrade(l: League, t: TeamState, part: PartKey, at: number): void {
   const first = Object.values(l.teams).every((x) => x === t || phaseOf(x.car[part].level) < phase);
   if (phase < 2 || (!t.userId && !first)) return;
   const r = R(l, 'upgrade', t.key, part, phase);
-  add(l, { at, kind: 'upgrade', by: 'desk', title: `${T(t.key)} yeni ${PART_LABEL[part].toLocaleLowerCase('tr')} getirdi`, body: [`${phase}. evre (${PHASES[phase - 1]}). ${pick(r, ['Rakip mühendisler telefonlarını çoktan çıkardı.', 'Garajın önünde fotoğrafçı kuyruğu var.', 'Padokta herkes o parçayı konuşuyor.'])}`], teams: [t.key], drivers: [] });
+  add(l, { at, kind: 'upgrade', by: 'desk', title: `${T(t.key)} yeni ${PART_LABEL[part].toLocaleLowerCase('tr')} getirdi`, body: [`${PART_LABEL[part]} baştan tasarlandı, artık ${t.car[part].level}. seviyede. ${pick(r, ['Takım bu hafta sonu ilk kez deneyecek.', 'Rakipler parçayı yakından inceliyor.', 'Bu, sezonun şimdiye kadarki en büyük yeniliği.'])}`], teams: [t.key], drivers: [] });
 }
 
 function spy(l: League, t: TeamState, target: TeamState, at: number): void {

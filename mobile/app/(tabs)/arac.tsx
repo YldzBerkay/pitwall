@@ -1,295 +1,275 @@
-import { useState } from 'react';
-import { View } from 'react-native';
-import { useRouter } from 'expo-router';
-import { Trash2 } from 'lucide-react-native';
-import Svg, { Circle, Line as SvgLine } from 'react-native-svg';
+/** The car: make a part better, look after the engines, see where the car stands. Three short pages instead of one long one. */
+import { useEffect, useState } from 'react';
+import { Image, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { CircleHelp, X } from 'lucide-react-native';
+import Animated, { useAnimatedStyle, useSharedValue, withTiming } from 'react-native-reanimated';
 import {
-  APPROACH, APPROACHES, AXES, AXIS_LABEL, FUTURE_FROM, GREY_FINE, K_CAR, LEAN_CARE, LEAN_STEP, MAX_LEVEL, PART_LABEL, PHASES, PHASE_LEVELS, SIDE_LABEL, SPREAD, TEST_COST, TEST_XP, ZONES, axesOf, copyShare, futureLevels, leanWish, midLevel, money, need, num, partCost, partGain,
-  partHours, partSlots, phaseOf, queueSize, ruleOn, signShare, trackOf, trackScore, tunnelShare,
+  APPROACH, APPROACHES, AXES, AXIS_LABEL, FUTURE_FROM, GREY_FINE, LEAN_CARE, MAX_LEVEL, PART_LABEL, PHASE_COUNT, PHASE_LEVELS, SIDE_LABEL, SPREAD, TEST_COST, TEST_XP, ZONES, axesOf, copyShare, futureLevels, leanWish, levelsOf, midLevel, money, need, num, partCost,
+  partHours, partSlots, phaseOf, queueSize, ruleOn, signShare, trackOf, tunnelShare,
 } from '@pitwall/shared';
-import type { Approach, Car, Lean, PartKey } from '@pitwall/shared';
-import { sfx } from '@/lib/sfx';
+import type { Approach, Lean, PartKey } from '@pitwall/shared';
+import { haptic } from '@/lib/haptics';
+import { PART_STILL } from '@/scene/assets';
 import { useStage } from '@/scene/stage';
 import { Engines } from '@/screens/engines';
 import { StagePage } from '@/screens/stage-page';
 import { useLeague, useView } from '@/store/league';
 import { C, F, S, useTheme } from '@/theme';
-import { Bar, Line, Seg, TrackLine } from '@/ui/bits';
+import { Bar, Line, Seg } from '@/ui/bits';
 import { JobLine } from '@/ui/job';
 import { LiveRun } from '@/ui/run';
-import { useLayout } from '@/ui/layout';
-import { Kerb, Paint, Slot, Tag } from '@/ui/marks';
-import { Ground, Band } from '@/ui/screen';
+import { Paint } from '@/ui/marks';
+import { Band } from '@/ui/screen';
+import { Sheet } from '@/ui/sheet';
 import { Btn, Go, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { span } from '@/ui/time';
 import { say } from '@/ui/toast';
 
 const HOUR = 3_600_000;
+const plus = (n: number) => `+${num(n, n < 10 ? 1 : 0)}`;
+const lean17 = { fontFamily: F.lean, fontSize: 17, lineHeight: 20 };
 
-/** Five slots, one for every shape the part will take; the kerb inside shows how far it is. */
-function Ladder({ part }: { part: PartKey }) {
-  const v = useView();
-  const { level, xp } = v.me.car[part];
-  const phase = phaseOf(level);
-  const at = level >= MAX_LEVEL ? MAX_LEVEL : level - 1 + xp / need(level);
-  return (
-    <View style={{ flexDirection: 'row', gap: 4, paddingTop: 14 }} accessible accessibilityLabel={`${phase}. evre, ${PHASES[phase - 1]}`}>
-      {PHASES.map((name, i) => {
-        const on = i === phase - 1;
-        return (
-          <View key={name} style={{ flex: 1 }}>
-            <View style={{ height: 32, paddingTop: 11, paddingHorizontal: 5 }}><Paint color={on ? C.ink : C.paint} full /><Kerb value={(at - i * PHASE_LEVELS) / PHASE_LEVELS} height={14} /></View>
-            <T center numberOfLines={2} maxFontSizeMultiplier={1.1} c={on ? C.ink : C.ink2} style={{ fontFamily: on ? F.tightBold : F.tight, fontSize: 14.5, lineHeight: 16, paddingTop: 7 }}>{name}</T>
-          </View>
-        );
-      })}
-    </View>
-  );
-}
-
-/** What a part is like: which of its two characters it leans to, and how far the road has proven it. */
-function Nature({ part }: { part: PartKey }) {
+/** The whole life of a part in one picture: its five shapes, how far it is, what this job adds and where the best team stands. */
+function Growth({ part, add, best }: { part: PartKey; add: number; best: number }) {
   const v = useView();
   const t = useTheme();
-  const { lean, trust } = v.me.car[part];
-  const [a, b] = SIDE_LABEL[part];
+  const { level, xp } = v.me.car[part];
+  const phase = phaseOf(level);
+  const at = (level - 1 + (level >= MAX_LEVEL ? 1 : xp / need(level))) / MAX_LEVEL;
+  const to = Math.min(1, at + add / MAX_LEVEL);
+  const own = useSharedValue(0);
+  const more = useSharedValue(0);
+  useEffect(() => { own.value = withTiming(at, { duration: 420 }); more.value = withTiming(to, { duration: 420 }); }, [at, to, own, more]);
+  const a = useAnimatedStyle(() => ({ width: `${own.value * 100}%` }));
+  const b = useAnimatedStyle(() => ({ width: `${more.value * 100}%` }));
   return (
-    <View style={{ marginTop: 18, gap: 14 }}>
-      <View accessible accessibilityLabel={`Karakteri: ${lean < -0.1 ? a : lean > 0.1 ? b : 'dengeli'}`}>
-        <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T c={lean < -0.1 ? C.ink : C.ink2} style={{ fontFamily: lean < -0.1 ? F.bold : F.medium, fontSize: 14 }}>{a}</T><T c={lean > 0.1 ? C.ink : C.ink2} style={{ fontFamily: lean > 0.1 ? F.bold : F.medium, fontSize: 14 }}>{b}</T></View>
-        <View style={{ height: 22, justifyContent: 'center' }}>
-          <View style={{ height: 4, backgroundColor: C.line }} />
-          <View style={{ position: 'absolute', left: '50%', width: 2, top: 4, bottom: 4, marginLeft: -1, backgroundColor: C.paint }} />
-          <View style={{ position: 'absolute', left: `${50 + Math.min(0, lean) * 50}%`, width: `${Math.abs(lean) * 50}%`, height: 8, backgroundColor: t.pale }} />
-          <View style={{ position: 'absolute', left: `${50 + lean * 48}%`, marginLeft: -6, width: 12, height: 22, borderRadius: 3, backgroundColor: t.ink }} />
-        </View>
-      </View>
-      <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-        <T v="strong" style={{ width: 78 }}>Sağlamlık</T>
-        <View style={{ flex: 1 }}><Bar value={trust} height={10} color={trust < 45 ? C.bad : trust < 65 ? '#B97A00' : C.good} /></View>
-        <T v="row" style={{ width: 28, textAlign: 'right' }}>{trust}</T>
-      </View>
-      {trust < 65 && <T v="small" c={C.ink2} style={{ fontSize: 14, marginTop: -6 }}>Yeni parça bozulabilir. Antrenmanda dene.</T>}
-    </View>
-  );
-}
-
-/** Which way to draw it: what the next five circuits say to either answer. */
-function Direction({ part, lean, onLean }: { part: PartKey; lean: Lean; onLean: (l: Lean) => void }) {
-  const v = useView();
-  const next = v.rounds.slice(v.round - 1, v.round + 4).map((r) => ({ r, track: trackOf(r.track) }));
-  const wish = leanWish(part, next.map((x) => x.track));
-  const [a, b] = SIDE_LABEL[part];
-  const gain = (n: number): number => {
-    const track = next[n].track;
-    const car: Car = { ...v.me.car, [part]: { ...v.me.car[part], lean: Math.max(-1, Math.min(1, v.me.car[part].lean + (lean || (wish > 0 ? 1 : -1)) * LEAN_STEP)) } };
-    return (trackScore(axesOf(car), track) - trackScore(axesOf(v.me.car), track)) * K_CAR * track.lapSec;
-  };
-  return (
-    <View style={{ paddingHorizontal: S.edge, paddingTop: 16, gap: 10, borderTopWidth: 1, borderTopColor: C.line }}>
-      <T v="h3">Yönü</T>
-      <Seg items={[{ key: '-1', label: a }, { key: '0', label: 'Koru' }, { key: '1', label: b }]} value={String(lean)} onChange={(k) => onLean(Number(k) as Lean)} />
-      <View style={{ flexDirection: 'row' }} accessible accessibilityLabel={`Önündeki beş pist ${wish > LEAN_CARE ? b : wish < -LEAN_CARE ? a : 'ikisini de eşit'} istiyor`}>
-        {next.map((x, i) => {
-          const g = lean ? gain(i) : 0;
+    <View accessible accessibilityLabel={`${level}. seviye, ${MAX_LEVEL} üzerinden. Ligin en iyisi ${best}. seviyede`}>
+      <View style={{ flexDirection: 'row' }}>
+        {Array.from({ length: PHASE_COUNT }, (_, i) => {
+          const now = i === phase - 1;
           return (
-            <View key={x.r.n} style={{ flex: 1, alignItems: 'center', opacity: lean ? 1 : 0.55 }}>
-              <TrackLine track={x.r.track} size={30} width={7} start={false} color={!lean || Math.abs(g) < 0.004 ? C.ink3 : g > 0 ? C.good : C.bad} />
-              <T tab c={!lean || Math.abs(g) < 0.004 ? C.ink2 : g > 0 ? C.good : C.bad} style={{ fontFamily: F.tightBold, fontSize: 14.5, lineHeight: 17 }}>{lean ? `${g > 0 ? '−' : '+'}${num(Math.abs(g), 2)}` : x.track.nat}</T>
+            <View key={i} style={{ flex: 1, alignItems: 'center', paddingTop: 6, paddingBottom: 3 }}>
+              {now && <Paint color={t.ink} full />}
+              <Image source={PART_STILL[`${part}_${i + 1}`]} resizeMode="contain" style={{ width: '88%', height: 38, opacity: i < phase ? 1 : 0.85, ...(i < phase ? {} : { tintColor: '#C9CAC5' }) }} />
+              <T numberOfLines={1} c={now ? t.ink : C.ink2} maxFontSizeMultiplier={1.1} style={{ fontFamily: now ? F.say : F.lean, fontSize: 15, lineHeight: 18 }}>{now ? 'şimdi' : `${i * PHASE_LEVELS + 1}. seviye`}</T>
             </View>
           );
         })}
       </View>
-      <T v="small" c={C.ink2} style={{ fontSize: 14 }}>Sıradaki 5 pist: {Math.abs(wish) < LEAN_CARE ? 'fark etmez' : (wish > 0 ? b : a).toLocaleLowerCase('tr')}{lean ? '. Sayılar tur başına saniye' : ''}</T>
+      <View style={{ height: 16, backgroundColor: '#E4E4DE', marginTop: 4 }}>
+        <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: C.good, opacity: 0.45 }, b]} />
+        <Animated.View style={[{ position: 'absolute', left: 0, top: 0, bottom: 0, backgroundColor: t.ink }, a]} />
+        {Array.from({ length: PHASE_COUNT - 1 }, (_, i) => <View key={i} style={{ position: 'absolute', left: `${((i + 1) / PHASE_COUNT) * 100}%`, top: 0, bottom: 0, width: 2, marginLeft: -1, backgroundColor: '#FFFFFF' }} />)}
+        <View style={{ position: 'absolute', left: `${(best / MAX_LEVEL) * 100}%`, top: -3, bottom: -3, width: 3, marginLeft: -3, backgroundColor: C.ink }} />
+      </View>
+      <View style={{ height: 19 }}><T c={C.ink2} numberOfLines={1} style={{ ...lean17, fontSize: 15, lineHeight: 19, position: 'absolute', ...(best > MAX_LEVEL / 2 ? { right: `${(1 - best / MAX_LEVEL) * 100}%`, paddingRight: 0 } : { left: `${(best / MAX_LEVEL) * 100}%` }) }}>{best <= level ? 'ligin en iyisi sensin' : `en iyi takım ${best}`}</T></View>
     </View>
   );
 }
 
-/** One way to do the job. The bar shows where the result may land, the mark what to expect, the dotted line the next level. */
-function Way({ a, level, on, pick, mean, scale, goal }: { a: Approach; level: number; on: boolean; pick: () => void; mean: number; scale: number; goal: number }) {
+/** One way to do the job: how long, how much, what it costs. Four of them side by side. */
+function Way({ a, part, on, pick, mean }: { a: Approach; part: PartKey; on: boolean; pick: () => void; mean: number }) {
   const v = useView();
   const t = useTheme();
   const x = APPROACH[a];
-  const [lo, hi] = [mean * x.lo, mean * x.hi];
-  const mid = (lo + hi) / 2;
-  const pc = (n: number) => `${Math.min(100, (n / scale) * 100)}%` as const;
-  const time = span(partHours(level, a, v.me.facilities.factory) * HOUR);
+  const p = v.me.car[part];
+  const [lo, hi] = [levelsOf(p, mean * x.lo), levelsOf(p, mean * x.hi)];
+  const time = span(partHours(p.level, a, v.me.facilities.factory) * HOUR);
+  const gain = a === 'bold' ? `${num(lo, 1)}–${num(hi, 1)}` : plus((lo + hi) / 2);
+  const cost = money(partCost(p.level, a));
+  const line = (text: string, style: object, c?: string) => <T center numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} maxFontSizeMultiplier={1.05} c={c ?? (on ? t.on : C.ink)} style={style}>{text}</T>;
   return (
-    <Tap accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${x.label}, ${time}, beklenen ${Math.round(mid)} gelişim, ${money(partCost(level, a))}. ${x.text}`} onPress={pick} style={{ backgroundColor: on ? t.tint : C.card, borderTopWidth: 1, borderTopColor: C.line, paddingHorizontal: S.edge, minHeight: 70, flexDirection: 'row', alignItems: 'center' }}>
-      <View style={{ width: 32 }}><Svg width={22} height={22}><Circle cx={11} cy={11} r={on ? 8 : 9.5} fill="none" stroke={on ? t.ink : '#8A8C91'} strokeWidth={on ? 6 : 2} /></Svg></View>
-      <View style={{ width: 90 }}><T v="h3" style={{ fontSize: 15.5 }} numberOfLines={1} adjustsFontSizeToFit>{x.label}</T><T v="cell" c={C.ink2}>{money(partCost(level, a))}</T></View>
-      <View style={{ flex: 1, height: 54, justifyContent: 'center', marginRight: 10 }}>
-        <View style={{ height: 14 }}>
-          <View style={{ position: 'absolute', left: pc(lo), width: pc(hi - lo), top: 0, bottom: 0, backgroundColor: '#A6A7AB' }} />
-          {hi > goal && <View style={{ position: 'absolute', left: pc(Math.max(lo, goal)), width: pc(hi - Math.max(lo, goal)), top: 0, bottom: 0, backgroundColor: C.good }} />}
-          <View style={{ position: 'absolute', left: pc(mid), marginLeft: -1.5, top: -4, bottom: -4, width: 3, backgroundColor: C.ink }} />
+    <View style={{ flex: 1 }}>
+      <Tap accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${x.label}, ${time}, ${gain} seviye, ${cost}. ${x.text}`} onPress={pick} style={{ height: 98, borderRadius: 6, borderWidth: 1.5, borderColor: on ? t.main : '#C9CAC5', backgroundColor: on ? t.main : C.card, paddingHorizontal: 4, paddingVertical: 7, justifyContent: 'space-between' }}>
+        {line(x.label, { fontFamily: F.say, fontSize: 18, lineHeight: 21 })}
+        {line(gain, { fontFamily: F.say, fontSize: 21, lineHeight: 24 }, on ? t.on : C.good)}
+        {line(time, { fontFamily: F.big, fontSize: 16, lineHeight: 18 })}
+        {line(cost, { fontFamily: F.lean, fontSize: 16, lineHeight: 18 }, on ? t.on : C.ink2)}
+      </Tap>
+    </View>
+  );
+}
+
+/** What the choice means, in one line. */
+const tell = (a: Approach): string => (a === 'bold' ? 'Çabuk biter ama sonucu belli olmaz.' : a === 'safe' ? 'En çok geliştiren yol. Gece bırakmak için iyi.' : a === 'grey' ? `Kuralı zorlar: %17 ihtimalle puan silinir, ${money(GREY_FINE)} ceza.` : 'Sonucu belli, süresi orta.');
+
+function Develop({ part, way, setWay, lean, onLean, wish, mean, free }: { part: PartKey; way: Approach; setWay: (a: Approach) => void; lean: Lean; onLean: (l: Lean) => void; wish: Lean; mean: number; free: number }) {
+  const v = useView();
+  const act = useLeague((s) => s.act);
+  const [why, setWhy] = useState(false);
+  const { me } = v;
+  const { level, trust } = me.car[part];
+  const x = APPROACH[way];
+  const running = me.jobs.find((j) => j.part === part && j.kind === 'part');
+  const open = !running && level < MAX_LEVEL && v.phase === 'racing';
+  const best = v.best.parts[part];
+  const [a, b] = SIDE_LABEL[part];
+  const add = running ? levelsOf(me.car[part], mean * ((APPROACH[running.approach!].lo + APPROACH[running.approach!].hi) / 2)) : open ? levelsOf(me.car[part], mean * ((x.lo + x.hi) / 2)) : 0;
+  return (
+    <View style={{ backgroundColor: C.card }}>
+      <View style={{ paddingHorizontal: S.edge, paddingTop: 12, paddingBottom: 8 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+          <T style={{ fontFamily: F.say, fontSize: 25, lineHeight: 30 }}>{level}. seviye</T>
+          <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+            <T c={trust < 60 ? C.bad : C.ink2} style={{ fontFamily: trust < 60 ? F.big : F.lean, fontSize: 17 }}>{trust < 60 ? 'arıza riski yüksek' : free > 0 ? `${free} mekanik boşta` : 'mekanikler çalışıyor'}</T>
+            <Tap accessibilityLabel="Kazanç neye bağlı?" onPress={() => setWhy(true)} hitSlop={8} style={{ width: 34, height: 34, alignItems: 'center', justifyContent: 'center' }}><CircleHelp size={22} color={C.ink2} /></Tap>
+          </View>
         </View>
-        <T tab style={{ position: 'absolute', left: pc(mid), marginLeft: -20, width: 40, bottom: 0, textAlign: 'center', fontFamily: F.tightBold, fontSize: 17, lineHeight: 20 }}>{Math.round(mid)}</T>
-        {goal < scale && <Svg width={3} height="100%" style={{ position: 'absolute', left: pc(goal), top: 0 }}><SvgLine x1={1} x2={1} y1={0} y2={80} stroke={C.ink} strokeWidth={2} strokeDasharray="3 4" /></Svg>}
+        <Growth part={part} add={add} best={best} />
       </View>
-      <Tag text={time} style={{ alignSelf: 'center' }} />
+      {running ? (
+        <View style={{ paddingHorizontal: S.edge, paddingBottom: 14, borderTopWidth: 1, borderTopColor: C.line }}><JobLine job={running} note="Bir mekanik çalışıyor" /></View>
+      ) : open ? (
+        <>
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6, paddingHorizontal: S.edge, paddingTop: 4 }}>{APPROACHES.map((k) => <Way key={k} a={k} part={part} on={way === k} pick={() => setWay(k)} mean={mean} />)}</View>
+          <T c={way === 'grey' ? C.bad : C.ink2} style={{ ...lean17, paddingHorizontal: S.edge, paddingTop: 7, paddingBottom: 10 }}>{tell(way)}</T>
+          <View style={{ paddingHorizontal: S.edge, paddingTop: 12, paddingBottom: 12, borderTopWidth: 1, borderTopColor: C.line, gap: 8 }}>
+            <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}><T style={{ fontFamily: F.say, fontSize: 20, lineHeight: 24 }}>Neye güç versin?</T><T c={C.ink2} style={lean17}>sıradaki pistler: {wish ? SIDE_LABEL[part][wish > 0 ? 1 : 0].toLocaleLowerCase('tr') : 'fark etmez'}</T></View>
+            <Seg items={[{ key: '-1', label: a }, { key: '0', label: 'İkisine de' }, { key: '1', label: b }]} value={String(lean)} onChange={(k) => onLean(Number(k) as Lean)} />
+          </View>
+        </>
+      ) : null}
+      {me.queue.length > 0 && (
+        <View style={{ paddingHorizontal: S.edge, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.line }}>
+          <T c={C.ink2} style={lean17}>Sırada</T>
+          {me.queue.map((q, i) => (
+            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 44 }}>
+              <T style={{ fontFamily: F.big, fontSize: 19 }}>{PART_LABEL[q.part]}, {APPROACH[q.approach].label.toLocaleLowerCase('tr')}</T>
+              <Tap accessibilityLabel={`${PART_LABEL[q.part]} sıradan çıkar`} onPress={() => void act({ do: 'unqueue', index: i })} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><X size={20} color={C.ink2} /></Tap>
+            </View>
+          ))}
+        </View>
+      )}
+      <WhySheet part={part} open={why} onClose={() => setWhy(false)} trust={trust} mean={mean} />
+    </View>
+  );
+}
+
+/** Where the gain comes from, for whoever asks. */
+function WhySheet({ part, open, onClose, trust, mean }: { part: PartKey; open: boolean; onClose: () => void; trust: number; mean: number }) {
+  const v = useView();
+  const { me } = v;
+  const { designer } = me.staff;
+  const place = v.round < 3 ? me.expected : v.table.indexOf(me.key) + 1;
+  const behind = Math.max(0, v.best.parts[part] - me.car[part].level);
+  const spread = ruleOn({ rule: v.rule, now: v.round - 1 }, 'catchUp') ? SPREAD.catchUp : ruleOn({ rule: v.rule, now: v.round - 1 }, 'equal') ? SPREAD.equal : 1;
+  const share = 1 + (tunnelShare(place) - 1) * spread;
+  const sign = signShare(designer?.id, part);
+  const per = (n: number) => `${n >= 0 ? '+' : '−'}%${Math.round(Math.abs(n) * 100)}`;
+  return (
+    <Sheet open={open} onClose={onClose} title={PART_LABEL[part]} note={`Normal iş: ${plus(levelsOf(me.car[part], mean))} seviye`}>
+      <View>
+        <Line label={`${place}. sıradasın`} note="Alttaki takımlara daha çok rüzgâr tüneli saati verilir" value={per(share - 1)} tone={share >= 1 ? 'good' : 'bad'} />
+        <Line label={behind ? `En iyi takım ${behind} seviye önde` : 'En iyi parça sende'} note={behind ? 'Rakibin çözümüne bakarak hızlanırsın' : undefined} value={per(copyShare(behind) - 1)} tone={behind ? 'good' : undefined} />
+        <Line label={`Rüzgâr tüneli, ${me.facilities.tunnel}. seviye`} value={per(me.facilities.tunnel * 0.06)} />
+        <Line label={designer ? `Tasarım şefi ${designer.name}` : 'Tasarım şefin yok'} value={per((designer?.skill ?? 0) * 0.0026)} />
+        {sign !== 1 && <Line label={sign > 1 ? `${designer!.name.split(' ')[0]} bu parçada çok iyi` : `${designer!.name.split(' ')[0]} bu parçada zayıf`} value={per(sign - 1)} tone={sign > 1 ? 'good' : 'bad'} />}
+        {me.spyBonus[part] ? <Line label="Casusun getirdiği bilgi" value={`+${me.spyBonus[part]}`} tone="good" /> : null}
+        <Line label="Parçanın güvenilirliği" note="Yeni parça bozulabilir. Antrenmanda ve yarışta artar" value={`${trust}/100`} tone={trust < 60 ? 'bad' : undefined} />
+        <Line label="Riskli iş" note={`Üç yarış boyunca yakalanabilirsin: puan silinir, ${money(GREY_FINE)} ceza`} value="%17" last />
+      </View>
+    </Sheet>
+  );
+}
+
+/** A row that leads somewhere or does one thing: what it is, one line about it, the price. */
+function Row({ title, text, note, onPress, disabled }: { title: string; text?: string; note?: string; onPress?: () => void; disabled?: boolean }) {
+  return (
+    <Tap disabled={disabled} accessibilityLabel={`${title}${text ? `. ${text}` : ''}`} onPress={onPress} style={{ minHeight: 62, paddingHorizontal: S.edge, flexDirection: 'row', alignItems: 'center', gap: 12, backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line, opacity: disabled ? 0.55 : 1 }}>
+      <View style={{ flex: 1, paddingVertical: 8 }}><T style={{ fontFamily: F.say, fontSize: 19.5, lineHeight: 23 }}>{title}</T>{text ? <T c={C.ink2} style={{ ...lean17, fontSize: 16.5 }}>{text}</T> : null}</View>
+      {note ? <T tab style={{ fontFamily: F.big, fontSize: 18 }}>{note}</T> : null}
+      {!disabled && <Go color={C.ink2} size={18} />}
     </Tap>
   );
 }
 
-/** A bench given away now for a head start in the winter. */
-function NextYear({ full }: { full: boolean }) {
-  const v = useView();
-  const act = useLeague((s) => s.act);
-  const busy = useLeague((s) => s.busy);
-  const { me } = v;
-  const job = me.jobs.find((j) => j.kind === 'future');
-  const level = midLevel(me);
-  const cost = partCost(level, 'safe');
-  const gain = v.yields.future * ((APPROACH.safe.lo + APPROACH.safe.hi) / 2);
-  const early = v.round < FUTURE_FROM;
-  return (
-    <Band tone="asphalt" title="Gelecek sezonun aracı" right={me.future ? `+${num(futureLevels(me.future), 1)} seviye` : undefined}>
-      <T c={C.asphaltInk2} style={{ marginBottom: 14 }}>{v.nextRule ? `Gelecek sezon ${PART_LABEL[v.nextRule].toLocaleLowerCase('tr')} herkes için baştan çizilecek. ` : ''}Bugünü yavaşlatır, gelecek sezona önde başlatır.{early ? ` ${FUTURE_FROM}. yarıştan sonra açılır.` : ''}</T>
-      {job ? <Tag text={`${span(job.endsAt - v.now)} sonra çizimler hazır`} /> : <Btn label={full ? 'Tezgâhlar dolu' : 'Tezgâh ayır'} note={full ? ' ' : `+${num(futureLevels(me.future + gain) - futureLevels(me.future), 2)} sv, ${money(cost)}`} kind="light" disabled={busy || early || full || v.phase !== 'racing' || me.money < cost} onPress={() => void act({ do: 'future', approach: 'safe' }).then((ok) => ok && say('Çizim masası yeni sezona döndü.', 'good'))} />}
-    </Band>
-  );
-}
-
-export default function CarScreen() {
+function Whole({ part }: { part: PartKey }) {
   const v = useView();
   const t = useTheme();
   const router = useRouter();
-  const { wide } = useLayout();
+  const act = useLeague((s) => s.act);
+  const busy = useLeague((s) => s.busy);
+  const { me } = v;
+  const track = trackOf(v.rounds[v.round - 1].track);
+  const mine = axesOf(me.car);
+  const testing = me.jobs.find((j) => j.kind === 'test');
+  const next = me.jobs.find((j) => j.kind === 'future');
+  const full = partSlots(me.facilities.factory) <= me.jobs.filter((j) => j.kind === 'part' || j.kind === 'future').length;
+  const cost = partCost(midLevel(me), 'safe');
+  const gain = v.yields.future * ((APPROACH.safe.lo + APPROACH.safe.hi) / 2);
+  const early = v.round < FUTURE_FROM;
+  return (
+    <View style={{ gap: 8 }}>
+      <View style={{ backgroundColor: C.card, paddingHorizontal: S.edge, paddingTop: 14, paddingBottom: 16, gap: 13 }}>
+        <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}><T style={{ fontFamily: F.say, fontSize: 22, lineHeight: 26 }}>Arabanın gücü</T><T c={C.ink2} style={lean17}>çizgi: en iyi takım</T></View>
+        {AXES.map((a) => {
+          const ask = (a === 'corner' || a === 'straight' || a === 'traction') && track.demand[a] > 0.4;
+          return (
+            <View key={a} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+              <T style={{ width: 98, fontFamily: ask ? F.say : F.big, fontSize: 18, lineHeight: 21 }} c={ask ? t.ink : C.ink}>{AXIS_LABEL[a]}</T>
+              <View style={{ flex: 1 }}><Bar value={mine[a]} best={v.best.axes[a]} height={14} color={t.ink} /></View>
+              <T tab right style={{ width: 28, fontFamily: F.say, fontSize: 19 }}>{Math.round(mine[a])}</T>
+            </View>
+          );
+        })}
+        <T c={C.ink2} style={lean17}>{track.country} en çok {AXIS_LABEL[(['corner', 'straight', 'traction'] as const).slice().sort((x, y) => track.demand[y] - track.demand[x])[0]].toLocaleLowerCase('tr')} istiyor.</T>
+      </View>
+      {testing ? <Band tone="asphalt" title="Gizli test" right={PART_LABEL[testing.part!]}><LiveRun dark job={testing} track={track.key} title="Araban pistte" /></Band> : null}
+      <View>
+        {!testing && v.phase === 'racing' && <Row title={`Gizli test, ${me.tests} hak`} text={`Ayar tamamlanır, ${PART_LABEL[part].toLocaleLowerCase('tr')} ${plus(levelsOf(me.car[part], TEST_XP))} seviye`} note={money(TEST_COST)} disabled={busy || me.tests <= 0 || v.step !== 0 || me.money < TEST_COST} onPress={() => void act({ do: 'test', part }).then((ok) => ok && say('Araba piste çıktı.', 'good'))} />}
+        {v.phase === 'racing' && <Row title="Gelecek sezonun arabası" text={next ? `Çalışılıyor, ${span(next.endsAt - v.now)} kaldı` : early ? `${FUTURE_FROM}. yarıştan sonra başlar` : `Şimdiden çalış, sezona ${plus(futureLevels(me.future + gain) - futureLevels(me.future))} seviye önde başla`} note={next ? undefined : early ? undefined : money(cost)} disabled={busy || early || full || !!next || me.money < cost} onPress={() => void act({ do: 'future', approach: 'safe' }).then((ok) => ok && say('Gelecek sezon için çalışma başladı.', 'good'))} />}
+        <Row title="Boya" text="Arabanın renkleri ve deseni" onPress={() => router.push('/boya')} />
+        <Row title="Reklam" text={`${Object.keys(me.sponsors).length}/${ZONES.length} yer dolu`} onPress={() => router.push('/sponsor')} />
+      </View>
+    </View>
+  );
+}
+
+type Page = 'dev' | 'engine' | 'car';
+
+export default function CarScreen() {
+  const v = useView();
+  const { sayfa } = useLocalSearchParams<{ sayfa?: string }>();
   const act = useLeague((s) => s.act);
   const busy = useLeague((s) => s.busy);
   const part: PartKey = useStage((s) => s.focus) ?? 'floor';
+  const [page, setPage] = useState<Page>(sayfa === 'motor' ? 'engine' : 'dev');
+  const [asked, setAsked] = useState(sayfa);
+  if (sayfa !== asked) { setAsked(sayfa); if (sayfa === 'motor') setPage('engine'); }
   const [way, setWay] = useState<Approach>('normal');
-  const [why, setWhy] = useState(false);
   const [leans, setLeans] = useState<Partial<Record<PartKey, Lean>>>({});
   const { me } = v;
-  const { level, xp } = me.car[part];
-  const phase = phaseOf(level);
-  const track = trackOf(v.rounds[v.round - 1].track);
-  // Until the player chooses, the arrow follows what the next circuits ask for.
-  const wish = leanWish(part, v.rounds.slice(v.round - 1, v.round + 4).map((r) => trackOf(r.track)));
-  const lean: Lean = leans[part] ?? (wish > LEAN_CARE ? 1 : wish < -LEAN_CARE ? -1 : 0);
+  const { level } = me.car[part];
+  // Until the player chooses, the job follows what the next circuits ask for.
+  const ask = leanWish(part, v.rounds.slice(v.round - 1, v.round + 4).map((r) => trackOf(r.track)));
+  const wish: Lean = ask > LEAN_CARE ? 1 : ask < -LEAN_CARE ? -1 : 0;
+  const lean: Lean = leans[part] ?? wish;
   const slots = partSlots(me.facilities.factory);
-  const jobs = me.jobs.filter((j) => j.kind === 'part' || j.kind === 'future');
-  const running = jobs.find((j) => j.part === part);
-  const free = slots - jobs.length;
+  const free = slots - me.jobs.filter((j) => j.kind === 'part' || j.kind === 'future').length;
   const full = free <= 0;
   const canQueue = me.queue.length < queueSize(me.facilities.factory);
-  const place = v.round < 3 ? me.expected : v.table.indexOf(me.key) + 1;
-  const behind = Math.max(0, v.best.parts[part] - level);
-  const { designer } = me.staff;
   const mean = v.yields[part] + (me.spyBonus[part] ?? 0);
-  const x = APPROACH[way];
   const cost = partCost(level, way);
-  const mine = axesOf(me.car);
-  const goal = need(level) - xp;
-  const scale = mean * 2.05;
-  const gain = partGain(part, track) * K_CAR * track.lapSec;
-  const name = PART_LABEL[part].toLocaleLowerCase('tr');
-  const spread = ruleOn({ rule: v.rule, now: v.round - 1 }, 'catchUp') ? SPREAD.catchUp : ruleOn({ rule: v.rule, now: v.round - 1 }, 'equal') ? SPREAD.equal : 1;
-  const share = 1 + (tunnelShare(place) - 1) * spread;
-  const sign = signShare(designer?.id, part);
-  const testing = me.jobs.find((j) => j.kind === 'test');
-  const open = !running && level < MAX_LEVEL && v.phase === 'racing';
+  const time = span(partHours(level, way, me.facilities.factory) * HOUR);
+  const open = page === 'dev' && !me.jobs.some((j) => j.part === part && j.kind === 'part') && level < MAX_LEVEL && v.phase === 'racing';
   const start = async (queue: boolean) => {
     if (await act(queue ? { do: 'queue', part, approach: way, lean } : { do: 'part', part, approach: way, lean })) {
-      sfx.play('wrench');
-      say(queue ? `${PART_LABEL[part]} sıraya girdi.` : `${PART_LABEL[part]} tezgâhta.`, 'good');
+      haptic.heavy();
+      say(queue ? `${PART_LABEL[part]} sıraya eklendi.` : `${PART_LABEL[part]} üzerinde çalışılıyor.`, 'good');
     }
   };
-  const go = full ? <Btn label={canQueue ? 'Sıraya koy' : 'Tezgâhlar dolu'} note={canQueue ? money(cost) : ' '} disabled={!canQueue || busy} onPress={() => void start(true)} />
-    : <Btn label="İşi başlat" note={money(cost)} disabled={busy || me.money < cost} onPress={() => void start(false)} />;
+  const worn = me.engines.some((h, i) => h < 35 && me.spares[i] > 0);
   return (
-    <StagePage tab="arac" foot={open ? <View style={{ paddingHorizontal: S.edge, paddingTop: wide ? 10 : 7, paddingBottom: 10, gap: 5 }}>{!wide && <T v="small" c={C.ink2} numberOfLines={1} style={{ fontSize: 14 }}>{x.label}{lean ? `, ${SIDE_LABEL[part][lean > 0 ? 1 : 0].toLocaleLowerCase('tr')}` : ''}: yaklaşık +{Math.round(mean * ((x.lo + x.hi) / 2))} gelişim</T>}{go}</View> : null}>
-      <Band first>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
-          <T style={{ fontFamily: F.wideBold, fontSize: 29.5, lineHeight: 35}}>{level}. seviye</T>
-          <T v="small" c={C.ink2} style={{ fontSize: 14, flexShrink: 1 }} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>{level >= MAX_LEVEL ? 'En üst seviye' : phase < 5 ? `${PHASES[Math.min(4, phase)]}: ${phase * PHASE_LEVELS + 1 - level} seviye` : 'Son evre'}</T>
-        </View>
-        <Ladder part={part} />
-        <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13, marginTop: 14 }}>
-          <TrackLine track={track.key} size={42} width={6} start={false} />
-          <T style={{ flex: 1 }}>Bir seviye, bu pistte: <T v="strong" c={C.good}>turda {num(gain, 2)} saniye</T></T>
-        </View>
-        <Nature part={part} />
-      </Band>
-
-      <View style={{ height: 8 }} />
-      {running ? (
-        <Band title="Şu an tezgâhta"><Slot on><JobLine job={running} /></Slot></Band>
-      ) : open ? (
-        <Ground style={{ paddingTop: 20, paddingBottom: wide ? 8 : 20 }}>
-          <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: S.edge, paddingBottom: 10 }}><T v="h2">Tezgâha iş ver</T><T v="small" c={C.ink2} style={{ fontSize: 14 }}>{full ? 'Tezgâhlar dolu' : `${free} tezgâh boş`}</T></View>
-          <View style={{ height: 22 }}>{goal < scale && <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ position: 'absolute', left: S.edge + 120, right: S.edge, fontFamily: F.tightBold, fontSize: 15.5, lineHeight: 18 }}>Gelişim, kesik çizgi {level + 1}. seviye</T>}</View>
-          {APPROACHES.map((a) => <Way key={a} a={a} level={level} on={way === a} pick={() => setWay(a)} mean={mean} scale={scale} goal={goal} />)}
-          <T c={way === 'grey' ? C.bad : C.ink2} style={{ paddingHorizontal: S.edge, paddingVertical: 12, borderTopWidth: 1, borderTopColor: C.line }}>{x.text}{way === 'grey' ? ` Yakalanırsa puanı silinir ve ${money(GREY_FINE)} ceza gelir; toplam ihtimal %17.` : ''}</T>
-          <Direction part={part} lean={lean} onLean={(l) => setLeans((q) => ({ ...q, [part]: l }))} />
-          <View style={{ paddingHorizontal: S.edge, paddingTop: 16, gap: 10 }}>
-            {me.money < cost ? <T v="small" c={C.bad}>Bütçen {money(cost - me.money)} eksik. Sponsor bul ya da yedek sürücü sat.</T> : full && !canQueue ? <T v="small" c={C.ink2}>Sırada yer yok. Atölye büyüyünce daha çok iş bekler.</T> : null}
-          </View>
-        </Ground>
-      ) : null}
-
-      {me.queue.length > 0 && (
-        <Band title="Sıradaki işler" style={{ marginTop: 8 }}>
-          {me.queue.map((q, i) => (
-            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', minHeight: 52, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
-              <View style={{ flex: 1 }}><T v="h3">{PART_LABEL[q.part]}</T><T v="small" c={C.ink2}>{APPROACH[q.approach].label}{q.lean ? `, ${SIDE_LABEL[q.part][q.lean > 0 ? 1 : 0].toLocaleLowerCase('tr')}` : ''}. Para başlayınca alınır</T></View>
-              <Tap accessibilityLabel={`${PART_LABEL[q.part]} işini sıradan çıkar`} onPress={() => void act({ do: 'unqueue', index: i })} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Trash2 size={20} color={C.ink2} /></Tap>
-            </View>
-          ))}
-        </Band>
-      )}
-
-      <View style={{ height: 8 }} />
-      <Engines />
-      <NextYear full={full} />
-
-      {level < MAX_LEVEL && (
-        <Band tone="sheet" style={{ paddingTop: 6, paddingBottom: why ? 12 : 6 }}>
-          <Tap accessibilityLabel={`Neden ${Math.round(mean * ((x.lo + x.hi) / 2))} gelişim?`} accessibilityState={{ expanded: why }} onPress={() => setWhy(!why)} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' }}><T v="h2">Neden +{Math.round(mean * ((x.lo + x.hi) / 2))}?</T><View style={{ transform: [{ rotate: why ? '-90deg' : '90deg' }] }}><Go color={C.ink2} /></View></Tap>
-          {why && <>
-          <Line label={`Rüzgâr tüneli saati, ${place}. sıradasın`} note={spread !== 1 ? 'Oylanan kural bu payı değiştiriyor.' : place <= 4 ? 'Öndekiler daha az saat alır.' : 'Geridekiler daha çok saat alır.'} value={`× ${num(share, 2)}`} tone={share >= 1 ? 'good' : 'bad'} />
-          <Line label={behind ? `Rakibe bakmak, en iyi ${name} ${behind} seviye önde` : `En iyi ${name} sende`} value={`+ %${Math.round((copyShare(behind) - 1) * 100)}`} tone={behind ? 'good' : undefined} />
-          <Line label={`Tünelin, ${me.facilities.tunnel}. seviye`} value={`+ %${me.facilities.tunnel * 6}`} />
-          <Line label={designer ? `Tasarım şefi ${designer.name}` : 'Tasarım şefi yok'} value={`+ %${Math.round((designer?.skill ?? 0) * 0.26)}`} last={sign === 1 && !me.spyBonus[part]} />
-          {sign !== 1 && <Line label={sign > 1 ? `Bu parça ${designer!.name.split(' ')[0]} için imza işi` : `Bu parça ${designer!.name.split(' ')[0]} için zayıf nokta`} value={`${sign > 1 ? '+' : '−'} %${Math.round(Math.abs(sign - 1) * 100)}`} tone={sign > 1 ? 'good' : 'bad'} last={!me.spyBonus[part]} />}
-          {me.spyBonus[part] ? <Line label="Casusun getirdiği çizimler" value={`+ ${me.spyBonus[part]}`} tone="good" last /> : null}
-          </>}
-        </Band>
-      )}
-
-      <Band title="Arabanın karakteri" right="Çizgi: ligin en iyisi">
-        <View style={{ gap: 14 }}>
-          {AXES.map((a) => {
-            const ask = a === 'corner' || a === 'straight' || a === 'traction' ? track.demand[a] : 0;
-            return (
-              <View key={a} style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
-                <View style={{ width: 98 }}><T v="strong">{AXIS_LABEL[a]}</T>{ask > 0.4 ? <T v="tiny" c={t.ink}>bu pistin isteği</T> : null}</View>
-                <View style={{ flex: 1 }}><Bar value={mine[a]} best={v.best.axes[a]} height={12} /></View>
-                <T v="row" style={{ width: 28, textAlign: 'right' }}>{Math.round(mine[a])}</T>
-              </View>
-            );
-          })}
-        </View>
-      </Band>
-
-      {testing ? (
-        <Band tone="asphalt" title="Gizli test" right={PART_LABEL[testing.part!]}><LiveRun dark job={testing} track={track.key} title="Araban pistte" /></Band>
-      ) : v.phase === 'racing' && (
-        <Band tone="sheet" title="Gizli test" right={`${me.tests} hak`}>
-          <T c={C.ink2} style={{ marginBottom: 14 }}>İki saat pist senin: ayar tam bulunur, {name} +{TEST_XP}.</T>
-          <Btn label="Teste çık" note={money(TEST_COST)} kind="quiet" disabled={busy || me.tests <= 0 || v.step !== 0 || me.money < TEST_COST} onPress={() => void act({ do: 'test', part }).then((ok) => ok && say('Araba piste çıktı.', 'good'))} />
-        </Band>
-      )}
-      <View style={{ height: 8 }} />
-      <Band title="Görünüşü">
-        <View style={{ gap: 10 }}>
-          <Btn label="Arabanı boya" kind="quiet" onPress={() => router.push('/boya')} />
-          <Btn label="Reklam alanları" note={`${Object.keys(me.sponsors).length}/${ZONES.length}`} kind="quiet" onPress={() => router.push('/sponsor')} />
-        </View>
-      </Band>
+    <StagePage tab="arac" foot={open ? (
+      <View style={{ paddingHorizontal: S.edge, paddingTop: 8, paddingBottom: 10, gap: 4 }}>
+        {me.money < cost || full ? <T c={me.money < cost ? C.bad : C.ink2} numberOfLines={1} style={lean17}>{me.money < cost ? `${money(cost - me.money)} eksik` : canQueue ? 'Sıraya eklenen iş, biri bitince başlar.' : 'Sırada yer yok.'}</T> : null}
+        {full ? <Btn label="Sıraya ekle" note={canQueue ? `${time}, ${money(cost)}` : ' '} disabled={!canQueue || busy} onPress={() => void start(true)} /> : <Btn label="Geliştir" note={`${time}, ${money(cost)}`} disabled={busy || me.money < cost} onPress={() => void start(false)} />}
+      </View>
+    ) : null}>
+      <View style={{ paddingHorizontal: S.edge, paddingTop: 10, paddingBottom: 4, backgroundColor: C.card }}><Seg items={[{ key: 'dev', label: 'Geliştir' }, { key: 'engine', label: worn ? 'Motor •' : 'Motor' }, { key: 'car', label: 'Araba' }]} value={page} onChange={(k) => setPage(k as Page)} /></View>
+      {page === 'dev' ? <Develop part={part} way={way} setWay={setWay} lean={lean} onLean={(l) => setLeans((q) => ({ ...q, [part]: l }))} wish={wish} mean={mean} free={free} /> : page === 'engine' ? <Engines /> : <Whole part={part} />}
     </StagePage>
   );
 }

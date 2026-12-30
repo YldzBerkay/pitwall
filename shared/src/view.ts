@@ -2,7 +2,7 @@
  * What one player may see of a league. The perfect settings, the rain to come
  * and the plans of the others stay on the server.
  */
-import { axesOf, phaseOf } from './car';
+import { axesOf, carRating, phaseOf } from './car';
 import { nextMarket, wantedBy } from './market';
 import { reasons } from './news';
 import { lapAt, personOf, setupQuality, standings, yieldOf } from './league';
@@ -61,6 +61,8 @@ export interface LeagueView {
   past: SeasonRecord[];
   nextSeasonAt: number | null;
   /** What has been said, newest first. */
+  /** How good each car is: at the start of the season, after every race, and now. */
+  speed: Record<TeamKey, number[]>;
   wire: Wire[];
   /** Offers to this team and from it. */
   bids: Bid[];
@@ -110,6 +112,7 @@ export function viewOf(l: League, key: TeamKey, now: number, userId: string | nu
     race: l.race ? { startAt: l.race.recipe.startAt, lapMs: l.race.recipe.lapMs, laps: l.race.recipe.laps, track: l.race.recipe.track } : null,
     past: l.past, nextSeasonAt: l.nextSeasonAt, best: { axes: best(AXES, (c, a) => c.axes[a]), parts: best(PARTS, (c, p) => c.t.car[p].level) },
     yields: { ...(Object.fromEntries(PARTS.map((p) => [p, yieldOf(l, me, p)])) as Record<PartKey, number>), future: yieldOf(l, me, null) }, why: l.last ? reasons(l.last, l, key) : [],
+    speed: Object.fromEntries(Object.values(l.teams).map((t) => [t.key, [...(l.speed?.[t.key] ?? []), Math.round(carRating(t.car) * 100) / 100]])) as LeagueView['speed'],
     wire: l.wire.slice(0, 40),
     bids: l.bids.filter((b) => b.from === key || b.to === key), rule: l.rule, nextRule: l.nextRule,
     vote: l.vote ? { round: l.vote.round, options: l.vote.options, closesAt: l.vote.closesAt, mine: l.vote.votes[key] ?? null, voted: Object.keys(l.vote.votes) } : null,

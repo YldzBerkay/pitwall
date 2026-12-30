@@ -11,6 +11,7 @@ import { lastName, millions, seasonGoal, teamInfo } from '@pitwall/shared';
 import type { Offer } from '@pitwall/shared';
 import type { Peek } from '@/api/types';
 import { haptic } from '@/lib/haptics';
+import { sfx } from '@/lib/sfx';
 import { NAMES, cleanName, takeSeat } from '@/lib/join';
 import type { Founding } from '@/lib/join';
 import { useSession } from '@/store/session';
@@ -58,7 +59,8 @@ export function Contract({ offer, peek, found, others: had, onClose, onDone }: {
   const sign = async () => {
     if (state !== 'open' || clean.length < 3) return;
     setState('busy');
-    haptic.light();
+    haptic.press();
+    sfx.play('imza');
     pen.value = withTiming(1, { duration: 620, easing: Easing.inOut(Easing.quad) });
     const wrong = await takeSeat({ team: offer.team, code: offer.league?.code, name: clean, found });
     if (wrong) {

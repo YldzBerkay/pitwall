@@ -8,7 +8,7 @@ import { Image, Modal, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 import { StatusBar } from 'expo-status-bar';
 import Animated, { Easing, FadeIn, SlideInDown, SlideInRight, ZoomIn, useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
-import { PART_LABEL, PHASES, SIDE_LABEL, need, phaseOf } from '@pitwall/shared';
+import { PART_LABEL, SIDE_LABEL, need, phaseOf } from '@pitwall/shared';
 import type { JobResult } from '@pitwall/shared';
 import { haptic } from '@/lib/haptics';
 import { ENGINEER_NAME } from '@/lib/next';
@@ -36,7 +36,7 @@ function sizeOf(e: unknown): [number, number] {
 export function verdict(r: JobResult): string {
   const more = r.gain! - r.expected!;
   const ratio = r.gain! / Math.max(1, r.expected!);
-  const lean = r.lean ? ` Karakteri ${SIDE_LABEL[r.part!][r.lean > 0 ? 1 : 0].toLocaleLowerCase('tr')} yönüne kaydı.` : '';
+  const lean = r.lean ? ` ${SIDE_LABEL[r.part!][r.lean > 0 ? 1 : 0]} tarafı güçlendi.` : '';
   if (r.trust && r.trust[1] < 60) return `${more >= 0 ? 'İyi iş' : 'İdare eder'}, ama yolda denenmedi: sağlamlığı ${r.trust[1]}. Antrenmanda dene.`;
   if (r.approach === 'grey') return 'Kuralın kenarındayız. Üç yarış boyunca denetçiler bakabilir.';
   if (ratio >= 1.08) return `${more} puan fazla çıktı. Kimseye söyleme.${lean}`;
@@ -61,11 +61,11 @@ export function Reveal({ r, step, of, last, onNext, onAll }: { r: JobResult; ste
   const lift = () => {
     if (open) return;
     setOpen(true);
-    sfx.play('wrench');
-    haptic.light();
+    sfx.play('sok1');
+    haptic.press();
     up.value = withTiming(1, { duration: calm ? 0 : 640, easing: Easing.bezier(0.5, 0, 0.2, 1) });
     fill.value = withDelay(calm ? 0 : 1500, withTiming(grown ? Math.max(0.03, now) : now, { duration: calm ? 0 : 700 }));
-    setTimeout(() => { sfx.play('partFitted'); haptic.success(); }, calm ? 0 : 1250);
+    setTimeout(() => { sfx.play('takildi'); haptic.heavy(); setTimeout(haptic.success, 260); }, calm ? 0 : 1250);
   };
   const wide = l.wide;
   const W = wide ? Math.min(l.width * 0.5, 430) : l.width;
@@ -136,7 +136,7 @@ export function Reveal({ r, step, of, last, onNext, onAll }: { r: JobResult; ste
         {open && !wide && <Animated.View entering={calm ? undefined : SlideInDown.duration(420).delay(500)} style={{ position: 'absolute', left: -34, bottom: foot + Math.max(l.bottom, 8) - 26, pointerEvents: 'none' }}><Person alive id="e1" team={v.me.key} width={150} /></Animated.View>}
 
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: t.nav, borderTopWidth: 5, borderTopColor: '#A9B1B7', paddingLeft: l.left + 18, paddingRight: l.right + 14, height: foot + Math.max(l.bottom, 8), paddingTop: wide ? 11 : 18, flexDirection: 'row', gap: 14 }}>
-          <Animated.View key={open ? 'a' : 'b'} entering={FadeIn.duration(260).delay(open && !calm ? 1500 : 0)} style={{ flex: 1 }}><T c="#FFFFFF" {...EVEN} style={{ fontFamily: F.big, fontSize: 18.5, lineHeight: 22 }}>{open ? `${ENGINEER_NAME}: ${fresh ? `Yeni evre: ${PHASES[phaseOf(r.to!) - 1]}. ` : ''}${verdict(r)}` : `${ENGINEER_NAME}: İçeriden iyi sesler geliyor. Sen aç.`}</T></Animated.View>
+          <Animated.View key={open ? 'a' : 'b'} entering={FadeIn.duration(260).delay(open && !calm ? 1500 : 0)} style={{ flex: 1 }}><T c="#FFFFFF" {...EVEN} style={{ fontFamily: F.big, fontSize: 18.5, lineHeight: 22 }}>{open ? `${ENGINEER_NAME}: ${fresh ? 'Yeni tasarım arabada. ' : ''}${verdict(r)}` : `${ENGINEER_NAME}: İçeriden iyi sesler geliyor. Sen aç.`}</T></Animated.View>
           <Tap feel="light" accessibilityLabel={label} onPress={open ? onNext : lift} style={{ height: 60, width: 148, borderRadius: 6, backgroundColor: t.tab, alignItems: 'center', justifyContent: 'center' }}><T c={t.onTab} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.say, fontSize: 23, lineHeight: 28 }}>{label}</T></Tap>
         </View>
       </View>

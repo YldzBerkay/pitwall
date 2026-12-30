@@ -296,6 +296,8 @@ export interface TeamState {
   /** Health of the engine in each car, and how many new ones are left before it costs places on the grid. */
   engines: [number, number];
   spares: [number, number];
+  /** Engines fitted this season beyond the allowance. */
+  extra?: [number, number];
   /** Places each car starts further back in the next race. */
   drop: [number, number];
   /** Parts on the edge of the rules, open to the scrutineers until that round. */
@@ -603,6 +605,8 @@ export interface League {
   /** Pairs of people who have traded a driver this season (`pairKey`), and drivers who may not go back: `team:driver`. */
   deals: string[];
   sold: string[];
+  /** How good every car was: at the start of the season and after each race (`carRating`). */
+  speed?: Record<TeamKey, number[]>;
   /** The newcomers who have come up in this league so far. */
   born?: string[];
   vote: Vote | null;
