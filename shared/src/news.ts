@@ -200,4 +200,15 @@ function rules(l: League, part: PartKey, at: number): void {
   const p = PART_LABEL[part].toLocaleLowerCase('tr');
   add(l, { at, kind: 'rules', by: 'p2', title: `Gelecek sezon ${p} sıfırdan`, body: [`Kurallar değişiyor: gelecek sezon ${p} herkes için baştan çizilecek.`, 'Bu sezondan tezgâh ayırıp yeni araca çalışan takımlar kışı önde bitirir. Ayırmayanlar bu yarışları kazanır. Herkes kendi hesabını yapsın.'], teams: [], drivers: [] });
 }
-export const newsOf = { preview, quali, report, transfer, trade, upgrade, spy, join, left, leader, season, duels, vote, rules };
+const low = (p: PartKey) => PART_LABEL[p].toLocaleLowerCase('tr');
+function whisper(l: League, two: { team: TeamKey; part: PartKey }[], at: number): void {
+  const [a, b] = two;
+  add(l, { at, kind: 'scrutiny', by: 'desk', title: 'Padokta kaşlar kalktı', body: [`${ek(T(a.team), 'in')} ${low(a.part)} parçasına ve ${ek(T(b.team), 'in')} ${low(b.part)} parçasına uzun uzun bakan mühendisler var. Belki ikisi de temiz, belki biri değil.`, 'Emin olan itiraz eder: tutarsa parası geri gelir, tutmazsa yanar.'], teams: [a.team, b.team], drivers: [], data: two });
+}
+function caught(l: League, t: TeamState, part: PartKey, by: TeamState | null, at: number): void {
+  add(l, { at, kind: 'scrutiny', by: 'p2', title: `Kural dışı: ${ek(T(t.key), 'in')} ${low(part)} parçası`, body: [`${by ? `${ek(T(by.key), 'in')} itirazı haklı çıktı.` : 'Denetçiler yarış sonrası ölçümde buldu.'} Parça söküldü, 2 M ceza kesildi. Yarış sonuçları değişmiyor.`], teams: by ? [t.key, by.key] : [t.key], drivers: [] });
+}
+function cleared(l: League, t: TeamState, o: TeamState, part: PartKey, at: number): void {
+  add(l, { at, kind: 'scrutiny', by: 'desk', title: `İtiraz boşa çıktı: ${T(o.key)} temiz`, body: [`${T(t.key)}, ${ek(T(o.key), 'in')} ${low(part)} parçasını ölçtürdü. Her şey kurallara uygun, itiraz parası yandı.`], teams: [o.key, t.key], drivers: [] });
+}
+export const newsOf = { whisper, caught, cleared, preview, quali, report, transfer, trade, upgrade, spy, join, left, leader, season, duels, vote, rules };

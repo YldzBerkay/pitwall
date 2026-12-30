@@ -6,15 +6,16 @@
  * in the order in which it was due. Calling it once a day or once a second
  * gives the same league.
  */
-import { MAX_LEVEL, TRUST_PROGRAM, TRUST_RACE, addXp, axesOf, carAt, carRating, phaseOf, prove, pull, shake, trackScore, trustOf } from './car';
+import { MAX_LEVEL, TRUST_PROGRAM, TRUST_RACE, addXp, axesOf, carAt, carRating, phaseOf, prove, pull, shake, signShare, trackScore, trustOf } from './car';
 import {
   AD_SKIP_MS, DAY, HOUR, RACE_AD_SHARE, TARGET_BONUS, TESTS_PER_SEASON, crewGain, driverWage, overall, partYield, pay, prizeOf, racePointsXp, raceTarget, seasonGoal, seasonJeton, seasonXp,
-  SPY_CHANCE, APPROACH, SPREAD, UPKEEP, futureLevels, futureShield, startMoney, trainGain, valueOfPerson,
+  GREY_RACES, INTEL_RACES, SPY_CHANCE, APPROACH, SPREAD, UPKEEP, VEIL_CHANCE, engineCount, engineLoss, engineWear, futureLevels, futureShield, startMoney, trainGain, valueOfPerson,
 } from './economy';
 import { nextInQueue } from './act';
 import { assistantTurn, botTurn } from './bot';
 import { askQuestion } from './events';
 import { newsOf } from './news';
+import { scrutiny, whispers } from './scrutiny';
 import { allBotsVote, chatter, closeVote, openVote, paddockTick, pairUp, ruleOn, settleDuels } from './paddock';
 import { STAFF_MORE } from './people';
 import type { Person } from './people';
@@ -78,6 +79,9 @@ export function racingDrivers(l: League, t: TeamState): [Driver, Driver] {
   const two = b.injured ? bench.shift() ?? stand(1) : b;
   return [one, two];
 }
+
+/** Every season begins with a new engine in each car and the rest on the shelf. */
+const freshEngines = (rounds: number): Pick<TeamState, 'engines' | 'spares' | 'drop'> => ({ engines: [100, 100], spares: [engineCount(rounds) - 1, engineCount(rounds) - 1], drop: [0, 0] });
 
 const emptyKnowledge = (round: Round): Knowledge => ({ setup: 0, tyre: 0, runs: [], bands: bandsOf(round, 0) });
 
@@ -153,8 +157,8 @@ export function createLeague(input: { id: string; seed: number; config: LeagueCo
   const { id, seed, config, now, owner } = input;
   const r = rng(mix(seed, 'create'));
   const l: League = {
-    v: 3, id, seed, draws: 0, config, createdAt: now, owner, season: 1, phase: 'racing', rounds: [], now: 0, teams: {}, market: [], pool: [], step: 0,
-    tick: Math.ceil(now / HOUR) * HOUR, grants: [], race: null, last: null, results: [], news: [], past: [], wire: [], duels: [], duelLog: [], h2h: {}, bids: [], vote: null, rule: null, nextRule: null, at: now, nextSeasonAt: null,
+    v: 4, id, seed, draws: 0, config, createdAt: now, owner, season: 1, phase: 'racing', rounds: [], now: 0, teams: {}, market: [], pool: [], step: 0,
+    tick: Math.ceil(now / HOUR) * HOUR, grants: [], race: null, last: null, results: [], news: [], past: [], wire: [], duels: [], duelLog: [], h2h: {}, bids: [], deals: [], sold: [], vote: null, rule: null, nextRule: null, at: now, nextSeasonAt: null,
   };
   l.rounds = makeRounds(l, 1, firstDayFor(config, now));
 
@@ -196,6 +200,7 @@ export function createLeague(input: { id: string; seed: number; config: LeagueCo
       condition: [100, 100], drivers, seats: [drivers[0].id, drivers[1].id], staff, crew: info.crew, facilities: { ...info.facilities }, jobs: [], queue: [], results: [], sponsors: {}, offers: [],
       plan: null as unknown as TeamPlan, knowledge: emptyKnowledge(l.rounds[0]), spyBonus: {}, tests: TESTS_PER_SEASON, points: 0, history: [], finance: [], seenAt: now, skips: 0, adSkips: 0, tasks: [],
       stay: false, joinedRound: 0, activeRounds: 0, activeNow: false, started: 0, raceAd: 0, future: 0, choice: null, said: 0,
+      ...freshEngines(l.rounds.length), grey: [], intel: {}, veil: 0, protests: [],
     };
     l.teams[info.key] = t;
     t.plan = freshPlan(l, t);
@@ -297,7 +302,7 @@ export function fixSeats(t: TeamState): void {
 /** How many levels this part is behind the best one on the grid. */
 export const behindBest = (l: League, t: TeamState, part: PartKey): number => Math.max(0, ...teamList(l).map((x) => x.car[part].level)) - t.car[part].level;
 /** Mean points of one ordinary job on this part, today. */
-export const yieldOf = (l: League, t: TeamState, part: PartKey | null): number => partYield(t.facilities.tunnel, t.staff.designer?.skill ?? 0, tunnelPlace(l, t), part ? behindBest(l, t, part) : 0, spreadOf(l));
+export const yieldOf = (l: League, t: TeamState, part: PartKey | null): number => partYield(t.facilities.tunnel, t.staff.designer?.skill ?? 0, tunnelPlace(l, t), part ? behindBest(l, t, part) : 0, spreadOf(l)) * (part ? signShare(t.staff.designer?.id, part) : 1);
 /** How far the tunnel table reaches under the rule in force. */
 export const spreadOf = (l: Pick<League, 'rule' | 'now'>): number => (ruleOn(l, 'catchUp') ? SPREAD.catchUp : ruleOn(l, 'equal') ? SPREAD.equal : 1);
 
@@ -317,6 +322,7 @@ function finishJob(l: League, t: TeamState, job: Job): void {
     const care = (job.approach === 'bold' ? 1.5 : job.approach === 'safe' ? 0.7 : 1) * (ruleOn(l, 'proven') ? 0.5 : 1);
     res.trust = shake(t.car[part], t.car[part].level - from, phaseOf(t.car[part].level) > phaseOf(from), care);
     Object.assign(res, { part, lean: job.lean ?? 0, approach: job.approach, gain: Math.round(points), expected: Math.round(mean * ((a.lo + a.hi) / 2)), from, to: t.car[part].level });
+    if (job.approach === 'grey') t.grey.push({ part, points: Math.round(points), until: roundNow(l).n + GREY_RACES - 1 });
     if (phaseOf(t.car[part].level) > phaseOf(from)) newsOf.upgrade(l, t, part, job.endsAt);
   } else if (job.kind === 'future') {
     const a = APPROACH[job.approach!];
@@ -349,7 +355,8 @@ function finishJob(l: League, t: TeamState, job: Job): void {
     Object.assign(res, { car: job.car, from, to: 100 });
   } else if (job.kind === 'spy') {
     const target = l.teams[job.target!];
-    const ok = r() < SPY_CHANCE;
+    const veiled = target.veil >= roundNow(l).n;
+    const ok = r() < (veiled ? VEIL_CHANCE : SPY_CHANCE);
     res.target = job.target;
     res.spy = { ok, target: job.target! };
     if (ok) {
@@ -357,8 +364,11 @@ function finishJob(l: League, t: TeamState, job: Job): void {
       const part = ahead.length ? ahead[Math.min(ahead.length - 1, Math.floor(r() * 2))].p : pick(r, PARTS);
       const bonus = Math.round(40 + Math.max(0, target.car[part].level - t.car[part].level) * 9);
       t.spyBonus[part] = Math.max(t.spyBonus[part] ?? 0, bonus);
+      t.intel[target.key] = roundNow(l).n + INTEL_RACES;
+      const grey = target.grey[0]?.part;
+      if (grey) res.spy.grey = grey;
       Object.assign(res.spy, { axes: axesOf(target.car), part, bonus, strategies: target.plan.drivers.map((d) => d.stints.map((s) => s.compound).join('-')) });
-    } else if (target.userId || r() < 0.4) newsOf.spy(l, t, target, job.endsAt);
+    } else if (veiled || target.userId || r() < 0.4) newsOf.spy(l, t, target, job.endsAt);
   }
   if (job.kind === 'part' || job.kind === 'future') nextInQueue(l, t, job.endsAt);
   if (!t.userId) return; // nobody will ever open it
@@ -401,7 +411,7 @@ export function entriesOf(l: League): Entry[] {
     const setup = setupQuality(t.plan, round);
     racingDrivers(l, t).forEach((driver, i) => {
       out.push({
-        car: ti * 2 + i, team: t.key, driver: structuredCopy(driver), axes, trust: trustOf(t.car), crew: clamp(t.crew + (t.staff.chief?.skill ?? 0) * 0.07, 1, 100), setup, tyreKnow: t.knowledge.tyre / 100, condition: t.condition[i],
+        car: ti * 2 + i, team: t.key, driver: structuredCopy(driver), axes: { ...axes, straight: Math.max(1, axes.straight - engineLoss(t.engines[i])) }, trust: trustOf(t.car), engine: t.engines[i], crew: clamp(t.crew + (t.staff.chief?.skill ?? 0) * 0.07, 1, 100), setup, tyreKnow: t.knowledge.tyre / 100, condition: t.condition[i],
         plan: structuredCopy(t.plan.drivers[i]), quali: t.plan.quali, own: t.plan.own, wall: clamp(0.42 + (t.staff.engineer?.skill ?? 25) * 0.0055 + (t.userId ? 0 : t.botSkill * 0.08), 0, 1),
       });
     });
@@ -427,7 +437,7 @@ function qualify(l: League, at: number): void {
   const wet = roll(seed, 'qualiwet') < 0.5 ? round.wetness[0] : 0;
   const quali = runQuali(entries, track, seed, wet);
   l.race = {
-    recipe: { season: l.season, round: round.n, track: round.track, seed, startAt: round.raceAt + LIGHTS_MS, laps: track.laps, lapMs: Math.floor(RACE_MS / track.laps), wetness: round.wetness, entries, grid: quali.map((q) => q.car), quali, ...(ruleOn(l, 'points12') ? { points: [...POINTS_12] } : {}) },
+    recipe: { season: l.season, round: round.n, track: round.track, seed, startAt: round.raceAt + LIGHTS_MS, laps: track.laps, lapMs: Math.floor(RACE_MS / track.laps), wetness: round.wetness, entries, grid: dropped(quali.map((q) => q.car), entries, l), quali, ...(ruleOn(l, 'points12') ? { points: [...POINTS_12] } : {}) },
     orders: [],
   };
   for (const q of quali) if (q.crashed) {
@@ -437,6 +447,12 @@ function qualify(l: League, at: number): void {
   }
   l.step = 1;
   newsOf.quali(l, at);
+}
+
+/** The grid after the penalties for engines: whoever has one goes back that many places, the others move up. */
+function dropped(order: number[], entries: Entry[], l: League): number[] {
+  const back = new Map(entries.map((e) => [e.car, l.teams[e.team].drop[e.car % 2]]));
+  return order.map((car, i) => ({ car, at: i + (back.get(car) ? back.get(car)! + 0.5 : 0) })).sort((a, b) => a.at - b.at).map((x) => x.car);
 }
 
 function lightsOut(l: League): void {
@@ -496,8 +512,12 @@ function settle(l: League, at: number): void {
     t.history.push({ round: round.n, pos: [mine[0].pos, mine[1].pos], points, money: t.money });
 
     mine.forEach((row, i) => {
-      const hit = row.status === 'heavy' ? 52 : row.status === 'crash' ? 30 : row.status === 'mechanical' ? 16 : 0;
-      t.condition[i] = Math.max(15, Math.round(t.condition[i] - between(r, 8, 14) - hit));
+      // Racing itself no longer has to be paid for with a tap every morning: only a crash breaks a car, and the engine ages by itself.
+      const hit = row.status === 'heavy' ? between(r, 48, 62) : row.status === 'crash' ? between(r, 26, 40) : 0;
+      t.condition[i] = Math.max(15, Math.round(t.condition[i] - hit));
+      const share = Math.min(1, row.laps / l.race!.recipe.laps);
+      t.engines[i] = Math.max(0, Math.round((t.engines[i] - engineWear(l.rounds.length, trackOf(round.track).demand.straight, t.plan.drivers[i].pace) * share - (row.status === 'mechanical' ? 22 : 0)) * 10) / 10);
+      t.drop[i] = 0;
       const d = t.drivers.find((x) => x.id === row.driverId);
       if (!d) return;
       d.stats.races++;
@@ -530,6 +550,7 @@ function settle(l: League, at: number): void {
   const top = s.rows.slice(0, 3);
   l.results.push({ round: round.n, track: round.track, podium: top.map((x) => x.driver) as [string, string, string], teams: top.map((x) => x.team) as [string, string, string], pole: nameOf(s, pole), fastest: s.fastest ? nameOf(s, s.fastest.car) : '' });
   newsOf.report(l, s, orderBefore, at);
+  scrutiny(l, round.n, at);
   chatter(l, top[0].team, at);
   quarter(l, round.n, at);
 
@@ -578,6 +599,7 @@ function nextRound(l: League, at: number): void {
   }
   if (l.rule && l.now + 1 > l.rule.until) l.rule = null;
   openVote(l);
+  whispers(l, at);
   // Halfway the rules of the next season are made known, so that everybody can weigh this one against it.
   if (l.nextRule === null && l.now + 1 >= Math.ceil(l.rounds.length / 2)) {
     l.nextRule = PARTS[mix(l.seed, 'newrule', l.season) % PARTS.length];
@@ -641,7 +663,7 @@ function newSeason(l: League, at: number): void {
   l.step = 0;
   l.results = [];
   l.last = null;
-  Object.assign(l, { duels: [], bids: [], vote: null, rule: null });
+  Object.assign(l, { duels: [], bids: [], deals: [], sold: [], vote: null, rule: null });
   const redraw = l.nextRule;
   l.nextRule = null;
   l.rounds = makeRounds(l, l.season, dayStart(at, l.config.utcOffset));
@@ -662,7 +684,8 @@ function newSeason(l: League, at: number): void {
     t.expected = i + 1;
     t.goal = seasonGoal(t.expected);
     const mean = PARTS.reduce((s, p) => s + t.car[p].level, 0) / PARTS.length;
-    const level = clamp(1.6 + (11 - t.expected) * 0.38 + mean * 0.14 + futureLevels(t.future), 1, MAX_LEVEL);
+    // The champion starts ahead, but not a season ahead: who thought about the new car stands beside it.
+    const level = clamp(2.2 + (11 - t.expected) * 0.27 + mean * 0.08 + futureLevels(t.future), 1, MAX_LEVEL);
     const tilt = Object.fromEntries(PARTS.map((p) => [p, clamp((t.car[p].level - mean) * 0.2, -1.5, 1.5)])) as Record<PartKey, number>;
     if (redraw) tilt[redraw] = -2 * (1 - futureShield(t.future));
     t.future = 0;
@@ -678,21 +701,26 @@ function newSeason(l: League, at: number): void {
     t.money = 0;
     t.finance = [];
     pay(t, at, 0, 'start', startMoney(0, t.expected, false));
-    Object.assign(t, { points: 0, history: [], tests: TESTS_PER_SEASON, spyBonus: {}, stay: false, joinedRound: 0, activeRounds: 0, seenAt: Math.max(t.seenAt, at - DAY) });
+    Object.assign(t, { points: 0, history: [], tests: TESTS_PER_SEASON, spyBonus: {}, ...freshEngines(l.rounds.length), grey: [], intel: {}, veil: 0, protests: [], stay: false, joinedRound: 0, activeRounds: 0, seenAt: Math.max(t.seenAt, at - DAY) });
   });
   nextRound(l, at);
 }
 
 /** A league that was begun with an older version of the game gets what is new and goes on. */
 export function upgrade(l: League): void {
-  if (l.v >= 3) return;
-  Object.assign(l, { v: 3, wire: [], duels: [], duelLog: [], h2h: {}, bids: [], vote: null, rule: null, nextRule: null });
+  if (l.v >= 4) return;
+  const old = l as Partial<League>;
+  if (!old.wire) Object.assign(l, { wire: [], duels: [], duelLog: [], h2h: {}, bids: [], vote: null, rule: null, nextRule: null });
+  l.v = 4;
+  Object.assign(l, { deals: old.deals ?? [], sold: old.sold ?? [] });
   for (const t of teamList(l)) {
+    if (!(t as Partial<TeamState>).engines) Object.assign(t, freshEngines(l.rounds.length), { engines: [70, 70], grey: [], intel: {}, veil: 0, protests: [] });
     for (const p of Object.values(t.car)) Object.assign(p, { lean: p.lean ?? 0, trust: p.trust ?? 82 });
+    if ((t as Partial<TeamState>).future !== undefined) continue;
     Object.assign(t, { future: 0, choice: null, said: 0 });
     if (l.phase === 'racing' && l.step === 0) askQuestion(l, t, l.now + 1, l.at);
   }
-  for (const e of l.race?.recipe.entries ?? []) e.trust ??= 82;
+  for (const e of l.race?.recipe.entries ?? []) Object.assign(e, { trust: e.trust ?? 82, engine: e.engine ?? 70 });
 }
 
 // ── The clock ──────────────────────────────────────────────────────────────

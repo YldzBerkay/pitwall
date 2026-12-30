@@ -50,7 +50,7 @@ export const MAX_FACILITY = 5;
 export const FACILITY_LABEL: Record<FacilityKey, string> = { tunnel: 'Rüzgâr tüneli', factory: 'Atölye', simulator: 'Simülatör', pitHall: 'Pit garajı', marketing: 'Pazarlama' };
 export const FACILITY_TEXT: Record<FacilityKey, string> = {
   tunnel: 'Parça işleri seviye başına %6 daha çok puan getirir.',
-  factory: 'Parça işleri seviye başına %6 daha kısa sürer. 2. seviyede sıraya iş koyabilirsin, 4. seviyede üçüncü tezgâh açılır.',
+  factory: 'Parça işleri seviye başına %6 daha kısa sürer. 2. seviyede sırada iki iş bekler, 4. seviyede üçüncü tezgâh açılır.',
   simulator: 'Sürücü antrenmanı seviye başına %10 daha verimli. Antrenman seansları daha çok bilgi verir.',
   pitHall: 'Pit ekibi daha hızlı gelişir, onarım daha kısa sürer.',
   marketing: 'Sponsorlar seviye başına %7 daha çok öder. Her seviye araçta yeni bir reklam alanı açar.',
@@ -79,6 +79,7 @@ export const copyShare = (behind: number): number => 1 + clamp(behind * 0.03, 0,
 export const APPROACH: Record<Approach, { label: string; text: string; time: number; cost: number; lo: number; hi: number }> = {
   bold: { label: 'Cesur', text: 'Çabuk biter. Ya büyük sıçrama ya hayal kırıklığı.', time: 0.66, cost: 0.9, lo: 0.2, hi: 1.66 },
   normal: { label: 'Dengeli', text: 'Beklediğini aşağı yukarı alırsın.', time: 1, cost: 1, lo: 0.78, hi: 1.24 },
+  grey: { label: 'Gri alan', text: 'Kuralın kenarında bir çözüm. Çok getirir, ama üç yarış boyunca denetçiler ve rakipler bakabilir.', time: 1, cost: 1, lo: 1.35, hi: 1.65 },
   safe: { label: 'Uzun mesai', text: 'İki kattan uzun sürer, neredeyse iki kat getirir. Uyurken çalışsınlar.', time: 2.3, cost: 1.85, lo: 1.72, hi: 1.98 },
 };
 
@@ -100,8 +101,9 @@ export const partSlots = (factory: number): number => (factory >= 4 ? 3 : 2);
 export const partYield = (tunnel: number, designer: number, standing: number, behind: number, spread = 1): number =>
   PART_XP * (1 + tunnel * 0.06) * (1 + designer * 0.0026) * Math.max(0.4, 1 + (tunnelShare(standing) - 1) * spread) * copyShare(behind);
 export const SPREAD = { catchUp: 1.45, equal: 0.35 } as const;
-/** From this level the workshop takes one more job per bench in advance. */
+/** Jobs that may wait for a free bench: one for everybody, so that whoever looks in once a day does not leave the benches cold; from the second level of the workshop one per bench. */
 export const QUEUE_FACTORY = 2;
+export const queueSize = (factory: number): number => (factory >= QUEUE_FACTORY ? partSlots(factory) : 1);
 
 export const TRAIN_HOURS = 4;
 export const TRAIN_ENERGY = 11;
@@ -117,6 +119,33 @@ export function trainGain(d: Driver, skill: SkillKey, simulator: number, coach: 
 export const CREW_HOURS = 3;
 export const crewCost = (crew: number): number => round2(0.08 + crew * 0.0016);
 export const crewGain = (crew: number, pitHall: number, chief: number): number => round2(Math.max(0.12, (100 - crew) * 0.034) * (1 + pitHall * 0.09) * (1 + chief * 0.0032));
+
+// ── On the edge of the rules ───────────────────────────────────────────────
+
+/** Races a grey part stays open to the scrutineers, how often they find it in one race, and what it costs then. */
+export const GREY_RACES = 3;
+export const GREY_CHANCE = 0.06;
+export const GREY_FINE = 2;
+/** A protest against one part of a rival: the money comes back when it was right, with points for the career. */
+export const PROTEST_COST = 0.6;
+export const PROTEST_XP = 25;
+export const PROTEST_REST = 3;
+export const VEIL_COST = 0.4;
+export const VEIL_CHANCE = 0.3;
+/** Races for which a look into a garage stays true enough to be worth something. */
+export const INTEL_RACES = 3;
+
+// ── Engines ────────────────────────────────────────────────────────────────
+
+/** Engines a car may use in a season; one more starts ten places back. */
+export const engineCount = (rounds: number): number => (rounds <= 12 ? 2 : rounds <= 20 ? 3 : 4);
+export const ENGINE_COST = 1.4;
+export const ENGINE_DROP = 10;
+/** What a full race takes out of an engine: long straights hurt it, a calm race spares it. */
+export const engineWear = (rounds: number, straight: number, pace: 'save' | 'normal' | 'push'): number => ((100 * engineCount(rounds)) / rounds) * (0.85 + 0.42 * straight) * (pace === 'push' ? 1.2 : pace === 'save' ? 0.8 : 1);
+/** Points of straight-line speed a tired engine has lost. */
+export const engineLoss = (health: number): number => Math.max(0, 70 - health) * 0.14;
+export const engineRisk = (health: number): number => 0.75 + 1.6 * ((100 - health) / 100) ** 2;
 
 export const SPY_HOURS = 5;
 export const SPY_COST = 0.55;
@@ -184,7 +213,8 @@ export const RACE_AD_SHARE = 0.5;
 const SEASON_JETON = [150, 100, 70, 50, 40, 32, 26, 22, 20, 20, 20];
 /** What a season pays into the account. */
 export function seasonJeton(pos: number, goal: number, expected: number, humans: number, active: number): { total: number; place: number; goal: number; climb: number; scale: number } {
-  const place = SEASON_JETON[pos - 1] ?? 20;
+  // The same place is worth more in a weaker car: the easy seat must not be the best paid one.
+  const place = Math.round((SEASON_JETON[pos - 1] ?? 20) * (0.6 + expected * 0.06));
   const met = pos <= goal ? 40 : 0;
   const climb = Math.max(0, expected - pos) * 12;
   const scale = active < 0.6 ? 0 : humans >= 6 ? 1 : humans >= 3 ? 0.7 : 0.4;

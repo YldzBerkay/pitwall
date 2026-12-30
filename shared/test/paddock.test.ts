@@ -79,7 +79,7 @@ describe('teklif ve takas', () => {
     a.money = 60;
     const [mine, theirs] = [a.drivers[1], b.drivers[0]];
     fails(act(l, 'erguvan', { do: 'bid', team: 'jaguare', person: theirs.id, price: driverValue(theirs) }, START + 1), 'few');
-    ok(act(l, 'erguvan', { do: 'bid', team: 'jaguare', person: theirs.id, price: 0.5, give: mine.id }, START + 2));
+    ok(act(l, 'erguvan', { do: 'bid', team: 'jaguare', person: theirs.id, price: Math.max(0, driverValue(theirs) - driverValue(mine)), give: mine.id }, START + 2));
     ok(act(l, 'jaguare', { do: 'bidAnswer', id: l.bids[0].id, yes: true }, START + 3));
     assert.deepEqual([a.drivers.length, b.drivers.length], [2, 2]);
     assert.ok(a.seats.includes(theirs.id) && b.seats.includes(mine.id));
@@ -88,9 +88,36 @@ describe('teklif ve takas', () => {
     const [l, a, b] = two();
     const d = third(l, b);
     a.money = 90;
-    fails(act(l, 'erguvan', { do: 'bid', team: 'jaguare', person: d.id, price: driverValue(d) * (BID_LOW - 0.1) }, START + 5), 'price');
-    fails(act(l, 'erguvan', { do: 'bid', team: 'jaguare', person: d.id, price: driverValue(d) * 1.9 }, START + 5), 'price');
+    fails(act(l, 'erguvan', { do: 'bid', team: 'jaguare', person: d.id, price: driverValue(d) * (BID_LOW - 0.1) }, START + 5), 'fair2');
+    fails(act(l, 'erguvan', { do: 'bid', team: 'jaguare', person: d.id, price: driverValue(d) * 1.9 }, START + 5), 'fair2');
+    fails(act(l, 'erguvan', { do: 'bid', team: 'kitsune', person: l.teams.kitsune.drivers[0].id, price: 0.1, give: a.drivers.slice().sort((x, y) => driverValue(x) - driverValue(y))[0].id }, START + 5), 'price');
+    fails(act(l, 'erguvan', { do: 'bid', team: 'jaguare', person: d.id, price: driverValue(d) * 1.4 }, START + 5), 'fair2');
     fails(act(l, 'erguvan', { do: 'bid', team: 'jaguare', person: d.id, price: Number.NaN }, START + 5), 'invalid');
+  });
+  it('iki arkadaş aynı sürücüyü gidip getirerek kasa şişiremez', () => {
+    const [l, a, b] = two();
+    const d = third(l, b);
+    a.money = 90;
+    ok(act(l, 'erguvan', { do: 'bid', team: 'jaguare', person: d.id, price: driverValue(d) * 0.92 }, START + 5));
+    ok(act(l, 'jaguare', { do: 'bidAnswer', id: l.bids[0].id, yes: true }, START + 6));
+    l.now = 2;
+    fails(act(l, 'jaguare', { do: 'bid', team: 'erguvan', person: d.id, price: driverValue(d) * 1.1 }, START + 7), 'back');
+    ok(act(l, 'erguvan', { do: 'list', person: d.id, price: driverValue(d) * 1.1 }, START + 8));
+    fails(act(l, 'jaguare', { do: 'buy', listing: l.market.at(-1)!.id }, START + 2 * 3_600_000), 'back');
+    const other = l.teams.erguvan.drivers.find((x) => x !== d)!;
+    l.market = l.market.filter((m) => m.person.id !== d.id);
+    ok(act(l, 'erguvan', { do: 'list', person: other.id, price: driverValue(other) * 1.05 }, START + 9));
+    fails(act(l, 'jaguare', { do: 'buy', listing: l.market.at(-1)!.id }, START + 2 * 3_600_000), 'pair');
+  });
+  it('insandan insana ilan: bir saat padoğun, fiyatı değerine yakın', () => {
+    const [l, a, b] = two();
+    const d = third(l, b);
+    a.money = 90;
+    ok(act(l, 'jaguare', { do: 'list', person: d.id, price: driverValue(d) * 0.6 }, START + 5));
+    fails(act(l, 'erguvan', { do: 'buy', listing: l.market.at(-1)!.id }, START + 6), 'fair2');
+    l.market.at(-1)!.price = driverValue(d);
+    fails(act(l, 'erguvan', { do: 'buy', listing: l.market.at(-1)!.id }, START + 6), 'hold');
+    ok(act(l, 'erguvan', { do: 'buy', listing: l.market.at(-1)!.id }, START + 6 + 3_600_000));
   });
   it('bot iyi teklifi alır, kötüyü almaz', () => {
     const [l] = two();
@@ -188,6 +215,73 @@ describe('gelecek sezon', () => {
   });
 });
 
+describe('motor havuzu', () => {
+  it('yarış eskitir, yenisi raftan gelir, raf boşsa on sıra geriden başlatır', () => {
+    const [l, t] = two();
+    fails(act(l, 'erguvan', { do: 'engine', car: 0 }, START + 1), 'done');
+    advance(l, roundNow(l).endAt);
+    assert.ok(t.engines[0] < 95 && t.condition.every((c) => c === 100 || t.history[0].pos.some((p) => p > 14)));
+    ok(act(l, 'erguvan', { do: 'engine', car: 0 }, l.at));
+    assert.deepEqual([t.engines[0], t.spares[0], t.drop[0]], [100, 1, 0]);
+    Object.assign(t, { engines: [20, 20], spares: [0, 0], money: 20 });
+    ok(act(l, 'erguvan', { do: 'engine', car: 1 }, l.at + 1));
+    assert.equal(t.drop[1], 10);
+    advance(l, roundNow(l).qualiAt);
+    const r = l.race!.recipe;
+    const car = r.entries.filter((e) => e.team === 'erguvan')[1].car;
+    const [was, now] = [r.quali.findIndex((q) => q.car === car), r.grid.indexOf(car)];
+    assert.equal(now, Math.min(21, was + 10));
+    assert.equal(new Set(r.grid).size, 22);
+    advance(l, roundNow(l).endAt);
+    assert.equal(t.drop[1], 0);
+  });
+});
+
+describe('gri alan ve itiraz', () => {
+  const grey = (): [League, TeamState, TeamState] => {
+    const [l, a, b] = two();
+    l.now = 3;
+    b.money = 20;
+    ok(act(l, 'jaguare', { do: 'part', part: 'floor', approach: 'grey' }, START + 1));
+    advance(l, b.jobs.find((j) => j.part === 'floor')!.endsAt);
+    assert.equal(b.grey[0].part, 'floor');
+    return [l, a, b];
+  };
+  it('doğru itiraz parçayı söker, parayı geri verir, puan kazandırır', () => {
+    const [l, a, b] = grey();
+    const [ma, mb] = [a.money, b.money];
+    const { level, xp } = b.car.floor;
+    ok(act(l, 'erguvan', { do: 'protest', target: 'jaguare', part: 'floor' }, l.at));
+    assert.equal(b.grey.length, 0);
+    assert.ok(b.car.floor.level < level || b.car.floor.xp < xp);
+    assert.ok(Math.abs(a.money - ma) < 0.011 && Math.abs(mb - b.money - 2) < 0.011);
+    assert.ok(l.grants.some((g) => g.kind === 'protest' && g.userId === 'u1'));
+    fails(act(l, 'erguvan', { do: 'protest', target: 'kestrel', part: 'floor' }, l.at), 'limit');
+  });
+  it('yanlış itiraz yalnız itiraz edene pahalıdır', () => {
+    const [l, a, b] = grey();
+    const copyOf = copy(b);
+    const ma = a.money;
+    ok(act(l, 'erguvan', { do: 'protest', target: 'jaguare', part: 'sidepod' }, l.at));
+    assert.ok(Math.abs(ma - a.money - 0.6) < 0.011);
+    assert.deepEqual(b, copyOf);
+  });
+});
+
+describe('rakip sisi', () => {
+  it('sayılar gizli, evre ve kelime açık; casus üç yarışlığına açar', () => {
+    const [l, a] = two();
+    const see = () => viewOf(l, 'erguvan', l.at, 'u1').teams.find((t) => t.key === 'kestrel')!;
+    assert.equal(see().known, null);
+    assert.ok(see().phases.floor >= 2 && see().look.corner >= 3);
+    a.intel.kestrel = roundNow(l).n + 1;
+    assert.ok(see().known!.parts.floor.level > 5);
+    l.now += 2;
+    assert.equal(see().known, null);
+    assert.ok(viewOf(l, 'erguvan', l.at, 'u1').teams.find((t) => t.key === 'erguvan')!.known);
+  });
+});
+
 describe('günün kararı', () => {
   it('her gün bir soru, tek cevap, aynı lig aynı sonucu verir', () => {
     const [l, t] = two();
@@ -262,7 +356,7 @@ describe('on bir insan, rastgele hamleler', () => {
         const cmds: Command[] = [
           { do: 'part', part: one(PARTS), approach: one(['safe', 'normal', 'bold'] as const), lean: one([-1, 0, 1] as const) }, { do: 'queue', part: one(PARTS), approach: 'safe' }, { do: 'future', approach: 'normal' }, { do: 'choose', pick: one([0, 1] as const) }, { do: 'crew' },
           { do: 'duel', target: o.key }, { do: 'duelAnswer', from: o.key, yes: rand(2) === 0 }, { do: 'bid', team: o.key, person: d.id, price: driverValue(d) * (0.7 + rand(10) / 10), ...(rand(2) ? { give: one(t.drivers).id } : {}) },
-          ...(l.bids[0] ? [{ do: 'bidAnswer' as const, id: one(l.bids).id, yes: rand(3) > 0 }] : []), ...(l.vote ? [{ do: 'vote' as const, rule: one(l.vote.options) }] : []), { do: 'say', line: 'pist', to: o.key }, { do: 'repair', car: one([0, 1] as const) },
+          ...(l.bids[0] ? [{ do: 'bidAnswer' as const, id: one(l.bids).id, yes: rand(3) > 0 }] : []), ...(l.vote ? [{ do: 'vote' as const, rule: one(l.vote.options) }] : []), { do: 'engine', car: one([0, 1] as const) }, { do: 'veil' }, { do: 'protest', target: o.key, part: one(PARTS) }, { do: 'part', part: one(PARTS), approach: 'grey' }, { do: 'say', line: 'pist', to: o.key }, { do: 'repair', car: one([0, 1] as const) },
           { do: 'train', driverId: one(t.drivers).id, skill: 'pace' }, { do: 'practice', session: one([0, 1, 2] as const), program: one(['setup', 'long', 'parts'] as const) }, ...(l.market[0] ? [{ do: 'buy' as const, listing: one(l.market).id }] : []), { do: 'list', person: one(t.drivers).id, price: driverValue(one(t.drivers)) },
           { do: 'fire', person: one(t.drivers).id }, { do: 'spy', target: o.key }, ...(t.offers[0] ? [{ do: 'sign' as const, offer: one(t.offers).id }] : []), { do: 'build', facility: one(['tunnel', 'factory', 'marketing'] as const) }, { do: 'seat', seat: one([0, 1] as const), driverId: one(t.drivers).id }, { do: 'pace', car: 0, pace: 'push' }, { do: 'call', car: 1, compound: 'hard' },
         ];
@@ -277,6 +371,7 @@ describe('on bir insan, rastgele hamleler', () => {
             assert.ok(q.drivers.length >= 2 && q.drivers.length <= 4, `${q.key} ${q.drivers.length} sürücü`);
             assert.ok(q.seats[0] !== q.seats[1] && q.seats.every((s) => q.drivers.some((p) => p.id === s)), `${q.key} koltuk`);
             assert.ok(Number.isFinite(q.money) && q.money > -12, `${q.key} kasa ${q.money}`);
+            assert.ok(q.engines.every((e) => e >= 0 && e <= 100) && q.spares.every((e) => e >= 0 && e <= 2));
             assert.ok(q.jobs.filter((j) => j.kind === 'part' || j.kind === 'future').length <= 3);
             for (const p of Object.values(q.car)) assert.ok(p.level >= 1 && p.level <= 20 && p.trust >= 0 && p.trust <= 100 && Math.abs(p.lean) <= 1);
           }
@@ -284,7 +379,7 @@ describe('on bir insan, rastgele hamleler', () => {
       }
       assert.equal(l.season, 2, `${l.season}. sezon ${l.now}`);
       assert.ok(done > 900, `${done} hamle`);
-      assert.ok(names.size >= 20, [...names].join());
+      assert.ok(names.size >= 23, [...names].join());
       assert.ok(JSON.stringify(l).length < 900_000, `${JSON.stringify(l).length} bayt`);
     });
   }

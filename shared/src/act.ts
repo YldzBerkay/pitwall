@@ -4,16 +4,17 @@
  */
 import { addXp, prove } from './car';
 import { answerQuestion } from './events';
-import { answerBid, answerDuel, askDuel, castVote, dropBid, makeBid, say } from './paddock';
+import { protest } from './scrutiny';
+import { answerBid, answerDuel, askDuel, castVote, dealt, dropBid, honest, makeBid, say } from './paddock';
 import {
-  AD_SKIPS_PER_RACE, AD_SKIP_MS, CREW_HOURS, FUTURE_FROM, HOUR, MAX_FACILITY, QUEUE_FACTORY, SKIPS_PER_RACE, SPY_COST, SPY_HOURS, TEST_COST, TRAIN_ENERGY, TRAIN_HOURS, buildCost, buildHours, crewCost, partCost, partHours, partSlots, pay,
+  AD_SKIPS_PER_RACE, AD_SKIP_MS, CREW_HOURS, ENGINE_COST, ENGINE_DROP, FUTURE_FROM, VEIL_COST, HOUR, MAX_FACILITY, queueSize, SKIPS_PER_RACE, SPY_COST, SPY_HOURS, TEST_COST, TRAIN_ENERGY, TRAIN_HOURS, buildCost, buildHours, crewCost, partCost, partHours, partSlots, pay,
   repairCost, repairHours, skipPrice, trainCost, valueOfPerson,
 } from './economy';
-import { bandsOf, fixSeats, lapAt, midOf, practise, roundNow, sell } from './league';
+import { bandsOf, fixSeats, lapAt, midOf, personOf, practise, roundNow, sell } from './league';
 import { clamp, round2 } from './rng';
 import { openZones } from './sponsors';
 import { trackOf } from './tracks';
-import { FACILITIES, PARTS, SETUP, SKILLS } from './types';
+import { APPROACHES, FACILITIES, PARTS, SETUP, SKILLS } from './types';
 import type { Approach, Compound, DriverPlan, FacilityKey, Job, League, Lean, PaceMode, PartKey, Program, QualiRisk, RuleKey, SetupKey, SkillKey, TeamKey, TeamState, ZoneKey } from './types';
 import { MAX_LEVEL } from './car';
 
@@ -29,6 +30,9 @@ export type Command =
   | { do: 'bidAnswer'; id: string; yes: boolean }
   | { do: 'bidDrop'; id: string }
   | { do: 'vote'; rule: RuleKey }
+  | { do: 'engine'; car: 0 | 1 }
+  | { do: 'veil' }
+  | { do: 'protest'; target: TeamKey; part: PartKey }
   | { do: 'unqueue'; index: number }
   | { do: 'train'; driverId: string; skill: SkillKey }
   | { do: 'crew' }
@@ -58,14 +62,14 @@ export type Command =
 export type PaidCommand = { do: 'skip'; job: string } | { do: 'adSkip'; job: string } | { do: 'raceAd' };
 
 export type ActError =
-  | 'closed' | 'money' | 'slot' | 'max' | 'unknown' | 'busy' | 'energy' | 'injured' | 'early' | 'late' | 'done' | 'invalid' | 'price' | 'full' | 'few' | 'fresh' | 'own' | 'limit' | 'zone' | 'race' | 'fair' | 'queue' | 'soon';
+  | 'closed' | 'money' | 'slot' | 'max' | 'unknown' | 'busy' | 'energy' | 'injured' | 'early' | 'late' | 'done' | 'invalid' | 'price' | 'full' | 'few' | 'fresh' | 'own' | 'limit' | 'zone' | 'race' | 'fair' | 'queue' | 'soon' | 'pair' | 'back' | 'fair2' | 'hold';
 export type ActResult = { ok: true } | { ok: false; error: ActError };
 
 export const ERROR_TEXT: Record<ActError, string> = {
   closed: 'Sezon arasındayız. Yeni sezon başlayınca açılır.', money: 'Bütçen yetmiyor.', slot: 'Tezgâhlar dolu. Biri bitince yenisini başlat.', max: 'En üst seviyede.', unknown: 'Artık burada değil.',
   busy: 'Şu an başka bir işte.', energy: 'Çok yorgun. Bir gün dinlensin.', injured: 'Sakat. İyileşmesini bekle.', early: 'Seans henüz açılmadı.', late: 'Sıralama başladı, artık değiştiremezsin.', done: 'Bu iş bugün yapıldı.',
-  soon: 'Telsiz meşgul. Birkaç saniye sonra dene.', invalid: 'Bu seçim geçerli değil.', price: 'Fiyat değerinin yarısı ile bir buçuk katı arasında olmalı.', full: 'Kadroda yer yok. En fazla dört sürücü.', few: 'En az iki sürücün kalmalı.', fresh: 'Yeni aldığın sürücüyü bu yarıştan önce satamazsın.',
-  own: 'Bu zaten senin.', limit: 'Bu yarış için hakkın doldu.', zone: 'Bu reklam alanı kapalı. Pazarlama tesisini geliştir.', race: 'Yarış sırasında yapılamaz.', fair: 'Bu ligde bekleme kısaltılmıyor.', queue: 'Sıraya iş koymak için atölye 2. seviyede olmalı.',
+  pair: 'Bu patronla bu sezon zaten bir sürücü alışverişi yaptın.', back: 'Bu sürücü bu sezon senden gitti, geri dönemez.', fair2: 'İki patron arasında fiyat değere yakın olmalı.', hold: 'Bu ilan yeni. Bir saat sonra senin için de açılır.', soon: 'Telsiz meşgul. Birkaç saniye sonra dene.', invalid: 'Bu seçim geçerli değil.', price: 'Fiyat değerinin yarısı ile bir buçuk katı arasında olmalı.', full: 'Kadroda yer yok. En fazla dört sürücü.', few: 'En az iki sürücün kalmalı.', fresh: 'Yeni aldığın sürücüyü bu yarıştan önce satamazsın.',
+  own: 'Bu zaten senin.', limit: 'Bu yarış için hakkın doldu.', zone: 'Bu reklam alanı kapalı. Pazarlama tesisini geliştir.', race: 'Yarış sırasında yapılamaz.', fair: 'Bu ligde bekleme kısaltılmıyor.', queue: 'Sırada yer yok. Atölye büyüyünce daha çok iş bekler.',
 };
 
 export const MAX_DRIVERS = 4;
@@ -133,7 +137,7 @@ function run(l: League, t: TeamState, c: Command, now: number, n: number): ActRe
 
   switch (c.do) {
     case 'part': {
-      if (!PARTS.includes(c.part) || !['safe', 'normal', 'bold'].includes(c.approach) || ![undefined, -1, 0, 1].includes(c.lean)) return no('invalid');
+      if (!PARTS.includes(c.part) || !APPROACHES.includes(c.approach) || ![undefined, -1, 0, 1].includes(c.lean)) return no('invalid');
       const jobs = benches(t);
       if (jobs.length >= partSlots(t.facilities.factory)) return no('slot');
       if (jobs.some((j) => j.part === c.part)) return no('busy');
@@ -147,7 +151,7 @@ function run(l: League, t: TeamState, c: Command, now: number, n: number): ActRe
       return yes;
     }
     case 'future': {
-      if (!['safe', 'normal', 'bold'].includes(c.approach)) return no('invalid');
+      if (!APPROACHES.includes(c.approach)) return no('invalid');
       if (n < FUTURE_FROM) return no('early');
       if (t.jobs.some((j) => j.kind === 'future')) return no('busy');
       if (benches(t).length >= partSlots(t.facilities.factory)) return no('slot');
@@ -172,10 +176,28 @@ function run(l: League, t: TeamState, c: Command, now: number, n: number): ActRe
     case 'bidAnswer': return answerBid(l, t, c.id, c.yes === true, now);
     case 'bidDrop': return dropBid(l, t, c.id);
     case 'vote': return castVote(l, t, c.rule);
+    case 'protest': return protest(l, t, c.target, c.part, now);
+    case 'engine': {
+      if (c.car !== 0 && c.car !== 1) return no('invalid');
+      if (l.step !== 0) return no('late');
+      if (t.engines[c.car] >= 95) return no('done');
+      if (t.money < ENGINE_COST) return no('money');
+      pay(t, now, n, 'engine', -ENGINE_COST, String(c.car + 1));
+      if (t.spares[c.car] > 0) t.spares[c.car]--;
+      else t.drop[c.car] = ENGINE_DROP;
+      t.engines[c.car] = 100;
+      return yes;
+    }
+    case 'veil': {
+      if (t.veil >= n) return no('done');
+      if (t.money < VEIL_COST) return no('money');
+      pay(t, now, n, 'spy', -VEIL_COST, 'perde');
+      t.veil = n;
+      return yes;
+    }
     case 'queue': {
-      if (!PARTS.includes(c.part) || !['safe', 'normal', 'bold'].includes(c.approach) || ![undefined, -1, 0, 1].includes(c.lean)) return no('invalid');
-      if (t.facilities.factory < QUEUE_FACTORY) return no('queue');
-      if (t.queue.length >= partSlots(t.facilities.factory)) return no('slot');
+      if (!PARTS.includes(c.part) || !APPROACHES.includes(c.approach) || ![undefined, -1, 0, 1].includes(c.lean)) return no('invalid');
+      if (t.queue.length >= queueSize(t.facilities.factory)) return no('queue');
       t.queue.push({ part: c.part, approach: c.approach, ...(c.lean ? { lean: c.lean } : {}) });
       nextInQueue(l, t, now);
       return yes;
@@ -313,6 +335,12 @@ function run(l: League, t: TeamState, c: Command, now: number, n: number): ActRe
       if (m.seller === t.key) return no('own');
       if (t.money < m.price) return no('money');
       if (m.person.kind === 'driver' && t.drivers.length >= MAX_DRIVERS) return no('full');
+      const seller = m.seller ? l.teams[m.seller] : null;
+      const fair = seller ? honest(l, seller, t, m.person.id, m.price / Math.max(0.1, valueOfPerson(personOf(l, m)))) : null;
+      if (fair) return no(fair);
+      // For an hour a listing belongs to the rest of the paddock: nobody parks a driver for a friend.
+      if (seller?.userId && t.userId && now - m.at < HOUR) return no('hold');
+      if (seller) dealt(l, seller, t, m.person.id);
       sell(l, m, t, now);
       return yes;
     }

@@ -139,6 +139,20 @@ export const BID_HOURS = 24;
 /** Money and driver together, against what the wanted driver is worth. */
 export const BID_LOW = 0.75;
 export const BID_HIGH = 1.6;
+/** Between two people the price has to stay near the value: a bot refuses a bad deal by itself, a friend does not. */
+export const FRIEND_LOW = 0.9;
+export const FRIEND_HIGH = 1.15;
+/** May this driver go from one garage to the other? `ratio`: what is paid against what the driver is worth. */
+export function honest(l: League, from: TeamState, to: TeamState, driver: string, ratio: number): 'pair' | 'back' | 'fair2' | null {
+  if (l.sold.includes(`${to.key}:${driver}`)) return 'back';
+  if (!from.userId || !to.userId) return null;
+  if (l.deals.includes(h2hKey(from.key, to.key))) return 'pair';
+  return ratio < FRIEND_LOW - 0.005 || ratio > FRIEND_HIGH + 0.005 ? 'fair2' : null;
+}
+export function dealt(l: League, from: TeamState, to: TeamState, driver: string): void {
+  l.sold.push(`${from.key}:${driver}`);
+  if (from.userId && to.userId) l.deals.push(h2hKey(from.key, to.key));
+}
 const find = (t: TeamState, id: string): Driver | undefined => t.drivers.find((d) => d.id === id);
 
 function possible(l: League, b: Pick<Bid, 'from' | 'to' | 'person' | 'price' | 'give'>): ActResult {
@@ -153,7 +167,9 @@ function possible(l: League, b: Pick<Bid, 'from' | 'to' | 'person' | 'price' | '
   if (staying(l, to, d.id) + (g ? 1 : 0) < 2) return no('few');
   const now = roundNow(l).n;
   if ((d.since === now || g?.since === now) && l.now > 0) return no('fresh');
-  return yes;
+  if (g && l.sold.includes(`${to.key}:${g.id}`)) return no('back');
+  const bad = honest(l, to, from, d.id, (b.price + (g ? driverValue(g) : 0)) / Math.max(0.1, driverValue(d)));
+  return bad ? no(bad) : yes;
 }
 export function makeBid(l: League, t: TeamState, c: { team: TeamKey; person: string; price: number; give?: string }, at: number): ActResult {
   const b = { from: t.key, to: c.team, person: c.person, price: round2(c.price), ...(c.give ? { give: c.give } : {}) };
@@ -193,6 +209,8 @@ export function answerBid(l: League, t: TeamState, id: string, ok: boolean, at: 
   const seat = t.seats.indexOf(d.id);
   const hole = g ? from.seats.indexOf(g.id) : -1;
   l.bids = l.bids.filter((x) => x !== b);
+  dealt(l, t, from, d.id);
+  if (g) l.sold.push(`${from.key}:${g.id}`);
   if (g) change(l, g, from, t, n);
   change(l, d, t, from, n);
   // Whoever came for somebody takes that chair first; the managers may change it.
@@ -251,13 +269,13 @@ export function castVote(l: League, t: TeamState, rule: RuleKey): ActResult {
   l.vote.votes[t.key] = rule;
   return yes;
 }
-/** The count. With equal votes the lowest team in the table decides: it needs it most. */
+/** The count. Somebody who plays has two votes, a bot one. With equal votes the lowest team in the table decides: it needs it most. */
 export function closeVote(l: League, at: number): void {
   const v = l.vote;
   if (!v) return;
   l.vote = null;
   const low = standings(l).reverse();
-  const count = v.options.map((k) => ({ k, n: Object.values(v.votes).filter((x) => x === k).length }));
+  const count = v.options.map((k) => ({ k, n: Object.entries(v.votes).reduce((s, [t, x]) => s + (x === k ? (l.teams[t]?.userId ? 2 : 1) : 0), 0) }));
   const most = Math.max(...count.map((x) => x.n));
   if (most === 0) return;
   const top = count.filter((x) => x.n === most).map((x) => x.k);

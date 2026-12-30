@@ -280,7 +280,7 @@ describe('yarış', () => {
 
 describe('ödeme', () => {
   it('jeton hedefe ve aktifliğe bağlı, seyrek ligde azalır', () => {
-    assert.equal(seasonJeton(1, 1, 1, 11, 1).total, 190);
+    assert.equal(seasonJeton(1, 1, 1, 11, 1).total, 139);
     assert.equal(seasonJeton(1, 1, 1, 11, 0.3).total, 0);
     assert.ok(seasonJeton(5, 8, 11, 11, 1).total > seasonJeton(3, 1, 1, 11, 1).total, 'zayıf takımı yükseltmek, favoriyi üçüncü yapmaktan değerli');
     assert.ok(seasonJeton(1, 1, 1, 1, 1).total < 100);

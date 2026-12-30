@@ -2,13 +2,15 @@
  * What one player may see of a league. The perfect settings, the rain to come
  * and the plans of the others stay on the server.
  */
-import { axesOf } from './car';
-import { lapAt, personOf, setupQuality, standings } from './league';
+import { axesOf, phaseOf } from './car';
+import { reasons } from './news';
+import { lapAt, personOf, setupQuality, standings, yieldOf } from './league';
 import { linesOf } from './commentary';
 import type { Line } from './commentary';
 import { runRace } from './race';
+import { AXES, PARTS } from './types';
 import type {
-  Bid, Car, CarAxes, Driver, Duel, DuelResult, Entry, League, LapFrame, LiveOrder, Listing, News, QualiRow, RaceResultRow, RaceSummary, Round, RuleKey, SeasonRecord, Staff, TeamKey, TeamState, Wire,
+  AxisKey, Bid, Car, CarAxes, Driver, Duel, DuelResult, Entry, League, LapFrame, LiveOrder, Listing, News, PartKey, QualiRow, RaceResultRow, RaceSummary, Round, RuleKey, SeasonRecord, Staff, TeamKey, TeamState, Wire,
 } from './types';
 
 export type OpenRound = Omit<Round, 'ideal' | 'wetness'>;
@@ -20,8 +22,12 @@ export interface OpenTeam {
   expected: number;
   goal: number;
   points: number;
-  axes: CarAxes;
-  parts: Car;
+  /** What everybody can see on the car: the shape of each part. */
+  phases: Record<PartKey, 1 | 2 | 3 | 4 | 5>;
+  /** What an experienced eye makes of it, 0 (weak) to 4 (very good). */
+  look: Record<AxisKey, 0 | 1 | 2 | 3 | 4>;
+  /** The truth, for one's own car and for garages somebody has looked into; `until`: the last round it holds. */
+  known: { axes: CarAxes; parts: Car; engines: [number, number]; spares: [number, number]; jobs: { part?: PartKey; endsAt: number }[]; plans: string[]; until: number } | null;
   seats: [Driver, Driver];
   history: { round: number; pos: [number, number]; points: number }[];
   value: number;
@@ -60,20 +66,36 @@ export interface LeagueView {
   vote: { round: number; options: RuleKey[]; closesAt: number; mine: RuleKey | null; voted: TeamKey[] } | null;
   rule: League['rule'];
   nextRule: League['nextRule'];
+  /** The best of the grid, without a name. */
+  best: { axes: CarAxes; parts: Record<PartKey, number> };
+  /** Mean points of an ordinary job today: each part, and next season's car. */
+  yields: Record<PartKey | 'future', number>;
+  /** Why the last race went the way it did for this team. */
+  why: { good: boolean; text: string }[];
 }
+
+/** Eleven cars in five words: the first two, the next two, the middle three, two, two. */
+const wordOf = (place: number): 0 | 1 | 2 | 3 | 4 => (place <= 2 ? 4 : place <= 4 ? 3 : place <= 7 ? 2 : place <= 9 ? 1 : 0);
+export const LOOK_WORD = ['zayıf', 'geride', 'orta', 'iyi', 'çok iyi'] as const;
 
 const openDriver = (d: Driver): Driver => ({ ...d, growth: {}, energy: 100 });
 
 export function viewOf(l: League, key: TeamKey, now: number, userId: string | null): LeagueView {
   const me = l.teams[key];
   const round = l.rounds[Math.min(l.now, l.rounds.length - 1)];
+  const cars = Object.values(l.teams).map((t) => ({ key: t.key, axes: axesOf(t.car), t }));
+  const best = <K extends string>(keys: readonly K[], of: (t: (typeof cars)[number], k: K) => number) => Object.fromEntries(keys.map((k) => [k, Math.max(...cars.map((c) => of(c, k)))])) as Record<K, number>;
   return {
     id: l.id, now, config: l.config, owner: l.owner !== null && l.owner === userId, season: l.season, phase: l.phase, step: l.step, round: round.n,
     rounds: l.rounds.map(({ ideal: _i, wetness: _w, ...open }) => open), me,
     teams: Object.values(l.teams).map((t): OpenTeam => {
       const find = (id: string) => t.drivers.find((d) => d.id === id) ?? t.drivers[0];
       return {
-        key: t.key, manager: t.manager, human: t.userId !== null, bot: t.bot, expected: t.expected, goal: t.goal, points: t.points, axes: axesOf(t.car), parts: t.car,
+        key: t.key, manager: t.manager, human: t.userId !== null, bot: t.bot, expected: t.expected, goal: t.goal, points: t.points,
+        phases: Object.fromEntries(PARTS.map((p) => [p, phaseOf(t.car[p].level)])) as OpenTeam['phases'],
+        look: Object.fromEntries(AXES.map((a) => [a, wordOf(cars.filter((c) => c.axes[a] > cars.find((x) => x.t === t)!.axes[a] + 1e-9).length + 1)])) as OpenTeam['look'],
+        known: t === me || (me.intel[t.key] ?? 0) >= round.n ? { axes: axesOf(t.car), parts: t.car, engines: t.engines, spares: t.spares, jobs: t.jobs.filter((j) => j.kind === 'part').map((j) => ({ part: j.part, endsAt: j.endsAt })), plans: t.plan.drivers.map((d) => d.stints.map((s) => s.compound).join('-')), until: t === me ? 99 : me.intel[t.key]! } : null,
+       
         seats: [openDriver(find(t.seats[0])), openDriver(find(t.seats[1]))], history: t.history.map(({ round: r, pos, points }) => ({ round: r, pos, points })), value: 0,
       };
     }),
@@ -81,7 +103,9 @@ export function viewOf(l: League, key: TeamKey, now: number, userId: string | nu
     market: l.market.map((m) => ({ ...m, person: m.seller === key ? personOf(l, m) : m.person })), news: l.news.slice(0, 40), results: l.results, last: l.last,
     quali: l.race ? { rows: l.race.recipe.quali, grid: l.race.recipe.entries.map((e) => ({ car: e.car, team: e.team, driver: e.driver.name, face: e.driver.face })) } : null,
     race: l.race ? { startAt: l.race.recipe.startAt, lapMs: l.race.recipe.lapMs, laps: l.race.recipe.laps, track: l.race.recipe.track } : null,
-    past: l.past, nextSeasonAt: l.nextSeasonAt, wire: l.wire.slice(0, 40), duels: l.duels.filter((d) => d.state === 'on' || d.a === key || d.b === key), duelLog: l.duelLog.slice(0, 22), h2h: l.h2h,
+    past: l.past, nextSeasonAt: l.nextSeasonAt, best: { axes: best(AXES, (c, a) => c.axes[a]), parts: best(PARTS, (c, p) => c.t.car[p].level) },
+    yields: { ...(Object.fromEntries(PARTS.map((p) => [p, yieldOf(l, me, p)])) as Record<PartKey, number>), future: yieldOf(l, me, null) }, why: l.last ? reasons(l.last, l, key) : [],
+    wire: l.wire.slice(0, 40), duels: l.duels.filter((d) => d.state === 'on' || d.a === key || d.b === key), duelLog: l.duelLog.slice(0, 22), h2h: l.h2h,
     bids: l.bids.filter((b) => b.from === key || b.to === key), rule: l.rule, nextRule: l.nextRule,
     vote: l.vote ? { round: l.vote.round, options: l.vote.options, closesAt: l.vote.closesAt, mine: l.vote.votes[key] ?? null, voted: Object.keys(l.vote.votes) } : null,
   };

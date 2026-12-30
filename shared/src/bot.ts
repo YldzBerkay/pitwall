@@ -7,9 +7,10 @@
  */
 import { AXIS_PARTS, MAX_LEVEL, axesOf, leanWish, need, partGain, trustOf } from './car';
 import {
-  FUTURE_FROM, HOUR, MAX_FACILITY, SKILL_WEIGHT, buildCost, driverValue, overall, partCost, partHours, partSlots, prizeOf, repairCost, trainGain, valueOfPerson,
+  ENGINE_COST, FUTURE_FROM, HOUR, MAX_FACILITY, SKILL_WEIGHT, buildCost, driverValue, overall, partCost, partHours, partSlots, prizeOf, repairCost, trainGain, valueOfPerson,
 } from './economy';
 import { act, MAX_DRIVERS } from './act';
+import { botSuspects } from './scrutiny';
 import { roundNow, seatDrivers, standingOf } from './league';
 import { clamp, gauss, mix, rng, round2 } from './rng';
 import type { Rand } from './rng';
@@ -20,8 +21,8 @@ import { FACILITIES, PARTS, SETUP, SKILLS } from './types';
 import type { Approach, DriverPlan, FacilityKey, League, Lean, PartKey, SetupKey, SponsorDeal, TeamState } from './types';
 
 /** How often a bot looks in per waking hour, and at night. */
-const WAKE = 0.07;
-const WAKE_SKILL = 0.15;
+const WAKE = 0.065;
+const WAKE_SKILL = 0.125;
 const NIGHT = 0.015;
 
 const roundsLeft = (l: League): number => l.rounds.length - l.now;
@@ -77,7 +78,9 @@ function parts(l: League, t: TeamState, r: Rand, at: number): void {
     const { p } = scored[0];
     const approach: Approach = t.bot === 'racer' && behind > 0 ? (r() < 0.6 ? 'bold' : 'normal') : t.bot === 'steady' || behind < -1 ? (r() < 0.5 ? 'safe' : 'normal') : r() < 0.2 ? 'bold' : r() < 0.25 ? 'safe' : 'normal';
     if (t.money - partCost(t.car[p].level, approach) < reserve) return;
-    if (!act(l, t.key, { do: 'part', part: p, approach, lean: r() < 0.35 + t.botSkill * 0.6 ? leanFor(l, p) : 0 }, at).ok) return;
+    // The gambler steps on the line now and then when the goal slips away.
+    const way: Approach = t.bot === 'racer' && behind > 0 && !t.grey.length && r() < 0.15 ? 'grey' : approach;
+    if (!act(l, t.key, { do: 'part', part: p, approach: way, lean: r() < 0.35 + t.botSkill * 0.6 ? leanFor(l, p) : 0 }, at).ok) return;
   }
 }
 
@@ -90,6 +93,18 @@ function people(l: League, t: TeamState, r: Rand, at: number): void {
     if (best.s > 0.03 && t.money > 2) act(l, t.key, { do: 'train', driverId: d.id, skill: best.k }, at);
   }
   if (t.money > 2.5 && t.crew < 92 && r() < 0.7) act(l, t.key, { do: 'crew' }, at);
+}
+
+/** A tired engine goes out where the straights are long; with none left on the shelf, only where the places can be won back. */
+function engines(l: League, t: TeamState, at: number): void {
+  if (l.step !== 0 || t.money < ENGINE_COST + 0.5) return;
+  const track = trackOf(roundNow(l).track);
+  const left = roundsLeft(l);
+  for (const car of [0, 1] as const) {
+    const h = t.engines[car];
+    if (left <= 1 && h > 12) continue;
+    if (t.spares[car] > 0 ? h < (track.demand.straight >= 0.4 ? 46 : 30) : h < 24 && track.passing >= 0.6) act(l, t.key, { do: 'engine', car }, at);
+  }
 }
 
 function repairs(l: League, t: TeamState, at: number): void {
@@ -106,7 +121,7 @@ function build(l: League, t: TeamState, r: Rand, at: number): void {
     return { f, cost, s: (back / cost) * (1 + gauss(r) * 0.25 * (1.2 - t.botSkill)) };
   }).sort((x, y) => y.s - x.s)[0];
   // Money that lies about is worth nothing in the winter: the fuller the till, the sooner a wall goes up.
-  const patience = (t.bot === 'builder' ? 0.8 : 1.05) * (t.money > 26 ? 0.2 : t.money > 15 ? 0.5 : 1);
+  const patience = (t.bot === 'builder' ? 0.8 : 1.05) * (t.money > 26 ? 0.3 : t.money > 15 ? 0.6 : 1);
   if (best && left > 2 && best.s > patience && t.money > best.cost + 3.5) act(l, t.key, { do: 'build', facility: best.f }, at);
 }
 
@@ -228,6 +243,7 @@ export function botTurn(l: League, t: TeamState, at: number): void {
   if (!soon && r() > awake) return;
   if (t.choice && t.choice.pick === null && t.choice.round === l.now + 1) act(l, t.key, { do: 'choose', pick: r() < 0.5 ? 0 : 1 }, at);
   repairs(l, t, at);
+  engines(l, t, at);
   sponsors(l, t, r, at);
   parts(l, t, r, at);
   people(l, t, r, at);
@@ -235,6 +251,8 @@ export function botTurn(l: League, t: TeamState, at: number): void {
   if (r() < 0.45) market(l, t, r, at);
   spying(l, t, r, at);
   courting(l, t, r, at);
+  botSuspects(l, t, at);
+  if (t.grey.length && t.veil < l.now + 1 && t.money > 6 && r() < 0.08) act(l, t.key, { do: 'veil' }, at);
   weekend(l, t, r, at);
 }
 
@@ -246,6 +264,7 @@ export function assistantTurn(l: League, t: TeamState, at: number): void {
   const r = rng(mix(l.seed, 'assistant', t.key, Math.floor(at / HOUR)));
   if (r() < 0.12) {
     repairs(l, t, at);
+    for (const car of [0, 1] as const) if (l.step === 0 && t.spares[car] > 0 && t.engines[car] < 25) act(l, t.key, { do: 'engine', car }, at);
     const cheap = PARTS.filter((p) => t.car[p].level < MAX_LEVEL && !t.jobs.some((j) => j.part === p)).sort((a, b) => t.car[a].level - t.car[b].level)[0];
     if (cheap && t.money > partCost(t.car[cheap].level, 'safe') + 4 && !t.jobs.some((j) => j.kind === 'part' || j.kind === 'future')) act(l, t.key, { do: 'part', part: cheap, approach: 'safe' }, at);
     for (const o of t.offers.filter((x) => x.type === 'fixed')) if (!t.sponsors[o.zone]) act(l, t.key, { do: 'sign', offer: o.id }, at);

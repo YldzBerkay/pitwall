@@ -87,8 +87,9 @@ export interface Staff {
 export type FacilityKey = 'tunnel' | 'factory' | 'simulator' | 'pitHall' | 'marketing';
 export const FACILITIES: readonly FacilityKey[] = ['tunnel', 'factory', 'simulator', 'pitHall', 'marketing'];
 
-/** How a new part is made. Safe is slow and certain, bold is quick and a gamble. */
-export type Approach = 'safe' | 'normal' | 'bold';
+/** How a new part is made. Safe is slow and certain, bold is quick and a gamble, grey stands on the line of the rules. */
+export type Approach = 'safe' | 'normal' | 'bold' | 'grey';
+export const APPROACHES: readonly Approach[] = ['bold', 'normal', 'safe', 'grey'];
 
 export type JobKind = 'part' | 'future' | 'train' | 'crew' | 'build' | 'spy' | 'repair';
 
@@ -146,6 +147,8 @@ export interface SpyReport {
   /** The part whose drawings were brought home, and the points it is worth. */
   part?: PartKey;
   bonus?: number;
+  /** The part that stood on the edge of the rules, if one did. */
+  grey?: PartKey;
 }
 
 // ── Sponsors ───────────────────────────────────────────────────────────────
@@ -252,7 +255,7 @@ export type BotStyle = 'builder' | 'trader' | 'racer' | 'talent' | 'steady';
 export interface Finance {
   at: number;
   round: number;
-  kind: 'prize' | 'sponsor' | 'objective' | 'wages' | 'part' | 'train' | 'crew' | 'build' | 'spy' | 'repair' | 'buy' | 'sell' | 'signing' | 'start' | 'leader' | 'daily' | 'ad' | 'break' | 'duel' | 'rule' | 'event';
+  kind: 'prize' | 'sponsor' | 'objective' | 'wages' | 'part' | 'train' | 'crew' | 'build' | 'spy' | 'repair' | 'buy' | 'sell' | 'signing' | 'start' | 'leader' | 'daily' | 'ad' | 'break' | 'duel' | 'rule' | 'event' | 'engine' | 'fine' | 'protest';
   amount: number;
   note?: string;
 }
@@ -271,8 +274,21 @@ export interface TeamState {
   goal: number;
   money: number;
   car: Car;
-  /** 0-100, one per car: wear and crash damage. */
+  /** 0-100, one per car: crash damage. */
   condition: [number, number];
+  /** Health of the engine in each car, and how many new ones are left before it costs places on the grid. */
+  engines: [number, number];
+  spares: [number, number];
+  /** Places each car starts further back in the next race. */
+  drop: [number, number];
+  /** Parts on the edge of the rules, open to the scrutineers until that round. */
+  grey: { part: PartKey; points: number; until: number }[];
+  /** Garages somebody has looked into: open until that round. */
+  intel: Partial<Record<TeamKey, number>>;
+  /** The curtain is drawn until that round. */
+  veil: number;
+  /** Protests made: target and round. */
+  protests: { target: TeamKey; round: number }[];
   drivers: Driver[];
   /** Ids of the two who race. */
   seats: [string, string];
@@ -348,6 +364,8 @@ export interface Entry {
   trust: number;
   tyreKnow: number;
   condition: number;
+  /** 0..100, health of the engine. */
+  engine: number;
   plan: DriverPlan;
   quali: QualiRisk;
   own: boolean;
@@ -456,7 +474,7 @@ export interface RaceSummary {
 
 // ── News ───────────────────────────────────────────────────────────────────
 
-export type NewsKind = 'preview' | 'report' | 'transfer' | 'upgrade' | 'sponsor' | 'rumour' | 'season' | 'join' | 'quali' | 'leader' | 'vote' | 'duel' | 'rules';
+export type NewsKind = 'preview' | 'report' | 'transfer' | 'upgrade' | 'sponsor' | 'rumour' | 'season' | 'join' | 'quali' | 'leader' | 'vote' | 'duel' | 'rules' | 'scrutiny';
 export interface News {
   id: string;
   at: number;
@@ -468,6 +486,8 @@ export interface News {
   by: 'p1' | 'p2' | 'desk';
   teams: TeamKey[];
   drivers: string[];
+  /** Whispers: who, and which part. */
+  data?: { team: TeamKey; part: PartKey }[];
 }
 
 // ── The paddock: what teams do with and to each other ──────────────────────
@@ -508,7 +528,7 @@ export interface Grant {
   id: string;
   userId: string;
   at: number;
-  kind: 'race' | 'quarter' | 'season' | 'daily';
+  kind: 'race' | 'quarter' | 'season' | 'daily' | 'protest';
   jeton: number;
   xp: number;
   season: number;
@@ -526,7 +546,7 @@ export interface SeasonRecord {
 }
 
 export interface League {
-  v: 3;
+  v: 4;
   id: string;
   seed: number;
   /** Counts every random draw that belongs to no other thing. */
@@ -561,6 +581,9 @@ export interface League {
   /** Races won against each other, under both keys in alphabetical order. */
   h2h: Record<string, [number, number]>;
   bids: Bid[];
+  /** Pairs of people who have traded a driver this season (`h2hKey`), and drivers who may not go back: `team:driver`. */
+  deals: string[];
+  sold: string[];
   vote: Vote | null;
   /** The rule in force and the last round it counts for. */
   rule: { key: RuleKey; until: number } | null;

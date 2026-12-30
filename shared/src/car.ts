@@ -2,7 +2,7 @@
 import { AXES, PARTS } from './types';
 import type { AxisKey, Car, CarAxes, CarPart, Lean, PartKey } from './types';
 import type { Track } from './tracks';
-import { clamp } from './rng';
+import { clamp, mix } from './rng';
 
 export const MAX_LEVEL = 20;
 export const PHASE_LEVELS = 4;
@@ -140,6 +140,30 @@ export function addXp(car: Car, part: PartKey, points: number): number {
   p.xp = Math.round(p.xp * 10) / 10;
   return up;
 }
+
+/** Takes points out of a part again, down through its levels if need be. */
+export function takeXp(car: Car, part: PartKey, points: number): void {
+  const p = car[part];
+  p.xp -= points;
+  while (p.xp < 0 && p.level > 1) {
+    p.level--;
+    p.xp += need(p.level);
+  }
+  p.xp = Math.max(0, Math.round(p.xp * 10) / 10);
+}
+
+/** What a chief designer likes to draw: two parts come out better, one worse. It hangs on the person, not on the day. */
+export function signatureOf(id: string): { good: [PartKey, PartKey]; weak: PartKey } {
+  const list = PARTS.map((p) => ({ p, x: mix(id, p, 'imza') })).sort((a, b) => a.x - b.x).map((x) => x.p);
+  return { good: [list[0], list[1]], weak: list[5] };
+}
+export const SIGN_GOOD = 1.15;
+export const SIGN_WEAK = 0.9;
+export const signShare = (id: string | undefined, part: PartKey): number => {
+  if (!id) return 1;
+  const s = signatureOf(id);
+  return s.good.includes(part) ? SIGN_GOOD : s.weak === part ? SIGN_WEAK : 1;
+};
 
 export function carAt(level: number, tilt: Partial<Record<PartKey, number>>): Car {
   const car = {} as Car;

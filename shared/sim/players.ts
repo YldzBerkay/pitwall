@@ -48,6 +48,10 @@ export function visit(l: League, t: TeamState, h: Habit, now: number): void {
   }
   if (l.vote) go({ do: 'vote', rule: l.vote.options[0] });
   if (l.step !== 2) for (const car of [0, 1] as const) if (t.condition[car] < 90) go({ do: 'repair', car });
+  if (l.step === 0) {
+    const here = trackOf(roundNow(l).track);
+    for (const car of [0, 1] as const) if (left > 1 && (t.spares[car] > 0 ? t.engines[car] < (h.smart ? (here.demand.straight >= 0.4 ? 45 : 28) : 15) : h.smart && t.engines[car] < 24 && here.passing > 0.6)) go({ do: 'engine', car });
+  }
   for (const zone of new Set(t.offers.map((o) => o.zone))) {
     const best = t.offers.filter((o) => o.zone === zone).map((o) => {
       const usual = t.history.length ? Math.min(...t.history[t.history.length - 1].pos) : t.expected * 2 - 1;
@@ -101,7 +105,7 @@ export function visit(l: League, t: TeamState, h: Habit, now: number): void {
     const p = PARTS.filter((x) => t.car[x].level < MAX_LEVEL && !t.jobs.some((j) => j.part === x)).sort((x, y) => worth(y) - worth(x))[0];
     if (p && t.money > partCost(t.car[p].level, 'normal') + 0.4) go({ do: 'part', part: p, approach: h.hours.length === 1 || new Date(now + 3 * HOUR).getUTCHours() >= 22 ? 'safe' : 'normal', lean: h.smart ? leanFor(l, p) : 0 });
   }
-  if (t.facilities.factory >= 2 && t.queue.length === 0) for (const p of PARTS.slice().sort((x, y) => worth(y) - worth(x)).slice(0, 2)) if (t.money > 5) go({ do: 'queue', part: p, approach: 'safe', lean: h.smart ? leanFor(l, p) : 0 });
+  if (t.queue.length === 0) for (const p of PARTS.slice().sort((x, y) => worth(y) - worth(x)).slice(0, 2)) if (t.money > 5) go({ do: 'queue', part: p, approach: 'safe', lean: h.smart ? leanFor(l, p) : 0 });
   if (h.smart && t.tests > 0 && standingOf(l, t.key) > 1 && left < 9 && t.money > 4) go({ do: 'test', part: 'floor' });
   void MIN;
 }
