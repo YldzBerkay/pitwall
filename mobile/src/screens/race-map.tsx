@@ -1,7 +1,7 @@
 /** The circuit with every car on it. Between two laps the cars move by the server's clock, so nobody jumps. */
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
+import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { outlineOf, pointAt, trackOf } from '@pitwall/shared';
 import type { LapFrame, LiveView } from '@pitwall/shared';
 import { serverNow } from '@/store/session';
@@ -44,13 +44,18 @@ export function RaceMap({ live, frames, width, height, me }: { live: LiveView; f
     const u = f ? lead - gap / track.lapSec : -0.0045 * (cars.indexOf(r as never) + 1);
     return { car: r[0], at: pointAt(track, u), team: teams.get(r[0])! };
   });
+  // Two plates on the same spot would hide each other: the one behind stands beside the road.
+  const [one, two] = spots.filter((q) => q.team === me);
+  const close = !!one && !!two && Math.hypot(one.at[0] - two.at[0], one.at[1] - two.at[1]) < 10;
   return (
     <View style={{ height, width }} accessibilityLabel={`${track.name} haritası`}>
       <Svg width={width} height={height} viewBox="-5 1 110 98" preserveAspectRatio="xMidYMid meet">
-        <Path d={path} fill="none" stroke={wet ? '#3E6CA8' : '#5A5E67'} strokeWidth={5.6} strokeLinejoin="round" /><Path d={path} fill="none" stroke={wet ? '#1D3557' : '#2A2D33'} strokeWidth={4.4} strokeLinejoin="round" />
+        <Path d={path} fill="none" stroke="#000000" strokeOpacity={0.28} strokeWidth={8.4} strokeLinejoin="round" transform="translate(1.2 2)" />
+        <Path d={path} fill="none" stroke="#E4E8E5" strokeWidth={7.6} strokeLinejoin="round" />
+        <Path d={path} fill="none" stroke={wet ? '#33536F' : '#3A4247'} strokeWidth={6.2} strokeLinejoin="round" />
         {spots.filter((q) => q.team !== me).reverse().map((q) => <Circle key={q.car} cx={q.at[0]} cy={q.at[1]} r={2.1} fill={onNight(q.team, mine.night)} stroke={mine.night} strokeWidth={0.6} />)}
-        {spots.filter((q) => q.team === me).reverse().map((q) => (
-          <G key={q.car}><Circle cx={q.at[0]} cy={q.at[1]} r={5} fill={mine.main} stroke="#FFFFFF" strokeWidth={1} />{place.has(q.car) && <SvgText x={q.at[0]} y={q.at[1] + 2.1} textAnchor="middle" fontFamily={F.wideBold} fontSize={5.8} fill={mine.on}>{place.get(q.car)}</SvgText>}</G>
+        {spots.filter((q) => q.team === me).reverse().map((x) => ({ ...x, at: close && x === two ? [x.at[0] + (x.at[0] > 50 ? -9.5 : 9.5), x.at[1] + (x.at[1] > 50 ? -5 : 5)] : x.at })).map((q) => (
+          <G key={q.car}><Rect x={q.at[0] - 5.4} y={q.at[1] - 4.6} width={10.8} height={9.2} rx={2} fill={mine.tab} stroke={mine.night} strokeWidth={0.7} />{place.has(q.car) && <SvgText x={q.at[0]} y={q.at[1] + 2.7} textAnchor="middle" fontFamily={F.wideBold} fontSize={7.6} fill={mine.onTab}>{place.get(q.car)}</SvgText>}</G>
         ))}
       </Svg>
     </View>

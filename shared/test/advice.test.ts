@@ -27,6 +27,7 @@ it('ana düğme çıkmaza girmez: her önerdiği hamle kabul edilir ve gün sonu
           let cmd: Command | null = null;
           if (s.act === 'repair') cmd = { do: 'repair', car: s.car! };
           else if (s.open && 'session' in s.open) cmd = { do: 'practice', session: s.open.session, program: 'setup' };
+          else if (s.open && 'parcels' in s.open) cmd = { do: 'seen', ids: v.me.results.filter((x) => !x.seen).map((x) => x.id) };
           else if (s.open) cmd = { do: 'plan', quali: v.me.plan.quali, drivers: v.me.plan.drivers };
           else if (s.part) cmd = { do: 'part', part: s.part, approach: 'normal', lean: 0 };
           if (!cmd) break; // the rest only shows something

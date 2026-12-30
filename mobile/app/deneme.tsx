@@ -86,7 +86,7 @@ export default function TrialRace() {
           : (
             <>
               <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}><T c={t.on} style={{ fontFamily: F.wideBold, fontSize: 21.5 }}>{place}.</T><T c={t.on} numberOfLines={1} style={{ flex: 1, fontFamily: F.wideBold, fontSize: 19.5 }}>{lastName(me.driver)}</T>{row && <Tyre c={(['soft', 'medium', 'hard', 'inter', 'wet'] as Compound[])[row[3]]} size={24} />}</View>
-              <Seg on="team" items={[{ key: 'save', label: 'Koru' }, { key: 'normal', label: 'Tempo' }, { key: 'push', label: 'Saldır' }]} value={mode} onChange={(m) => { setMode(m); order({ kind: 'pace', pace: m }); }} />
+              <Seg on="team" items={[{ key: 'save', label: 'Koru' }, { key: 'normal', label: 'Dengeli' }, { key: 'push', label: 'Saldır' }]} value={mode} onChange={(m) => { setMode(m); order({ kind: 'pace', pace: m }); }} />
               <View style={{ flexDirection: 'row', gap: 8 }}>
                 {(['inter', 'soft'] as Compound[]).map((c) => <View key={c} style={{ flex: c === 'inter' ? 1.5 : 1 }}><Tap feel="light" disabled={!!called || onWet} accessibilityLabel={`Pite çağır, ${COMPOUND_LABEL[c]} lastik`} onPress={() => order({ kind: 'pit', compound: c })} style={{ height: 50, borderRadius: 6, backgroundColor: called?.compound === c ? t.second : '#FFFFFF', opacity: called && called.compound !== c ? 0.5 : 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Tyre c={c} size={24} /><T v="strong" c={called?.compound === c ? t.onSecond : C.ink}>{called?.compound === c ? 'Geliyor' : c === 'inter' ? 'Pite, geçiş' : 'Yumuşak'}</T></Tap></View>)}
               </View>

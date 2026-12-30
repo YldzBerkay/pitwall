@@ -1,19 +1,19 @@
 /** Finished work, opened one by one like parcels. */
 import { useEffect, useState } from 'react';
-import { Image, View } from 'react-native';
-import Animated, { FadeInUp, ZoomIn } from 'react-native-reanimated';
-import { APPROACH, AXIS_LABEL, FACILITY_LABEL, FACILITY_TEXT, PART_LABEL, PART_TEXT, PHASES, SIDE_LABEL, SKILL_LABEL, axesOf, ek, futureLevels, num, phaseOf, stopTime, teamInfo } from '@pitwall/shared';
+import { View } from 'react-native';
+import Animated, { FadeInUp } from 'react-native-reanimated';
+import { AXIS_LABEL, FACILITY_LABEL, FACILITY_TEXT, PART_LABEL, SKILL_LABEL, axesOf, ek, futureLevels, num, phaseOf, stopTime, teamInfo } from '@pitwall/shared';
 import type { AxisKey, JobResult } from '@pitwall/shared';
 import { haptic } from '@/lib/haptics';
 import { sfx } from '@/lib/sfx';
 import { Face } from '@/scene/portrait';
-import { PART_STILL } from '@/scene/assets';
 import { useStage } from '@/scene/stage';
 import { useLeague, useView } from '@/store/league';
 import { C, useTheme } from '@/theme';
 import { Bar } from '@/ui/bits';
 import { Sheet } from '@/ui/sheet';
 import { Btn } from '@/ui/tap';
+import { Reveal } from './reveal';
 import { T } from '@/ui/text';
 
 export function parcelTitle(r: JobResult): string {
@@ -29,27 +29,6 @@ export function parcelTitle(r: JobResult): string {
 function Inside({ r }: { r: JobResult }) {
   const v = useView();
   const t = useTheme();
-  if (r.kind === 'part') {
-    const ratio = r.gain! / Math.max(1, r.expected!);
-    const up = r.to! - r.from!;
-    const phase = phaseOf(r.to!);
-    const fresh = phase > phaseOf(r.from!);
-    return (
-      <View style={{ gap: 14 }}>
-        <Animated.View entering={ZoomIn.duration(320)} style={{ height: 150, alignItems: 'center', justifyContent: 'center' }}>
-          {PART_STILL[`${r.part}_${phase}`] && <Image source={PART_STILL[`${r.part}_${phase}`]} style={{ width: 270, height: 150 }} resizeMode="contain" />}
-        </Animated.View>
-        <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10 }}>
-          <T v="hero" c={t.ink}>+{r.gain}</T>
-          <T v="strong" c={ratio >= 1.08 ? C.good : ratio < 0.9 ? C.bad : C.ink2} style={{ flex: 1 }}>{ratio >= 1.3 ? 'Büyük sıçrama!' : ratio >= 1.08 ? 'Beklenenden iyi' : ratio < 0.6 ? 'Hayal kırıklığı' : ratio < 0.9 ? 'Beklenenin altında' : 'Tam hesapladığımız gibi'}</T>
-        </View>
-        <T c={C.ink2}>{APPROACH[r.approach!].label} çalıştık, {r.expected} puan bekliyorduk.{up > 0 ? ` ${PART_LABEL[r.part!]} ${r.to}. seviyeye çıktı.` : ''}{r.lean ? ` Karakteri ${SIDE_LABEL[r.part!][r.lean > 0 ? 1 : 0].toLocaleLowerCase('tr')} yönüne kaydı.` : ''}</T>
-        {r.trust && r.trust[1] < 60 ? <T v="strong" c={C.bad}>Güveni {r.trust[1]}: henüz yolda denenmedi. Bir parça denemesi seansı ya da bir yarış toparlar.</T> : null}
-        {r.approach === 'grey' ? <T v="strong" c={C.bad}>Üç yarış boyunca denetçiler bakabilir. Garajına perde çekmek casusları uzak tutar.</T> : null}
-        {fresh ? <T v="h3" c={t.ink}>Yeni evre: {PHASES[phase - 1]}. Araca takınca farkı göreceksin.</T> : <T v="small" c={C.ink2}>{PART_TEXT[r.part!]}</T>}
-      </View>
-    );
-  }
   if (r.kind === 'future') return <View style={{ gap: 10 }}><T v="hero" c={t.ink}>+{r.gain}</T><T c={C.ink2}>Gelecek sezona toplam {r.to} puan biriktin: yeni araç {num(futureLevels(r.to!), 1)} seviye yukarıdan başlar.</T></View>;
   if (r.kind === 'train') {
     const d = v.me.drivers.find((x) => x.id === r.driverId);
@@ -110,9 +89,9 @@ export function Parcels({ open, onClose }: { open: boolean; onClose: () => void 
   }, [open]);
   const r = list[i];
   useEffect(() => {
-    if (!open || !r) return;
+    if (!open || !r || r.kind === 'part') return;
     haptic.light();
-    sfx.play(r.kind === 'part' ? 'partFitted' : 'wrench');
+    sfx.play('wrench');
   }, [open, r]);
   const done = () => {
     const ids = list.map((x) => x.id);
@@ -128,6 +107,7 @@ export function Parcels({ open, onClose }: { open: boolean; onClose: () => void 
       {list.slice(i).map((x, n) => <Animated.View key={x.id} entering={FadeInUp.delay(70 * n).duration(200)} style={{ paddingVertical: 11, borderTopWidth: n ? 1 : 0, borderTopColor: C.line }}><T v="h3">{parcelTitle(x)}</T><T c={C.ink2}>{brief(x)}</T></Animated.View>)}
     </Sheet>
   );
+  if (r.kind === 'part' && open) return <Reveal key={r.id} r={r} step={i + 1} of={list.length} last={last} onNext={() => (last ? done() : setI(i + 1))} onAll={list.length - i > 1 ? () => setAll(true) : undefined} />;
   return (
     <Sheet open={open} onClose={done} title={parcelTitle(r)} note={list.length > 1 ? `${i + 1} / ${list.length}` : undefined} foot={<><Btn label={last ? (r.kind === 'part' ? 'Araca tak' : 'Tamam') : 'Sıradakini aç'} onPress={() => (last ? done() : setI(i + 1))} />{list.length - i > 2 && <Btn label="Hepsini aç" kind="quiet" size="s" onPress={() => setAll(true)} />}</>}>
       <Animated.View key={r.id} entering={FadeInUp.duration(220)}><Inside r={r} /></Animated.View>

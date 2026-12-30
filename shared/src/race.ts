@@ -21,7 +21,7 @@ export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1] as const;
 export const POINTS_12 = [25, 18, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1] as const;
 export const COMPOUNDS: readonly Compound[] = ['soft', 'medium', 'hard', 'inter', 'wet'];
 export const COMPOUND_LABEL: Record<Compound, string> = { soft: 'Yumuşak', medium: 'Orta', hard: 'Sert', inter: 'Geçiş', wet: 'Yağmur' };
-export const PACE_LABEL: Record<PaceMode, string> = { save: 'Koru', normal: 'Tempo', push: 'Saldır' };
+export const PACE_LABEL: Record<PaceMode, string> = { save: 'Koru', normal: 'Dengeli', push: 'Saldır' };
 
 // ── The numbers the race is made of ────────────────────────────────────────
 
@@ -45,6 +45,9 @@ export const isDry = (c: Compound): boolean => c === 'soft' || c === 'medium' ||
 export function wearOf(track: Track, axes: CarAxes, driver: Driver, pace: PaceMode, tyreKnow: number): number {
   return (0.55 + track.wear * 0.9) * (1.28 - 0.0055 * axes.tyre) * (1.2 - 0.0028 * driver.skills.tyre) * PACE_WEAR[pace] * (1.06 - 0.06 * tyreKnow);
 }
+
+/** Laps a tyre holds before it falls off, for this car, driver and pace. */
+export const lifeOf = (c: Compound, wear: number, laps: number): number => (LIFE[c] * (laps / 57)) / wear;
 
 /** Share of a lap lost to the tyre at this age. `scale`: race length against 57 laps. */
 export function tyreLoss(c: Compound, age: number, wear: number, scale: number): number {

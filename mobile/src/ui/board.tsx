@@ -94,6 +94,6 @@ export function HangingBoard({ title, note, left, line, width, wire = 24, onPres
 export function Done({ text = 'BİTTİ', width = 78, style }: { text?: string; width?: number; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
   const h = width / 2;
-  return <Thing name="etiket" color={t.tab} width={width} height={h} style={style}><T c={t.onTab} maxFontSizeMultiplier={1} style={{ position: 'absolute', left: width * 0.17, right: width * 0.02, top: h * 0.1, textAlign: 'center', fontFamily: F.sign, fontSize: h * 0.66, lineHeight: h * 0.86 }}>{text}</T></Thing>;
+  return <Thing name="etiket" color={t.tab} width={width} height={h} style={style}><T c={t.onTab} maxFontSizeMultiplier={1} style={{ position: 'absolute', left: width * 0.17, right: width * 0.02, top: h * 0.1, textAlign: 'center', fontFamily: F.sign, fontSize: Math.min(h * 0.66, (width * 0.8) / (text.length * 0.5)), lineHeight: h * 0.86 }} numberOfLines={1}>{text}</T></Thing>;
 }
 export const Hook = ({ style }: { style?: object }) => <Image source={BOARD.kanca} style={[{ position: 'absolute', top: -6, width: 28, height: 60 }, style]} />;

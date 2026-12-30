@@ -1,43 +1,54 @@
 /** After the flag: how it ended, why, and what it brought. */
 import { useState } from 'react';
 import { Image, View } from 'react-native';
+import Animated, { SlideInUp } from 'react-native-reanimated';
+import { X } from 'lucide-react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { PRESENTERS, brandOf, lapTime, lastName, teamInfo, money, num, numEk, racePointsXp, raceTarget, rankOf, trackOf } from '@pitwall/shared';
+import { PRESENTERS, brandOf, lapTime, lastName, teamInfo, millions, money, num, numEk, racePointsXp, raceTarget, rankOf, trackOf } from '@pitwall/shared';
 import type { RaceResultRow } from '@pitwall/shared';
 import { watchAd } from '@/lib/ads';
 import { CAR_TOP } from '@/scene/assets';
 import { LivePodium } from '@/scene/cast';
-import { Bust } from '@/scene/portrait';
+import { Bust, Person } from '@/scene/portrait';
 import { PosChart } from '@/screens/pos-chart';
 import { useLeague, useView } from '@/store/league';
 import { useSession } from '@/store/session';
 import { C, F, S, useTheme } from '@/theme';
+import { Thing } from '@/ui/board';
 import { Kerb } from '@/ui/marks';
-import { useColumn, useLayout } from '@/ui/layout';
+import { useLayout, usePage } from '@/ui/layout';
 import { Band, Bleed, Empty, Head, Page } from '@/ui/screen';
 import { Btn, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { say } from '@/ui/toast';
 import { needLeague } from '@/ui/need';
 
-/** One of the player's cars: the place it finished in, as large as it deserves, and the car in its slot. */
-function Mine({ r }: { r: RaceResultRow }) {
+/** One of the player's two: the number that hangs over them, and how far they came. The plate drops in on its wires, like the board in the garage. */
+function Mine({ r, width, height, first }: { r: RaceResultRow; width: number; height: number; first: boolean }) {
   const t = useTheme();
-  const width = useColumn();
-  const w = Math.min(200, width * 0.5);
+  const calm = useSession((s) => s.settings.calm);
   const out = r.status !== 'finished';
-  const from = r.grid === r.pos ? 'yerini korudu' : `${numEk(r.grid, 'den')} geldi`;
+  const from = out ? `${r.laps}. turda kaldı` : r.grid === r.pos ? 'yerini korudu' : `${numEk(r.grid, 'den')} geldi`;
+  // Where there is little height the plate hangs beside the driver instead of over them.
+  const low = height < 290;
+  const pw = low ? Math.min(width * 0.4, height * 0.4) : Math.min(width * 0.56, first ? 110 : 97, height * 0.275);
+  const ph = pw * 1.385;
+  const wire = low ? (first ? 14 : 30) : first ? 8 : 24;
+  const body = low ? Math.min(width * 0.78, height * 0.86) : width * 0.92;
   return (
-    <View style={{ paddingTop: 6 }}>
-      <View style={{ height: 118, flexDirection: 'row', alignItems: 'center' }}>
-        <T c={t.on} style={{ fontFamily: F.wide, fontSize: out ? 50 : r.pos > 9 ? 100 : 122, lineHeight: 122, letterSpacing: out ? -1.5 : -5, paddingRight: 8 }}>{out ? (r.status === 'mechanical' ? 'arıza' : 'kaza') : r.pos}</T>
-        <View style={{ position: 'absolute', right: 0, width: w, height: w * 0.52, justifyContent: 'center' }}>
-          <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: w * 0.42, borderColor: t.on, borderRightWidth: 4, borderTopWidth: 4, borderBottomWidth: 4 }} />
-          {CAR_TOP[r.team] && <Image source={CAR_TOP[r.team]} resizeMode="contain" style={{ width: w * 0.95, height: w * 0.42, opacity: out ? 0.5 : 1 }} />}
-        </View>
+    <View style={{ width, height, overflow: 'hidden' }} accessible accessibilityLabel={`${r.driver}, ${out ? (r.status === 'mechanical' ? 'arıza' : 'kaza') : `${r.pos}.`}, ${from}`}>
+      <Person alive id={r.face} team={r.team} width={body} fade={out} style={{ position: 'absolute', left: low ? width - body * 0.86 : (width - body) / 2, bottom: 44 - body * 0.1 }} />
+      <Animated.View entering={calm ? undefined : SlideInUp.springify().damping(13).stiffness(95).delay(first ? 80 : 220)} style={{ position: 'absolute', top: 0, left: low ? 12 : (width - pw) / 2 }}>
+        {[0.24, 0.76].map((x) => <View key={x} style={{ position: 'absolute', left: pw * x, top: -160, width: 2.5, height: 160 + wire + 4, backgroundColor: '#B4BCC1' }} />)}
+        <Thing name="plaka" color={out ? '#C9CFCB' : first ? t.tab : '#F1EFE4'} width={pw} height={ph} style={{ marginTop: wire }}>
+          <T c={first && !out ? t.onTab : '#1B2124'} maxFontSizeMultiplier={1} style={{ position: 'absolute', left: 0, right: 0, top: out ? ph * 0.34 : ph * 0.05, textAlign: 'center', fontFamily: out ? F.sign : F.wide, fontSize: out ? pw * 0.3 : r.pos > 9 ? pw * 0.94 : pw * 1.2, lineHeight: out ? pw * 0.4 : ph * (r.pos > 9 ? 0.99 : 1) }}>{out ? (r.status === 'mechanical' ? 'ARIZA' : 'KAZA') : r.pos}</T>
+        </Thing>
+      </Animated.View>
+      <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 44, backgroundColor: t.nav, alignItems: 'center', justifyContent: 'center' }}>
+        <T c="#FFFFFF" numberOfLines={1} style={{ fontFamily: F.say, fontSize: 18.5, lineHeight: 21 }}>{lastName(r.driver)}</T>
+        <T c={C.laneInk2} numberOfLines={1} style={{ fontFamily: F.lean, fontSize: 15.5, lineHeight: 18 }}>{from}{r.points ? `, ${r.points} puan` : ''}</T>
       </View>
-      <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T c={t.on} v="strong">{r.driver}</T><T c={t.on}>{out ? `${r.laps}. turda kaldı` : from}{r.points ? `, ${r.points} puan` : ''}</T></View>
     </View>
   );
 }
@@ -48,7 +59,8 @@ function Result() {
   const v = useView();
   const router = useRouter();
   const t = useTheme();
-  const { bottom } = useLayout();
+  const { bottom, top, height, wide } = useLayout();
+  const col = usePage(false, 0.46).head;
   const { home } = useSession();
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -81,9 +93,26 @@ function Result() {
     void useLeague.getState().load(v.id, true);
     void useSession.getState().refresh();
   };
+  const tall = wide ? Math.max(210, height - 168) : Math.round(Math.min(410, Math.max(300, height * 0.44)));
+  const duel = v.duelLog.find((d) => d.round === s.round && (d.a === v.me.key || d.b === v.me.key));
+  const rival = duel ? teamInfo(duel.a === v.me.key ? duel.b : duel.a).short : '';
+  const facts: [string, string, string?][] = [
+    ['Yarış hedefi', `ilk ${target}`, met ? 'tuttu' : 'kaçtı'], ...(duel ? [['Düello', rival, duel.winner === v.me.key ? 'senin' : 'onun'] as [string, string, string]] : []), ...(total ? [['Kasaya giren', millions(total)] as [string, string]] : []),
+  ];
   return (
-    <Page share={0.44} ground={t.second} contentContainerStyle={{ paddingBottom: 0 }} head={
-      <Head title={`${track.name} bitti`} close small right={<T c={t.on} v="small" style={{ fontSize: 14 }}>Hedef ilk {target}, {met ? 'tuttu' : 'kaçtı'}</T>}>{mine.map((r) => <Mine key={r.car} r={r} />)}</Head>}>
+    <Page share={0.46} ground={t.second} cap={t.main} contentContainerStyle={{ paddingBottom: 0 }} head={
+      <View style={{ backgroundColor: t.main, overflow: 'hidden' }}>
+        <View style={{ paddingTop: Math.max(top, 8) + 4, paddingHorizontal: S.edge + 2, flexDirection: 'row', alignItems: 'flex-start', zIndex: 2 }}>
+          <View style={{ flex: 1 }}><T c={t.on} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.sign, fontSize: 27, lineHeight: 32 }}>{track.name.toLocaleUpperCase('tr')}</T><T c={t.on} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 20 }}>{s.round}. yarış bitti</T></View>
+          <Tap accessibilityLabel="Kapat" onPress={() => router.replace('/garaj')} style={{ width: 46, height: 46, marginRight: -10, alignItems: 'center', justifyContent: 'center' }}><X size={27} color={t.on} strokeWidth={2.8} /></Tap>
+        </View>
+        <View style={{ flexDirection: 'row', height: tall, marginTop: 8 }}>{mine.map((r, i) => <Mine key={r.car} r={r} first={i === 0} width={col / Math.max(1, mine.length)} height={tall} />)}</View>
+        <View style={{ height: 6, backgroundColor: '#A9B1B7' }}><View style={{ height: 2.5, backgroundColor: '#CDD3D7' }} /></View>
+        <View style={{ backgroundColor: t.nav, paddingHorizontal: S.edge + 2, paddingTop: 13, paddingBottom: 14 }}>
+          {facts.map(([k, a, b]) => <View key={k} style={{ flexDirection: 'row', alignItems: 'baseline', minHeight: 29 }}><T c={C.laneInk2} style={{ width: 116, fontFamily: F.lean, fontSize: 18, lineHeight: 24 }}>{k}</T><T c="#FFFFFF" style={{ flex: 1, fontFamily: F.big, fontSize: 20, lineHeight: 25 }}>{a}</T>{b ? <T c={b === 'tuttu' || b === 'senin' ? C.wait : '#FF9A8A'} style={{ fontFamily: F.say, fontSize: 21, lineHeight: 25 }}>{b}</T> : null}</View>)}
+          <Tap feel="light" accessibilityLabel="Garaja dön" onPress={() => router.replace('/garaj')} style={{ height: 56, marginTop: 11, borderRadius: 6, backgroundColor: t.tab, alignItems: 'center', justifyContent: 'center' }}><T c={t.onTab} style={{ fontFamily: F.say, fontSize: 25, lineHeight: 30 }}>Garaja dön</T></Tap>
+        </View>
+      </View>}>
       <Band style={{ paddingTop: 10, paddingBottom: 18 }}>
         <Bleed>
         <LivePodium rows={s.rows.slice(0, 3)} height={250} />

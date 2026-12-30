@@ -17,4 +17,7 @@ for n in ('tabela','plaka','etiket'):
 if os.path.exists(f'{RAW}/u_kanca.png'):
     k=f('u_kanca'); x0,y0,x1,y1=kutu(k); yaz(k[y0:y1,x0:x1],f'{M}/board/kanca.webp'); print('kanca',x1-x0,y1-y0)
 for p in sorted(glob.glob(f'{RAW}/u_p_*.png')):
-    n=os.path.basename(p)[4:-4]; a=np.asarray(Image.open(p).convert('RGBA')); x0,y0,x1,y1=kutu(a.astype(np.float32)); im=Image.fromarray(a[y0:y1,x0:x1]); im.thumbnail((300,216),Image.LANCZOS); im.save(f'{M}/stage/parts/team/{n}.webp',quality=82,method=6,alpha_quality=90)
+    n=os.path.basename(p)[4:-4]; a=np.asarray(Image.open(p).convert('RGBA')).copy()
+    if n.startswith('suspension'):      # on ve arka aks ayri durur: yakin olani asilir
+        c=(a[...,3]>8).sum(0); e=np.where(c>0)[0]; b=np.split(e,np.where(np.diff(e)>3)[0]+1); k=max(b,key=lambda q:c[q].sum()); a[:,:k[0],3]=0; a[:,k[-1]+1:,3]=0
+    x0,y0,x1,y1=kutu(a.astype(np.float32)); im=Image.fromarray(a[y0:y1,x0:x1]); im.thumbnail((600,420),Image.LANCZOS); im.save(f'{M}/stage/parts/team/{n}.webp',quality=80,method=6,alpha_quality=88)

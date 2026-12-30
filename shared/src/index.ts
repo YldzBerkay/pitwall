@@ -19,5 +19,6 @@ export * from './tr';
 export * from './view';
 export * from './trial';
 export * from './lobby';
+export * from './wall';
 export * from './advice';
 export * from './regions';
