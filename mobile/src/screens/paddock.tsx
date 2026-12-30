@@ -105,13 +105,13 @@ export function DuelCard({ quiet }: { /** only when there is something to answer
   const taken = (k: string) => v.duels.some((d) => d.state === 'on' && (d.a === k || d.b === k));
   return (
     <Band tone="asphalt" title="Düello" right={on ? `Kazanana ${money(on.by ? DUEL_ASKED : DUEL_PRIZE)}` : undefined}>
-      {on ? <Versus a={me} b={on.a === me ? on.b : on.a} note={v.step === 2 ? 'yarışta' : 'bu akşam'} />
+      {on ? <Versus a={me} b={on.a === me ? on.b : on.a} note={v.step === 2 ? 'yarışta' : 'bu yarışta'} />
         : asked.length ? (
           <View style={{ gap: 14 }}>
             {asked.map((d) => (
               <View key={d.a} style={{ gap: 12 }}>
                 <Versus a={me} b={d.a} note="sana soruyor" />
-                <View style={{ flexDirection: 'row', gap: 10 }}><Btn label="Kabul" kind="light" size="s" wide={false} style={{ flex: 1 }} disabled={busy} onPress={() => void act({ do: 'duelAnswer', from: d.a, yes: true }).then((ok) => ok && say('Anlaştık. Bu akşam pistte.', 'good'))} /><Tap accessibilityLabel="Bugün olmaz" disabled={busy} onPress={() => void act({ do: 'duelAnswer', from: d.a, yes: false })} style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' }}><T v="strong" c="#FFFFFF">Bugün olmaz</T></Tap></View>
+                <View style={{ flexDirection: 'row', gap: 10 }}><Btn label="Kabul" kind="light" size="s" wide={false} style={{ flex: 1 }} disabled={busy} onPress={() => void act({ do: 'duelAnswer', from: d.a, yes: true }).then((ok) => ok && say('Anlaştık. Pistte görüşürüz.', 'good'))} /><Tap accessibilityLabel="Bugün olmaz" disabled={busy} onPress={() => void act({ do: 'duelAnswer', from: d.a, yes: false })} style={{ minHeight: 44, paddingHorizontal: 16, justifyContent: 'center' }}><T v="strong" c="#FFFFFF">Bugün olmaz</T></Tap></View>
               </View>
             ))}
           </View>
@@ -329,7 +329,7 @@ export function Duels() {
   const old = v.duelLog.filter((d) => d.round === v.duelLog[0]?.round);
   if (!list.length && !old.length) return null;
   return (
-    <Band tone="sheet" title={list.length ? 'Bu akşamın düelloları' : `${old[0].round}. yarışın düelloları`} style={{ paddingBottom: 10 }}>
+    <Band tone="sheet" title={list.length ? 'Bu yarışın düelloları' : `${old[0].round}. yarışın düelloları`} style={{ paddingBottom: 10 }}>
       {(list.length ? list.map((d) => ({ a: d.a, b: d.b, w: null as string | null, text: d.by ? 'meydan okuma' : '' })) : old.map((d) => ({ a: d.a, b: d.b, w: d.winner as string | null, text: `${d.pos[0]}. - ${d.pos[1]}.` }))).map((d) => (
         <Tap key={d.a} accessibilityLabel={`${short(d.a)} ile ${short(d.b)}`} onPress={() => router.push(`/takim/${d.a === v.me.key ? d.b : d.a}`)} style={{ flexDirection: 'row', alignItems: 'center', minHeight: 46, gap: 10, borderTopWidth: 1, borderTopColor: C.line }}>
           <TeamMark team={d.a} size={22} /><T style={{ flex: 1, fontFamily: d.w === d.a ? F.bold : F.medium, fontSize: 15 }} numberOfLines={1}>{short(d.a)}</T>

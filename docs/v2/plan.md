@@ -42,7 +42,9 @@
 
 Parmakla döndürme de ayrıldı: yana kaydırmak yalnız döndürür, yukarı aşağı kaydırmak yalnız bakış yüksekliğini değiştirir. Eskiden düz bir yatay hareket kamerayı tepeye tırmandırıyordu.
 
-Bilinen sınır: iPhone'da web görünümü saniyede 60 kare çizer, 120 Hz ekranda da. Gerçek telefonda ölçülmedi.
+iPhone simülatöründe, yayın derlemesiyle ölçüldü: araba dönerken ekran saniyede 60 kez değişiyor, atlanan kare yok. Garajda kimse dokunmazken pil için bilerek 30 kareye iner.
+
+Bilinen sınır: iPhone'da web görünümü saniyede en çok 60 kare çizer, 120 Hz ekranda da. Gerçek telefonda ölçülmedi.
 
 ## 3. Denge
 
@@ -69,7 +71,16 @@ Altı sezonluk ölçümler, yani bir iki onluk oynar. Aynı sıra zayıf takımd
 - E-postayı bilen biri artık o e-postayla açılmış hesaba şifre ekleyip giremez.
 - Aynı ağdan saatte en çok 60 misafir hesabı. Adres kaydedilmez, yalnız bellekte anahtarlı iz durur.
 
-## 5. Sırada ne var
+## 5. Nasıl sınandı
+
+- Çekirdek: 53 test. Yarış, ekonomi, padok sistemleri, on bir kişinin rastgele oynadığı sezon, denge sınırları.
+- Sunucu: 238 test. On bir gerçek hesap aynı ligde iki sezon oynar.
+- Telefon (iPhone 16 simülatörü, dikey ve yatay): giriş, deneme yarışı, takım, sözleşme, garaj, araç, antrenman, canlı yarış, sonuç, sezon töreni, ikinci sezon, ayarlar, hesap silme.
+- İki cihaz: telefondaki oyuncu lig koduyla girdi, tarayıcıdakine meydan okudu, o kabul etti, ikisi aynı yarışı aynı anda izledi ve telsizden konuştu. [Ekran](ekranlar/iki-oyuncu.jpg), [bütün ekranlar](ekranlar/telefon.jpg).
+
+Denenmeyenler: gerçek iPhone, Android, gerçek satın alma ve reklam, sunucunun internetteki hâli.
+
+## 6. Sırada ne var
 
 **Yayından önce şart:** AdMob ve mağaza kimlikleri, sunucunun yayına alınması, gizlilik metninin web sayfası, şifremi unuttum (e-posta gönderimi ister), gerçek iPhone ve Android denemesi.
 
