@@ -1,6 +1,6 @@
 /** The bulletin: the last story in full, told by the presenter, and the rest of the paddock below. */
 import { useEffect, useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import * as Speech from 'expo-speech';
 import { Volume2, VolumeX } from 'lucide-react-native';
 import { PRESENTERS } from '@pitwall/shared';
@@ -10,7 +10,8 @@ import { useLeague, useView } from '@/store/league';
 import { serverNow } from '@/store/session';
 import { C, S, useTheme } from '@/theme';
 import { TeamMark } from '@/ui/bits';
-import { Head, Part, TopCap } from '@/ui/screen';
+import { usePage } from '@/ui/layout';
+import { Head, Page, Part } from '@/ui/screen';
 import { Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { span } from '@/ui/time';
@@ -25,7 +26,7 @@ const MAIN: News['kind'][] = ['report', 'preview', 'quali', 'season', 'leader'];
 function Bulletin() {
   const v = useView();
   const t = useTheme();
-  const { width } = useWindowDimensions();
+  const page = usePage(false, 0.5);
   const [id, setId] = useState<string | null>(null);
   const [talking, setTalking] = useState(false);
   const stories = v.news.filter((n) => MAIN.includes(n.kind));
@@ -44,11 +45,10 @@ function Bulletin() {
   if (!main) return null;
   const by = main.by === 'desk' ? null : PRESENTERS[main.by];
   return (
-    <View style={{ flex: 1, backgroundColor: C.sheet }}>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 48 }}>
+      <Page share={0.5} head={
         <Head title="Bülten" style={{ paddingBottom: 0 }} right={<Tap accessibilityLabel={talking ? 'Sesi kapat' : 'Sesli dinle'} onPress={talk} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}>{talking ? <VolumeX size={24} color={t.on} /> : <Volume2 size={24} color={t.on} />}</Tap>}>
-          <Desk mood={main.kind === 'report' || main.kind === 'season' ? 'excited' : main.kind === 'quali' ? 'neutral' : 'serious'} width={Math.min(width, 560)} />
-        </Head>
+          <Desk mood={main.kind === 'report' || main.kind === 'season' ? 'excited' : main.kind === 'quali' ? 'neutral' : 'serious'} width={Math.min(page.head, 560)} />
+        </Head>}>
         <View style={{ paddingHorizontal: S.edge, paddingTop: 20 }}>
           <T v="hero" accessibilityRole="header">{main.title}</T>
           <T v="small" c={C.ink2} style={{ marginTop: 6 }}>{by ? `${by.name}, ` : ''}{ago(main.at)}</T>
@@ -75,9 +75,7 @@ function Bulletin() {
             </Part>
           )}
         </View>
-      </ScrollView>
-      <TopCap />
-    </View>
+      </Page>
   );
 }
 

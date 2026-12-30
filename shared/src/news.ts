@@ -13,7 +13,8 @@ import { mix, rng, pick } from './rng';
 import { teamInfo } from './teams';
 import { KIND_LABEL, trackOf } from './tracks';
 import { ek, numEk, ordinal } from './tr';
-import type { League, Listing, News, PartKey, RaceSummary, TeamKey, TeamState } from './types';
+import type { Driver, Duel, League, Listing, News, PartKey, RaceSummary, RuleKey, TeamKey, TeamState } from './types';
+import { RULE_TEXT, h2hOf } from './paddock';
 
 const KEEP = 70;
 function add(l: League, n: Omit<News, 'id' | 'round'>): void {
@@ -174,4 +175,29 @@ function season(l: League, table: TeamState[], at: number): void {
   add(l, { at, kind: 'season', by: 'p1', title: `Şampiyon ${T(c.key)}!`, body, teams: table.slice(0, 3).map((t) => t.key), drivers: [best.name] });
 }
 
-export const newsOf = { preview, quali, report, transfer, upgrade, spy, join, left, leader, season };
+/** Two garages have dealt with each other directly. */
+function trade(l: League, d: Driver, g: Driver | null, from: TeamState, to: TeamState, price: number, at: number): void {
+  const what = g ? `${T(to.key)}, ${d.name} için ${g.name}${price > 0 ? ` ve ${money(price)}` : ''} verdi.` : `${T(to.key)}, ${d.name} için ${ek(T(from.key), 'e')} ${money(price)} ödedi.`;
+  add(l, { at, kind: 'transfer', by: 'desk', title: g ? `Takas: ${lastName(d.name)} ve ${lastName(g.name)} yer değiştirdi` : `${d.name} ${T(to.key)} garajında`, body: [`${what} Pazara hiç uğramadan, kapı kapıya bir anlaşma.`], teams: [to.key, from.key], drivers: g ? [d.name, g.name] : [d.name] });
+}
+/** Only duels with somebody real in them are worth a line. */
+function duels(l: League, list: Duel[], bestOf: Map<TeamKey, number>, at: number): void {
+  const said = list.filter((d) => l.teams[d.a].userId || l.teams[d.b].userId || d.by);
+  if (!said.length) return;
+  const body = said.map((d) => {
+    const [w, x] = bestOf.get(d.a)! < bestOf.get(d.b)! ? [d.a, d.b] : [d.b, d.a];
+    const [a, b] = h2hOf(l, w, x);
+    return `${T(w)}, ${ek(T(x), 'i')} geçti (${bestOf.get(w)}. ve ${bestOf.get(x)}.).${a + b > 1 ? ` Aralarında durum ${a} - ${b}.` : ''}${d.by ? ' Bu bir meydan okumaydı.' : ''}`;
+  });
+  add(l, { at, kind: 'duel', by: 'desk', title: said.length > 1 ? 'Haftanın düelloları' : `Düello: ${T(said[0].a)} ve ${T(said[0].b)}`, body, teams: said.flatMap((d) => [d.a, d.b]).slice(0, 4), drivers: [] });
+}
+function vote(l: League, key: RuleKey, count: { k: RuleKey; n: number }[], until: number, at: number): void {
+  const best = count.find((x) => x.k === key)!;
+  add(l, { at, kind: 'vote', by: 'p1', title: `Takımlar karar verdi: ${RULE_TEXT[key].label}`, body: [`${RULE_TEXT[key].text} Kural ${until}. yarışın sonuna kadar geçerli.`, `Oylar: ${count.slice().sort((a, b) => b.n - a.n).map((x) => `${RULE_TEXT[x.k].label} ${x.n}`).join(', ')}.${count.filter((x) => x.n === best.n).length > 1 ? ' Eşitliği tablonun altındaki takımın oyu bozdu.' : ''}`], teams: [], drivers: [] });
+}
+/** What will be drawn anew next season. */
+function rules(l: League, part: PartKey, at: number): void {
+  const p = PART_LABEL[part].toLocaleLowerCase('tr');
+  add(l, { at, kind: 'rules', by: 'p2', title: `Gelecek sezon ${p} sıfırdan`, body: [`Kurallar değişiyor: gelecek sezon ${p} herkes için baştan çizilecek.`, 'Bu sezondan tezgâh ayırıp yeni araca çalışan takımlar kışı önde bitirir. Ayırmayanlar bu yarışları kazanır. Herkes kendi hesabını yapsın.'], teams: [], drivers: [] });
+}
+export const newsOf = { preview, quali, report, transfer, trade, upgrade, spy, join, left, leader, season, duels, vote, rules };

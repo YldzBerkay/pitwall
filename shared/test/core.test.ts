@@ -213,6 +213,7 @@ describe('hamleler', () => {
     advance(l, r.practice[0]);
     const at = r.practice[0] + 1;
     act(l, t.key, { do: 'read' }, at);
+    act(l, t.key, { do: 'choose', pick: 0 }, at);
     act(l, t.key, { do: 'part', part: 'floor', approach: 'normal' }, at);
     act(l, t.key, { do: 'part', part: 'sidepod', approach: 'normal' }, at);
     act(l, t.key, { do: 'crew' }, at);

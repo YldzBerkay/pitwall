@@ -4,7 +4,7 @@ import { useLeague, useView } from '@/store/league';
 import { C, useTheme } from '@/theme';
 import { JobLine } from '@/ui/job';
 import { Slot } from '@/ui/marks';
-import { Body, Head, Part } from '@/ui/screen';
+import { Head, Page, Part } from '@/ui/screen';
 import { Btn } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { span } from '@/ui/time';
@@ -19,9 +19,7 @@ function Facilities() {
   const total = FACILITIES.reduce((s, f) => s + v.me.facilities[f], 0);
   const left = v.rounds.length - v.round + 1;
   return (
-    <View style={{ flex: 1 }}>
-      <Head title="Tesisler" note={`${money(v.me.money)} bütçe. İşletme gideri yarış başına ${money(total * UPKEEP)}.`} />
-      <Body>
+      <Page pad share={0.32} head={<Head title="Tesisler" note={`${money(v.me.money)} bütçe. İşletme gideri yarış başına ${money(total * UPKEEP)}.`} />}>
         {job ? <Slot on><JobLine job={job} note={`${v.me.facilities[job.facility!] + 1}. seviyeye çıkıyor`} /></Slot> : <T c={C.ink2}>Aynı anda tek inşaat yapılır. Erken kurulan tesis sezon boyunca çalışır: {left} yarış var.</T>}
         {FACILITIES.map((f, i) => {
           const level = v.me.facilities[f];
@@ -38,8 +36,7 @@ function Facilities() {
             </Part>
           );
         })}
-      </Body>
-    </View>
+      </Page>
   );
 }
 

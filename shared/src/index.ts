@@ -10,6 +10,8 @@ export * from './race';
 export * from './act';
 export { botTurn, BOT_LABEL } from './bot';
 export * from './league';
+export * from './paddock';
+export * from './events';
 export { reasons } from './news';
 export * from './commentary';
 export * from './tr';

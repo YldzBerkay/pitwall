@@ -1,6 +1,6 @@
 /** Eight places on the car, and the brands that want them. */
 import { useState } from 'react';
-import { Image, View, useWindowDimensions } from 'react-native';
+import { Image, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Lock } from 'lucide-react-native';
 import { DEAL, ZONE, ZONES, brandOf, money, openZones } from '@pitwall/shared';
@@ -9,7 +9,8 @@ import { CAR_STILL } from '@/scene/assets';
 import { useLeague, useView } from '@/store/league';
 import { C, S, useTheme } from '@/theme';
 import { Slot } from '@/ui/marks';
-import { Body, Head, Part } from '@/ui/screen';
+import { usePage } from '@/ui/layout';
+import { Head, Page, Part } from '@/ui/screen';
 import { Sheet } from '@/ui/sheet';
 import { Btn, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
@@ -43,7 +44,7 @@ function Sponsors() {
   const router = useRouter();
   const act = useLeague((s) => s.act);
   const busy = useLeague((s) => s.busy);
-  const { width } = useWindowDimensions();
+  const page = usePage(false, 0.42);
   const [zone, setZone] = useState<ZoneKey | null>(null);
   const open = openZones(v.me.facilities.marketing);
   const fee = Object.values(v.me.sponsors).reduce((s, d) => s + (d?.fee ?? 0), 0);
@@ -51,10 +52,10 @@ function Sponsors() {
   const signed = zone ? v.me.sponsors[zone] : null;
   return (
     <View style={{ flex: 1 }}>
-      <Head title="Sponsorlar" note={fee ? `Her yarıştan sonra en az ${money(fee)} geliyor.` : 'Araban bomboş. Her boş alan her akşam kaçan para demek.'}>
-        {CAR_STILL[v.me.key] && <Image source={CAR_STILL[v.me.key]} resizeMode="contain" accessibilityElementsHidden style={{ width: width - 20, height: Math.min(190, width * 0.42), marginLeft: -10, marginBottom: -26 }} />}
-      </Head>
-      <Body contentContainerStyle={{ paddingTop: 34 }}>
+      <Page pad share={0.42} contentContainerStyle={page.wide ? undefined : { paddingTop: 0 }} head={<Head title="Sponsorlar" note={fee ? `Her yarıştan sonra en az ${money(fee)} geliyor.` : 'Araban bomboş. Her boş alan her akşam kaçan para demek.'}>
+        {CAR_STILL[v.me.key] && <Image source={CAR_STILL[v.me.key]} resizeMode="contain" accessibilityElementsHidden style={{ width: page.head - 20, height: Math.min(190, page.head * 0.46), marginLeft: -10, marginBottom: page.wide ? 0 : -26, marginTop: page.wide ? 'auto' : 0 }} />}
+      </Head>}>
+        {!page.wide && <View style={{ height: 14 }} />}
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 12 }}>
           {ZONES.map((z) => {
             const d = v.me.sponsors[z];
@@ -75,7 +76,7 @@ function Sponsors() {
           })}
         </View>
         <Part title="Bilmen gereken"><T c={C.ink2}>Teklifler her yarıştan sonra yenilenir ve şampiyonadaki yerine göre değişir. İmzaladığın alan, süresi dolana kadar o markanındır.</T></Part>
-      </Body>
+      </Page>
       <Sheet open={zone !== null} onClose={() => setZone(null)} title={zone ? ZONE[zone].label : ''} note={signed ? 'Bu alan dolu.' : 'Üç teklif, bir imza.'}>
         {signed ? (
           <View style={{ gap: 14, paddingBottom: 8 }}>

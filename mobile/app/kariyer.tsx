@@ -11,7 +11,7 @@ import { useSession } from '@/store/session';
 import { C, S, useTheme } from '@/theme';
 import { Coin, TeamMark } from '@/ui/bits';
 import { Kerb } from '@/ui/marks';
-import { Body, Head, Part } from '@/ui/screen';
+import { Head, Page, Part } from '@/ui/screen';
 import { Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { needHome } from '@/ui/need';
@@ -27,8 +27,7 @@ function Career() {
   const c = data?.career;
   const stat = (label: string, n: number | undefined, wide?: boolean) => <View style={{ width: wide ? '100%' : '30%', flexGrow: 1 }}><T v="num">{num(n ?? 0)}</T><T v="small" c={C.ink2}>{label}</T></View>;
   return (
-    <View style={{ flex: 1 }}>
-      <Head title={home.profile.nicknameBase} right={<Tap accessibilityLabel="Ayarlar" onPress={() => router.push('/ayarlar')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Settings size={24} color={t.on} /></Tap>} style={{ paddingBottom: 0 }}>
+      <Page pad share={0.42} head={<Head title={home.profile.nicknameBase} right={<Tap accessibilityLabel="Ayarlar" onPress={() => router.push('/ayarlar')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Settings size={24} color={t.on} /></Tap>} style={{ paddingBottom: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 14 }}>
           <View style={{ marginLeft: -S.edge }}><Me width={158} onPress={() => router.push('/avatar')} /></View>
           <View style={{ flex: 1, paddingBottom: 22 }}>
@@ -38,8 +37,7 @@ function Career() {
             <T v="small" c={t.onSoft} style={{ marginTop: 6 }}>{next ? `${next.name} için ${num(next.from - home.profile.xp)} puan` : 'Daha yukarısı yok'}</T>
           </View>
         </View>
-      </Head>
-      <Body>
+      </Head>}>
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', rowGap: 16, columnGap: 14 }}>
           {stat('Şampiyonluk', c?.titles)}{stat('Galibiyet', c?.wins)}{stat('Podyum', c?.podiums)}{stat('İlk cep', c?.poles)}{stat('Yarış', c?.races)}{stat('Tutan hedef', c?.targets)}
         </View>
@@ -66,8 +64,7 @@ function Career() {
         <Part title="Basamaklar">
           {RANKS.map((r, i) => <View key={r.key} style={{ flexDirection: 'row', justifyContent: 'space-between', minHeight: 36, alignItems: 'center', opacity: i > index ? 0.55 : 1 }}><T v={i === index ? 'strong' : 'body'} c={i === index ? t.ink : C.ink}>{r.name}</T><T v="cell">{num(r.from)}</T></View>)}
         </Part>
-      </Body>
-    </View>
+      </Page>
   );
 }
 

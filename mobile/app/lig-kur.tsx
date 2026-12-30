@@ -8,7 +8,7 @@ import { useSession } from '@/store/session';
 import { C, useTheme } from '@/theme';
 import { Seg } from '@/ui/bits';
 import { Board } from '@/ui/marks';
-import { Body, Head, Part } from '@/ui/screen';
+import { Head, Page, Part } from '@/ui/screen';
 import { Btn, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { Field } from './basla';
@@ -27,9 +27,7 @@ function NewLeague() {
   const rich = home.profile.jeton >= home.prices.league;
   const ok = name.trim().length >= 3 && (ads || rich);
   return (
-    <View style={{ flex: 1 }}>
-      <Head title="Kendi ligin" note="On bir takım. Boş kalanları botlar sürer, arkadaşların kodla gelir." />
-      <Body>
+      <Page pad share={0.34} head={<Head title="Kendi ligin" note="On bir takım. Boş kalanları botlar sürer, arkadaşların kodla gelir." />}>
         <Field label="Ligin adı" placeholder="Örneğin Ofis Ligi" value={name} onChangeText={setName} maxLength={24} />
         <Part title="Yarış saati">
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
@@ -52,8 +50,7 @@ function NewLeague() {
           <T v="small" c={C.ink2} center>{ads || rich ? 'Ödeme lig açılınca alınır.' : `Bunun için ${home.prices.league} jeton ya da ${home.ads.ticketOf - home.ads.ticket} reklam daha gerekiyor.`}</T>
           {!ads && !rich && <Btn label="Mağazaya git" kind="quiet" onPress={() => router.push('/magaza')} />}
         </View>
-      </Body>
-    </View>
+      </Page>
   );
 }
 

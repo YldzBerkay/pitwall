@@ -5,8 +5,9 @@ import { createJSONStorage, persist } from 'zustand/middleware';
 import type { Answer } from '@/api/client';
 import { get as ask, post, useToken as setToken, whenSignedOut } from '@/api/client';
 import type { AuthBody, Card, Home } from '@/api/types';
+import type { Turn } from '@/lib/turn';
 
-interface Settings { sound: boolean; voice: boolean; haptics: boolean; calm: boolean; notify: boolean }
+interface Settings { sound: boolean; voice: boolean; haptics: boolean; calm: boolean; notify: boolean; /** how the screen is held */ turn: Turn }
 interface Session {
   ready: boolean;
   /** This phone's own secret: the guest account hangs on it. */
@@ -53,7 +54,7 @@ export const useSession = create<Session>()(
         return r;
       };
       return {
-        ready: false, secret: null, token: null, home: null, drift: 0, current: null, dropped: false, settings: { sound: true, voice: false, haptics: true, calm: false, notify: true }, seen: [],
+        ready: false, secret: null, token: null, home: null, drift: 0, current: null, dropped: false, settings: { sound: true, voice: false, haptics: true, calm: false, notify: true, turn: 'auto' }, seen: [],
         startAsGuest: async (name) => {
           const secret = get().secret ?? random();
           set({ secret });
@@ -84,6 +85,8 @@ export const useSession = create<Session>()(
     {
       name: 'pitwall-v2', storage: createJSONStorage(() => AsyncStorage),
       partialize: ({ secret, token, current, settings, seen }) => ({ secret, token, current, settings, seen }),
+      // A setting that is new in this version takes its usual value.
+      merge: (kept, fresh) => ({ ...fresh, ...(kept as Partial<Session>), settings: { ...fresh.settings, ...((kept as Partial<Session> | undefined)?.settings ?? {}) } }),
       onRehydrateStorage: () => (s) => {
         setToken(s?.token ?? null);
         useSession.setState({ ready: true });

@@ -5,24 +5,70 @@ import { RefreshControl, ScrollView, View } from 'react-native';
 import type { ScrollViewProps, StyleProp, ViewStyle } from 'react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, S, useTheme } from '@/theme';
+import { ColumnContext, columnsOf, useLayout } from './layout';
 import { Tap } from './tap';
 import { T } from './text';
+import { useContext } from 'react';
 import type { ReactNode } from 'react';
+
+/**
+ * A whole page: the painted head and the work. Upright they scroll as one;
+ * sideways the head is the wall on the left and only the work moves.
+ * `tab`: the page belongs to the five places and has the rail beside it.
+ */
+export function Page({ head, children, tab, share, ground = C.sheet, pad, foot, onPull, pulling, stay, cap = true, ...rest }: ScrollViewProps & {
+  head: ReactNode; children?: ReactNode; tab?: boolean; /** the head's share of the width, sideways */ share?: number; ground?: string; pad?: boolean;
+  /** stands still under the work */ foot?: ReactNode; onPull?: () => void; pulling?: boolean; /** upright too, the head does not scroll away */ stay?: boolean; cap?: boolean;
+}) {
+  const t = useTheme();
+  const l = useLayout();
+  const { head: a, body: b } = columnsOf(l, !!tab, share);
+  const inner = { paddingHorizontal: pad ? S.edge : 0, paddingTop: pad ? 20 : 0, paddingBottom: (tab ? 0 : l.bottom) + 30 };
+  const pull = onPull ? <RefreshControl refreshing={!!pulling} onRefresh={onPull} /> : undefined;
+  if (l.wide) {
+    return (
+      <View style={{ flex: 1, flexDirection: 'row', backgroundColor: ground }}>
+        <ColumnContext.Provider value={{ side: 'head', width: a - (tab ? 0 : l.left) }}>
+          <ScrollView style={{ width: a, flexGrow: 0, backgroundColor: t.main }} contentContainerStyle={{ flexGrow: 1, paddingLeft: tab ? 0 : l.left }} showsVerticalScrollIndicator={false} bounces={false} keyboardShouldPersistTaps="handled">{head}</ScrollView>
+        </ColumnContext.Provider>
+        <ColumnContext.Provider value={{ side: 'body', width: b - l.right }}>
+          <View style={{ flex: 1 }}>
+            <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" {...rest} refreshControl={pull} contentContainerStyle={[inner, { paddingRight: (pad ? S.edge : 0) + l.right }, rest.contentContainerStyle]}>{children}</ScrollView>
+            {foot ? <View style={{ paddingRight: l.right }}>{foot}</View> : null}
+          </View>
+        </ColumnContext.Provider>
+      </View>
+    );
+  }
+  return (
+    <View style={{ flex: 1, backgroundColor: ground }}>
+      {stay ? head : null}
+      <ScrollView style={{ flex: 1 }} showsVerticalScrollIndicator={false} keyboardShouldPersistTaps="handled" bounces={!!onPull} {...rest} refreshControl={pull} contentContainerStyle={[{ paddingBottom: inner.paddingBottom }, rest.contentContainerStyle]}>
+        {stay ? null : head}
+        <View style={{ paddingHorizontal: inner.paddingHorizontal, paddingTop: inner.paddingTop }}>{children}</View>
+      </ScrollView>
+      {foot}
+      {cap && !tab && !stay ? <TopCap /> : null}
+    </View>
+  );
+}
 
 export function Head({ title, note, right, back = true, children, close, small, style }: { title: string; small?: boolean; note?: string; right?: ReactNode; back?: boolean; children?: ReactNode; close?: boolean; style?: StyleProp<ViewStyle> }) {
   const t = useTheme();
   const { top } = useSafeAreaInsets();
   const router = useRouter();
   const Icon = close ? X : ChevronLeft;
+  // On the wall of a page held sideways the title has a column of its own and may take two lines.
+  const wall = useContext(ColumnContext).side === 'head';
   return (
-    <View style={[{ backgroundColor: t.main, paddingTop: top + 8, paddingHorizontal: S.edge, paddingBottom: 20 }, style]}>
+    <View style={[{ backgroundColor: t.main, paddingTop: top + 8, paddingHorizontal: S.edge, paddingBottom: 20 }, wall && { flexGrow: 1 }, style]}>
       <View style={{ flexDirection: 'row', alignItems: 'center', minHeight: 44, gap: 4 }}>
         {back && (
           <Tap accessibilityLabel={close ? 'Kapat' : 'Geri'} hitSlop={8} onPress={() => (router.canGoBack() ? router.back() : router.replace('/'))} style={{ width: 40, height: 44, marginLeft: -12, alignItems: 'center', justifyContent: 'center' }}>
             <Icon size={27} color={t.on} strokeWidth={2.4} />
           </Tap>
         )}
-        <T v={small ? 'h2' : 'h1'} c={t.on} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1 }}>{title}</T>
+        <T v={small ? 'h2' : 'h1'} c={t.on} accessibilityRole="header" numberOfLines={wall ? 2 : 1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ flex: 1 }}>{title}</T>
         {right}
       </View>
       {note ? <T c={t.onSoft} style={{ marginTop: 2 }}>{note}</T> : null}
@@ -75,7 +121,7 @@ export function Part({ title, right, children, first, style }: { title?: string;
 /** A full-width band of a page. White, sheet, asphalt or the team's second colour: the change of ground divides a page, not boxes. */
 export function Band({ tone = 'white', title, right, children, style, first, flush }: { /** rows inside reach the edges of the screen; the title does not */ flush?: boolean; tone?: 'white' | 'sheet' | 'asphalt' | 'second' | 'team'; title?: string; right?: ReactNode; children?: ReactNode; style?: StyleProp<ViewStyle>; first?: boolean }) {
   const t = useTheme();
-  const bg = tone === 'white' ? C.card : tone === 'sheet' ? C.sheet : tone === 'asphalt' ? C.asphalt : tone === 'second' ? t.second : t.main;
+  const bg = tone === 'white' ? C.card : tone === 'sheet' ? C.sheet : tone === 'asphalt' ? t.asphalt : tone === 'second' ? t.second : t.main;
   const ink = tone === 'asphalt' ? '#FFFFFF' : tone === 'team' ? t.on : C.ink;
   return (
     <View style={[{ backgroundColor: bg, paddingHorizontal: flush ? 0 : S.edge, paddingTop: first ? 18 : 22, paddingBottom: 22 }, style]}>

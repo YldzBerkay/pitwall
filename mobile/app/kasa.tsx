@@ -3,7 +3,7 @@ import { FACILITY_LABEL, PART_LABEL, brandOf, driverWage, money, teamInfo } from
 import type { FacilityKey, Finance, PartKey } from '@pitwall/shared';
 import { useView } from '@/store/league';
 import { C, useTheme } from '@/theme';
-import { Body, Empty, Head, Part } from '@/ui/screen';
+import { Empty, Head, Page, Part } from '@/ui/screen';
 import { T } from '@/ui/text';
 import { needLeague } from '@/ui/need';
 
@@ -26,9 +26,7 @@ function Money() {
   const fees = Object.values(v.me.sponsors).reduce((s, d) => s + (d?.fee ?? 0), 0);
   const rounds = [...new Set(v.me.finance.map((f) => f.round))];
   return (
-    <View style={{ flex: 1 }}>
-      <Head title="Kasa" note="Bu para sezon sonunda sıfırlanır. Harcamaktan korkma."><T c={t.on} style={{ fontFamily: 'Archivo-WideBlack', fontSize: 46, lineHeight: 50, letterSpacing: -1.6, marginTop: 6 }}>{money(v.me.money)}</T></Head>
-      <Body>
+      <Page pad share={0.36} head={<Head title="Kasa" note="Bu para sezon sonunda sıfırlanır. Harcamaktan korkma."><T c={t.on} style={{ fontFamily: 'Archivo-WideBlack', fontSize: 46, lineHeight: 50, letterSpacing: -1.6, marginTop: 6 }}>{money(v.me.money)}</T></Head>}>
         <View style={{ flexDirection: 'row', gap: 18 }}>
           <View style={{ flex: 1 }}><T v="small" c={C.ink2}>Sponsordan, yarış başına</T><T v="num" c={C.good}>+{money(fees)}</T></View>
           <View style={{ flex: 1 }}><T v="small" c={C.ink2}>Maaşlar, yarış başına</T><T v="num" c={C.bad}>−{money(wages)}</T></View>
@@ -48,8 +46,7 @@ function Money() {
             </Part>
           );
         })}
-      </Body>
-    </View>
+      </Page>
   );
 }
 

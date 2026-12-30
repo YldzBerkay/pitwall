@@ -10,9 +10,9 @@ import { alpha, blend, contrast, readable } from './color';
 
 export const C = {
   sheet: '#F3F3F0', card: '#FFFFFF', line: '#DBDBD5', faint: '#E9E9E4', ink: '#17181A', ink2: '#5E6064', ink3: '#7C7E83',
-  good: '#0E7444', bad: '#C8321F', jeton: '#F2B22E', wet: '#2D78D6', board: '#111214', plate: '#212226', boardInk: '#FFD21F',
+  good: '#0E7444', bad: '#C8321F', jeton: '#F2B22E', wet: '#2D78D6', /** flags and the safety car, nothing else */ warn: '#FFC21A',
   asphalt: '#2C2D31', asphaltInk2: '#C9CBD0', paint: '#B9BAB4',
-  night: '#0E0F12', night2: '#17191D', night3: '#2A2C32', nightInk: '#F4F4F1', nightInk2: '#A9ADB5',
+  nightInk: '#F6F6F3', nightInk2: '#C3C6CC', up: '#4FD08A', down: '#FF8B7A',
 } as const;
 export const TYRE: Record<Compound, { c: string; on: string; letter: string }> = {
   soft: { c: '#E5342B', on: '#FFFFFF', letter: 'Y' }, medium: { c: '#F0B400', on: '#17181A', letter: 'O' }, hard: { c: '#E4E6E8', on: '#17181A', letter: 'S' }, inter: { c: '#25A55A', on: '#FFFFFF', letter: 'G' }, wet: { c: '#2D78D6', on: '#FFFFFF', letter: 'I' },
@@ -43,11 +43,22 @@ export interface TeamTheme {
   /** The main button: the team's colour, or the other way round for teams too light to stand on paper. */
   btn: string;
   onBtn: string;
+  /** The team's own dark: the race at night, the tower on it, lines on the tower. Never plain black. */
+  night: string;
+  night2: string;
+  night3: string;
+  /** The pit board and the plates its figures hang on. */
+  board: string;
+  plate: string;
+  /** Tarmac under the team's lights. */
+  asphalt: string;
 }
 const make = (key: string | null, main: string, second: string, accent: string, on: string): TeamTheme => {
   const ink = readable(main, C.card, 5.6);
   const pale = contrast(main, C.sheet) < 3;
-  return { key, main, on, onSoft: alpha(on, 0.82), second, onSecond: contrast(second, C.ink) > 4.5 ? C.ink : '#FFFFFF', accent, deep: blend(main, '#0B0B0D', 0.55), floor: blend(main, '#0B0B0D', pale ? 0.2 : 0.34), btn: pale ? on : main, onBtn: pale ? (contrast(main, on) > 9 ? '#FFFFFF' : main) : on, ink, tint: blend(C.card, main, 0.12), pale: pale ? on : blend(ink, '#FFFFFF', 0.66), mural: blend(main, '#FFFFFF', 0.2) };
+  const night = blend(main, '#101116', 0.84);
+  const board = blend(main, '#0B0B0D', 0.62);
+  return { key, main, on, onSoft: alpha(on, 0.82), second, onSecond: contrast(second, C.ink) > 4.5 ? C.ink : '#FFFFFF', accent, deep: blend(main, '#0B0B0D', 0.55), floor: blend(main, '#0B0B0D', pale ? 0.2 : 0.34), btn: pale ? on : main, onBtn: pale ? (contrast(main, on) > 9 ? '#FFFFFF' : main) : on, ink, tint: blend(C.card, main, 0.12), pale: pale ? on : blend(ink, '#FFFFFF', 0.66), mural: blend(main, '#FFFFFF', 0.2), night, night2: blend(night, '#FFFFFF', 0.06), night3: blend(night, '#FFFFFF', 0.17), board, plate: blend(board, '#FFFFFF', 0.08), asphalt: blend(main, '#232428', 0.84) };
 };
 const BRAND = make(null, '#7E1226', '#F3D9C9', '#FFD23F', '#FFFFFF');
 const cache = new Map<string, TeamTheme>();
@@ -61,5 +72,7 @@ export function themeOf(team: string | null): TeamTheme {
   }
   return t;
 }
+/** A rival's colour as a line or a dot on this team's dark ground. */
+export const onNight = (team: string, ground: string): string => readable(teamInfo(team).primary, ground, 3);
 export const ThemeContext = createContext<TeamTheme>(BRAND);
 export const useTheme = (): TeamTheme => useContext(ThemeContext);

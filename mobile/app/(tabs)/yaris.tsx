@@ -1,8 +1,8 @@
 import { useEffect, useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLayout, usePage } from '@/ui/layout';
 import { PARTS, PART_LABEL, SETUP, lapTime, lastName, outlineOf, raceTarget, seatDrivers, teamInfo, trackOf } from '@pitwall/shared';
 import type { DriverPlan, Program, QualiRisk, SetupKey } from '@pitwall/shared';
 import { ENGINEER_NAME } from '@/lib/next';
@@ -13,7 +13,7 @@ import { C, F, S, useTheme } from '@/theme';
 import { blend } from '@/theme/color';
 import { Seg, TeamMark, TyreStrip } from '@/ui/bits';
 import { Kerb, Paint, Tag } from '@/ui/marks';
-import { Band } from '@/ui/screen';
+import { Band, Page } from '@/ui/screen';
 import { Sheet } from '@/ui/sheet';
 import { Slider } from '@/ui/slider';
 import { Btn, Go, Tap } from '@/ui/tap';
@@ -33,21 +33,23 @@ const WORD = { bilinmiyor: 'Bu bir tahmin. İlk seanstan sonra doğrusunu söyle
 function Hero() {
   const v = useView();
   const t = useTheme();
-  const { top } = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { top: safe } = useLayout();
+  const page = usePage(true, 0.42);
+  const width = page.head;
+  const top = page.wide ? 8 : safe;
   const round = v.rounds[v.round - 1];
   const track = trackOf(round.track);
   const { path, points } = outlineOf(track);
-  const size = Math.min(width * 0.8, 340);
+  const size = page.wide ? Math.min(width * 0.94, page.height - 66 - 74) : Math.min(width * 0.8, 340);
   const [[x, y], [u, w]] = [points[0], points[2]];
   const n = Math.hypot(u - x, w - y) || 1;
   const [px, py] = [(-(w - y) / n) * 4.5, ((u - x) / n) * 4.5];
   const { corner, straight, traction } = track.demand;
   const asks = [{ k: 'Viraj', x: corner, bg: t.second, c: t.onSecond }, { k: 'Düzlük', x: straight, bg: blend(t.main, '#FFFFFF', 0.28), c: t.on }, { k: 'Çekiş', x: traction, bg: t.floor, c: '#FFFFFF' }];
   return (
-    <View style={{ backgroundColor: t.main }}>
-      <View style={{ height: top + 26 + size, overflow: 'hidden' }}>
-        <Svg width={size} height={size} viewBox="0 0 100 100" style={{ position: 'absolute', right: -size * 0.04, top: top + 22 }} accessibilityLabel={`${track.name} pist çizgisi`}>
+    <View style={{ backgroundColor: t.main, flexGrow: 1 }}>
+      <View style={{ height: page.wide ? undefined : top + 26 + size, flexGrow: page.wide ? 1 : 0, overflow: 'hidden' }}>
+        <Svg width={size} height={size} viewBox="0 0 100 100" style={{ position: 'absolute', right: page.wide ? (width - size) / 2 : -size * 0.04, top: page.wide ? 68 : top + 22 }} accessibilityLabel={`${track.name} pist çizgisi`}>
           <Path d={path} fill="none" stroke={t.floor} strokeWidth={5.8} strokeLinejoin="round" /><Path d={path} fill="none" stroke={t.on} strokeWidth={2.5} strokeLinejoin="round" /><Path d={`M${x - px} ${y - py}L${x + px} ${y + py}`} stroke={t.on} strokeWidth={1.6} />
         </Svg>
         <View style={{ paddingTop: top + 4, paddingHorizontal: S.edge }}>
@@ -221,8 +223,7 @@ export default function RaceWeek() {
   const start = v.race?.startAt ?? 0;
   const racing = v.phase === 'racing';
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.sheet }} bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 30 }}>
-      <Hero />
+    <Page tab share={0.42} head={<Hero />}>
       {!racing ? <Band title="Sezon bitti"><T c={C.ink2}>Yeni takvim kış arasının sonunda açıklanacak.</T></Band> : v.step === 2 ? (
         <Band title={now < start ? 'Formasyon turu' : 'Yarış sürüyor'}><Kerb value={(now - start) / ((v.race?.lapMs ?? 1) * (v.race?.laps ?? 1))} /><Btn label="Pit duvarına geç" style={{ marginTop: 16 }} onPress={() => router.push('/canli')} /></Band>
       ) : <Weather />}
@@ -236,6 +237,6 @@ export default function RaceWeek() {
           <Go color={C.ink2} size={18} />
         </Tap>
       )}
-    </ScrollView>
+    </Page>
   );
 }

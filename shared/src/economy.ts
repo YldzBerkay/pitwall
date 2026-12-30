@@ -85,10 +85,21 @@ export const APPROACH: Record<Approach, { label: string; text: string; time: num
 export const PART_XP = 140;
 export const partCost = (level: number, a: Approach): number => round2((0.3 + 0.066 * level) * APPROACH[a].cost);
 export const partHours = (level: number, a: Approach, factory: number): number => (1.1 + 0.3 * level) * APPROACH[a].time * (1 - 0.06 * factory);
+/**
+ * Work on next season's car. It takes a bench from this season and pays in the
+ * winter: every new season begins with new drawings, and whoever has thought
+ * about them early starts higher.
+ */
+export const FUTURE_FROM = 4;
+export const futureLevels = (points: number): number => 1.9 * (1 - Math.exp(-Math.max(0, points) / 1900));
+/** How much of the new rule's blow is taken out by the work done. */
+export const futureShield = (points: number): number => 1 - Math.exp(-Math.max(0, points) / 1300);
 export const partSlots = (factory: number): number => (factory >= 4 ? 3 : 2);
 /** Mean points one job brings. */
-export const partYield = (tunnel: number, designer: number, standing: number, behind: number): number =>
-  PART_XP * (1 + tunnel * 0.06) * (1 + designer * 0.0026) * tunnelShare(standing) * copyShare(behind);
+/** `spread`: how far the wind tunnel table reaches; 1 is usual, the teams may vote for more or less. */
+export const partYield = (tunnel: number, designer: number, standing: number, behind: number, spread = 1): number =>
+  PART_XP * (1 + tunnel * 0.06) * (1 + designer * 0.0026) * Math.max(0.4, 1 + (tunnelShare(standing) - 1) * spread) * copyShare(behind);
+export const SPREAD = { catchUp: 1.45, equal: 0.35 } as const;
 /** From this level the workshop takes one more job per bench in advance. */
 export const QUEUE_FACTORY = 2;
 
@@ -215,7 +226,7 @@ export function pay(team: TeamState, at: number, round: number, kind: TeamState[
   if (team.finance.length > keep) team.finance.length = keep;
 }
 
-export const JOB_LABEL: Record<JobKind, string> = { part: 'Parça', train: 'Sürücü antrenmanı', crew: 'Pit çalışması', build: 'İnşaat', spy: 'Casus', repair: 'Onarım' };
+export const JOB_LABEL: Record<JobKind, string> = { part: 'Parça', future: 'Gelecek sezonun aracı', train: 'Sürücü antrenmanı', crew: 'Pit çalışması', build: 'İnşaat', spy: 'Casus', repair: 'Onarım' };
 /** "1.234,5" - written by hand, because not every phone knows the Turkish way. */
 export function num(x: number, digits = 0): string {
   const [whole, part] = Math.abs(x).toFixed(digits).split('.');

@@ -61,15 +61,16 @@ export function Kerb({ value, height = 12, dark, wall, style }: { value: number;
 
 /** Time and laps only. Every figure hangs on its own plate, so nothing moves while it counts; words between them stay small and white. */
 export function Board({ text, title, size = 28, style }: { text: string; title?: string; size?: number; style?: StyleProp<ViewStyle> }) {
+  const t = useTheme();
   const parts = text.match(/\d|[^\d\s]+|\s/g) ?? [];
   return (
-    <View accessible accessibilityLabel={`${title ?? ''} ${text}`} style={[{ alignSelf: 'flex-start', backgroundColor: C.board, borderRadius: 4, paddingHorizontal: 11, paddingTop: title ? 8 : 7, paddingBottom: title ? 11 : 7 }, style]}>
+    <View accessible accessibilityLabel={`${title ?? ''} ${text}`} style={[{ alignSelf: 'flex-start', backgroundColor: t.board, borderRadius: 4, paddingHorizontal: 11, paddingTop: title ? 8 : 7, paddingBottom: title ? 11 : 7 }, style]}>
       {title ? <T style={{ fontFamily: F.tight, fontSize: 14, lineHeight: 18, color: '#FFFFFF', paddingBottom: 5 }}>{title}</T> : null}
       <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3 }}>
         {parts.map((ch, i) =>
-          /\d/.test(ch) ? <View key={i} style={{ width: size * 0.86, height: size * 1.25, borderRadius: 2, backgroundColor: C.plate, alignItems: 'center', justifyContent: 'center' }}><T style={{ fontFamily: F.wide, fontSize: size, lineHeight: size * 1.25, color: C.boardInk }}>{ch}</T></View>
+          /\d/.test(ch) ? <View key={i} style={{ width: size * 0.86, height: size * 1.25, borderRadius: 2, backgroundColor: t.plate, alignItems: 'center', justifyContent: 'center' }}><T style={{ fontFamily: F.wide, fontSize: size, lineHeight: size * 1.25, color: '#FFFFFF' }}>{ch}</T></View>
             : ch === ' ' ? <View key={i} style={{ width: 3 }} />
-              : /[:/]/.test(ch) ? <T key={i} style={{ fontFamily: F.wide, fontSize: size, lineHeight: size * 1.2, color: C.boardInk }}>{ch}</T>
+              : /[:/]/.test(ch) ? <T key={i} style={{ fontFamily: F.wide, fontSize: size, lineHeight: size * 1.2, color: '#FFFFFF' }}>{ch}</T>
                 : <T key={i} style={{ fontFamily: F.tight, fontSize: 13, lineHeight: 17, color: '#FFFFFF', paddingBottom: 2, paddingRight: 3 }}>{ch}</T>)}
       </View>
     </View>
@@ -77,5 +78,6 @@ export function Board({ text, title, size = 28, style }: { text: string; title?:
 }
 /** The same board in the middle of a line. */
 export function Tag({ text, style }: { text: string; style?: StyleProp<ViewStyle> }) {
-  return <View style={[{ backgroundColor: C.board, borderRadius: 3, paddingHorizontal: 7, alignSelf: 'flex-start' }, style]}><T tab style={{ fontFamily: F.tightBold, fontSize: 14.5, lineHeight: 23, color: C.boardInk }}>{text}</T></View>;
+  const t = useTheme();
+  return <View style={[{ backgroundColor: t.board, borderRadius: 3, paddingHorizontal: 7, alignSelf: 'flex-start' }, style]}><T tab style={{ fontFamily: F.tightBold, fontSize: 14.5, lineHeight: 23, color: '#FFFFFF' }}>{text}</T></View>;
 }

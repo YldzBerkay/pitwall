@@ -3,16 +3,20 @@
     "name": "Pit Wall",
     "slug": "pit-wall",
     "version": "0.2.0",
-    "orientation": "portrait",
+    "orientation": "default",
     "scheme": "pitwall",
     "userInterfaceStyle": "light",
     "icon": "./assets/icon.png",
     "backgroundColor": "#F3F3F0",
-    "assetBundlePatterns": ["**/*"],
+    "assetBundlePatterns": [
+      "**/*"
+    ],
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.yberkayarda.pit-wall",
-      "infoPlist": { "ITSAppUsesNonExemptEncryption": false }
+      "infoPlist": {
+        "ITSAppUsesNonExemptEncryption": false
+      }
     },
     "android": {
       "package": "com.yberkayarda.pitwall",
@@ -23,14 +27,32 @@
       },
       "predictiveBackGestureEnabled": false
     },
-    "web": { "bundler": "metro", "output": "single", "favicon": "./assets/favicon.png", "name": "Pit Wall" },
+    "web": {
+      "bundler": "metro",
+      "output": "single",
+      "favicon": "./assets/favicon.png",
+      "name": "Pit Wall"
+    },
     "plugins": [
       "expo-router",
       "expo-font",
       "expo-asset",
       "expo-audio",
-      ["expo-splash-screen", { "image": "./assets/splash-icon.png", "imageWidth": 180, "backgroundColor": "#7E1226" }],
-      ["expo-notifications", { "color": "#7E1226" }],
+      "expo-screen-orientation",
+      [
+        "expo-splash-screen",
+        {
+          "image": "./assets/splash-icon.png",
+          "imageWidth": 180,
+          "backgroundColor": "#7E1226"
+        }
+      ],
+      [
+        "expo-notifications",
+        {
+          "color": "#7E1226"
+        }
+      ],
       [
         "react-native-google-mobile-ads",
         {
@@ -40,6 +62,8 @@
         }
       ]
     ],
-    "experiments": { "typedRoutes": false }
+    "experiments": {
+      "typedRoutes": false
+    }
   }
 }

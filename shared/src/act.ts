@@ -2,9 +2,11 @@
  * What a team can do. People and bots use the same door: a bot has no move
  * that a player lacks, and the server adds nothing but the check of who asks.
  */
-import { addXp } from './car';
+import { addXp, prove } from './car';
+import { answerQuestion } from './events';
+import { answerBid, answerDuel, askDuel, castVote, dropBid, makeBid, say } from './paddock';
 import {
-  AD_SKIPS_PER_RACE, AD_SKIP_MS, CREW_HOURS, HOUR, MAX_FACILITY, QUEUE_FACTORY, SKIPS_PER_RACE, SPY_COST, SPY_HOURS, TEST_COST, TRAIN_ENERGY, TRAIN_HOURS, buildCost, buildHours, crewCost, partCost, partHours, partSlots, pay,
+  AD_SKIPS_PER_RACE, AD_SKIP_MS, CREW_HOURS, FUTURE_FROM, HOUR, MAX_FACILITY, QUEUE_FACTORY, SKIPS_PER_RACE, SPY_COST, SPY_HOURS, TEST_COST, TRAIN_ENERGY, TRAIN_HOURS, buildCost, buildHours, crewCost, partCost, partHours, partSlots, pay,
   repairCost, repairHours, skipPrice, trainCost, valueOfPerson,
 } from './economy';
 import { bandsOf, fixSeats, lapAt, midOf, practise, roundNow, sell } from './league';
@@ -12,12 +14,21 @@ import { clamp, round2 } from './rng';
 import { openZones } from './sponsors';
 import { trackOf } from './tracks';
 import { FACILITIES, PARTS, SETUP, SKILLS } from './types';
-import type { Approach, Compound, DriverPlan, FacilityKey, Job, League, PaceMode, PartKey, Program, QualiRisk, SetupKey, SkillKey, TeamKey, TeamState, ZoneKey } from './types';
+import type { Approach, Compound, DriverPlan, FacilityKey, Job, League, Lean, PaceMode, PartKey, Program, QualiRisk, RuleKey, SetupKey, SkillKey, TeamKey, TeamState, ZoneKey } from './types';
 import { MAX_LEVEL } from './car';
 
 export type Command =
-  | { do: 'part'; part: PartKey; approach: Approach }
-  | { do: 'queue'; part: PartKey; approach: Approach }
+  | { do: 'part'; part: PartKey; approach: Approach; lean?: Lean }
+  | { do: 'queue'; part: PartKey; approach: Approach; lean?: Lean }
+  | { do: 'future'; approach: Approach }
+  | { do: 'choose'; pick: 0 | 1 }
+  | { do: 'say'; line: string; to?: TeamKey }
+  | { do: 'duel'; target: TeamKey }
+  | { do: 'duelAnswer'; from: TeamKey; yes: boolean }
+  | { do: 'bid'; team: TeamKey; person: string; price: number; give?: string }
+  | { do: 'bidAnswer'; id: string; yes: boolean }
+  | { do: 'bidDrop'; id: string }
+  | { do: 'vote'; rule: RuleKey }
   | { do: 'unqueue'; index: number }
   | { do: 'train'; driverId: string; skill: SkillKey }
   | { do: 'crew' }
@@ -47,13 +58,13 @@ export type Command =
 export type PaidCommand = { do: 'skip'; job: string } | { do: 'adSkip'; job: string } | { do: 'raceAd' };
 
 export type ActError =
-  | 'closed' | 'money' | 'slot' | 'max' | 'unknown' | 'busy' | 'energy' | 'injured' | 'early' | 'late' | 'done' | 'invalid' | 'price' | 'full' | 'few' | 'fresh' | 'own' | 'limit' | 'zone' | 'race' | 'fair' | 'queue';
+  | 'closed' | 'money' | 'slot' | 'max' | 'unknown' | 'busy' | 'energy' | 'injured' | 'early' | 'late' | 'done' | 'invalid' | 'price' | 'full' | 'few' | 'fresh' | 'own' | 'limit' | 'zone' | 'race' | 'fair' | 'queue' | 'soon';
 export type ActResult = { ok: true } | { ok: false; error: ActError };
 
 export const ERROR_TEXT: Record<ActError, string> = {
   closed: 'Sezon arasındayız. Yeni sezon başlayınca açılır.', money: 'Bütçen yetmiyor.', slot: 'Tezgâhlar dolu. Biri bitince yenisini başlat.', max: 'En üst seviyede.', unknown: 'Artık burada değil.',
   busy: 'Şu an başka bir işte.', energy: 'Çok yorgun. Bir gün dinlensin.', injured: 'Sakat. İyileşmesini bekle.', early: 'Seans henüz açılmadı.', late: 'Sıralama başladı, artık değiştiremezsin.', done: 'Bu iş bugün yapıldı.',
-  invalid: 'Bu seçim geçerli değil.', price: 'Fiyat değerinin yarısı ile bir buçuk katı arasında olmalı.', full: 'Kadroda yer yok. En fazla dört sürücü.', few: 'En az iki sürücün kalmalı.', fresh: 'Yeni aldığın sürücüyü bu yarıştan önce satamazsın.',
+  soon: 'Telsiz meşgul. Birkaç saniye sonra dene.', invalid: 'Bu seçim geçerli değil.', price: 'Fiyat değerinin yarısı ile bir buçuk katı arasında olmalı.', full: 'Kadroda yer yok. En fazla dört sürücü.', few: 'En az iki sürücün kalmalı.', fresh: 'Yeni aldığın sürücüyü bu yarıştan önce satamazsın.',
   own: 'Bu zaten senin.', limit: 'Bu yarış için hakkın doldu.', zone: 'Bu reklam alanı kapalı. Pazarlama tesisini geliştir.', race: 'Yarış sırasında yapılamaz.', fair: 'Bu ligde bekleme kısaltılmıyor.', queue: 'Sıraya iş koymak için atölye 2. seviyede olmalı.',
 };
 
@@ -78,7 +89,7 @@ export function act(l: League, key: TeamKey, c: Command, now: number): ActResult
   const res = run(l, t, c, now, round.n);
   if (res.ok && t.userId) {
     t.seenAt = now;
-    if (!t.activeNow && c.do !== 'seen') {
+    if (!t.activeNow && c.do !== 'seen' && c.do !== 'say') {
       t.activeNow = true;
       t.activeRounds++;
     }
@@ -90,6 +101,14 @@ export function act(l: League, key: TeamKey, c: Command, now: number): ActResult
   }
   return res;
 }
+
+/** How many drivers would be left if this one went and everybody on the market were sold tonight. Two have to stay. */
+export const staying = (l: Pick<League, 'market'>, t: TeamState, but: string): number => t.drivers.filter((d) => d.id !== but && !l.market.some((m) => m.person.id === d.id)).length;
+
+/** Whatever stands on a bench: this season's parts and next season's car share the room. */
+const benches = (t: TeamState): Job[] => t.jobs.filter((j) => j.kind === 'part' || j.kind === 'future');
+/** The middle level of the car: what a drawing for next season costs and lasts. */
+export const midLevel = (t: Pick<TeamState, 'car'>): number => Math.max(1, Math.round(PARTS.reduce((s, p) => s + t.car[p].level, 0) / PARTS.length));
 
 const task = (t: TeamState, key: string): void => {
   if (!t.tasks.includes(key)) t.tasks.push(key);
@@ -108,13 +127,14 @@ function run(l: League, t: TeamState, c: Command, now: number, n: number): ActRe
     t.stay = c.stay === true;
     return yes;
   }
+  if (c.do === 'say') return say(l, t, c.line, c.to, now);
   if (l.phase === 'break') return no('closed');
   const round = roundNow(l);
 
   switch (c.do) {
     case 'part': {
-      if (!PARTS.includes(c.part) || !['safe', 'normal', 'bold'].includes(c.approach)) return no('invalid');
-      const jobs = t.jobs.filter((j) => j.kind === 'part');
+      if (!PARTS.includes(c.part) || !['safe', 'normal', 'bold'].includes(c.approach) || ![undefined, -1, 0, 1].includes(c.lean)) return no('invalid');
+      const jobs = benches(t);
       if (jobs.length >= partSlots(t.facilities.factory)) return no('slot');
       if (jobs.some((j) => j.part === c.part)) return no('busy');
       const { level } = t.car[c.part];
@@ -122,15 +142,41 @@ function run(l: League, t: TeamState, c: Command, now: number, n: number): ActRe
       const cost = partCost(level, c.approach);
       if (t.money < cost) return no('money');
       pay(t, now, n, 'part', -cost, c.part);
-      start(l, t, now, partHours(level, c.approach, t.facilities.factory), { kind: 'part', part: c.part, approach: c.approach, cost });
+      start(l, t, now, partHours(level, c.approach, t.facilities.factory), { kind: 'part', part: c.part, approach: c.approach, ...(c.lean ? { lean: c.lean } : {}), cost });
       if (++t.started >= 2) task(t, 'parts');
       return yes;
     }
+    case 'future': {
+      if (!['safe', 'normal', 'bold'].includes(c.approach)) return no('invalid');
+      if (n < FUTURE_FROM) return no('early');
+      if (t.jobs.some((j) => j.kind === 'future')) return no('busy');
+      if (benches(t).length >= partSlots(t.facilities.factory)) return no('slot');
+      const level = midLevel(t);
+      const cost = partCost(level, c.approach);
+      if (t.money < cost) return no('money');
+      pay(t, now, n, 'part', -cost, 'future');
+      start(l, t, now, partHours(level, c.approach, t.facilities.factory), { kind: 'future', approach: c.approach, cost });
+      if (++t.started >= 2) task(t, 'parts');
+      return yes;
+    }
+    case 'choose': {
+      if (c.pick !== 0 && c.pick !== 1) return no('invalid');
+      if (!t.choice || t.choice.round !== n) return no('unknown');
+      if (!answerQuestion(l, t, c.pick, n, now)) return no('done');
+      task(t, 'choice');
+      return yes;
+    }
+    case 'duel': return askDuel(l, t, c.target);
+    case 'duelAnswer': return answerDuel(l, t, c.from, c.yes === true);
+    case 'bid': return makeBid(l, t, c, now);
+    case 'bidAnswer': return answerBid(l, t, c.id, c.yes === true, now);
+    case 'bidDrop': return dropBid(l, t, c.id);
+    case 'vote': return castVote(l, t, c.rule);
     case 'queue': {
-      if (!PARTS.includes(c.part) || !['safe', 'normal', 'bold'].includes(c.approach)) return no('invalid');
+      if (!PARTS.includes(c.part) || !['safe', 'normal', 'bold'].includes(c.approach) || ![undefined, -1, 0, 1].includes(c.lean)) return no('invalid');
       if (t.facilities.factory < QUEUE_FACTORY) return no('queue');
       if (t.queue.length >= partSlots(t.facilities.factory)) return no('slot');
-      t.queue.push({ part: c.part, approach: c.approach });
+      t.queue.push({ part: c.part, approach: c.approach, ...(c.lean ? { lean: c.lean } : {}) });
       nextInQueue(l, t, now);
       return yes;
     }
@@ -207,6 +253,7 @@ function run(l: League, t: TeamState, c: Command, now: number, n: number): ActRe
       t.knowledge.bands = bandsOf(round, 100);
       if (!t.plan.hand) for (const s of SETUP) t.plan.setup[s] = midOf(t.knowledge.bands[s]);
       addXp(t.car, c.part, 70);
+      prove(t.car, 30);
       return yes;
     }
     case 'practice': {
@@ -273,8 +320,7 @@ function run(l: League, t: TeamState, c: Command, now: number, n: number): ActRe
       const d = t.drivers.find((x) => x.id === c.person);
       if (!d) return no('unknown');
       if (l.market.some((m) => m.person.id === d.id)) return no('busy');
-      const up = l.market.filter((m) => m.seller === t.key).length;
-      if (t.drivers.length - up <= 2) return no('few');
+      if (staying(l, t, d.id) < 2) return no('few');
       if (d.since === n && l.now > 0) return no('fresh');
       const value = valueOfPerson(d);
       if (!(c.price >= value * 0.5 - 0.01 && c.price <= value * 1.5 + 0.01)) return no('price');
@@ -296,7 +342,7 @@ function run(l: League, t: TeamState, c: Command, now: number, n: number): ActRe
       }
       const d = t.drivers.find((x) => x.id === c.person);
       if (!d) return no('unknown');
-      if (t.drivers.length <= 2) return no('few');
+      if (staying(l, t, d.id) < 2) return no('few');
       l.market = l.market.filter((m) => m.person.id !== d.id);
       t.drivers = t.drivers.filter((x) => x !== d);
       t.jobs = t.jobs.filter((j) => j.driverId !== d.id);
@@ -387,6 +433,7 @@ export function actPaid(l: League, key: TeamKey, c: PaidCommand, now: number): A
 /** Today's small list. All of it done pays a little money once, and keeps the streak of the account. */
 export const TASKS = [
   { key: 'read', label: 'Bülteni oku' },
+  { key: 'choice', label: 'Günün kararını ver' },
   { key: 'parts', label: 'İki parça işi başlat' },
   { key: 'train', label: 'Bir antrenman yaptır' },
   { key: 'practice', label: 'Bir seansa çık' },

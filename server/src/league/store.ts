@@ -7,7 +7,7 @@
  * at the same time; the row lock decides who goes first.
  */
 import type { PoolClient } from 'pg';
-import { STREAK_DAYS, STREAK_JETON, advance, nextDue, teamList } from '@pitwall/shared';
+import { STREAK_DAYS, STREAK_JETON, advance, nextDue, teamList, upgrade } from '@pitwall/shared';
 import type { Grant, League } from '@pitwall/shared';
 import { getPool, query, withTransaction } from '../db/pool.ts';
 import { moveJeton } from '../store/wallet.ts';
@@ -112,6 +112,7 @@ export async function readLeague(id: string, now: number): Promise<LeagueRow | n
   if (!head.rows[0].due && hit && hit.version === head.rows[0].version) return hit.row;
   const { rows } = await query<LeagueRow>('select id, code, name, is_private, owner_id, version, state from leagues where id = $1', [id]);
   if (!rows[0]) return null;
+  upgrade(rows[0].state);
   if (cache.size > 400) cache.clear();
   cache.set(id, { version: rows[0].version, row: rows[0] });
   return rows[0];

@@ -6,7 +6,8 @@ import { post } from '@/api/client';
 import { useLeague } from '@/store/league';
 import { useSession } from '@/store/session';
 import { C, useTheme } from '@/theme';
-import { Body, Head, Part } from '@/ui/screen';
+import { Head, Page, Part } from '@/ui/screen';
+import { Seg } from '@/ui/bits';
 import { Sheet } from '@/ui/sheet';
 import { Btn } from '@/ui/tap';
 import { T } from '@/ui/text';
@@ -47,21 +48,21 @@ function Settings() {
   };
   return (
     <View style={{ flex: 1 }}>
-      <Head title="Ayarlar" />
-      <Body>
+      <Page pad share={0.28} head={<Head title="Ayarlar" />}>
         {ROWS.map((r, i) => (
           <View key={r.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
             <View style={{ flex: 1 }}><T v="h3">{r.label}</T><T v="small" c={C.ink2}>{r.note}</T></View>
             <Switch accessibilityLabel={r.label} value={settings[r.key]} onValueChange={(x) => set({ [r.key]: x })} trackColor={{ true: t.ink, false: '#CFCFC9' }} thumbColor="#FFFFFF" {...({ activeThumbColor: '#FFFFFF' } as object)} ios_backgroundColor="#CFCFC9" />
           </View>
         ))}
+        <Part title="Ekran yönü"><Seg items={[{ key: 'auto', label: 'Telefonla döner' }, { key: 'tall', label: 'Dikey' }, { key: 'wide', label: 'Yatay' }]} value={settings.turn} onChange={(turn) => set({ turn })} /></Part>
         <Part title="Hesabın"><T>{home?.profile.nickname}</T><T v="small" c={C.ink2} style={{ marginTop: 2 }}>Bu hesap telefonuna bağlı. Uygulamayı silersen misafir hesabın kaybolur.</T></Part>
         <View style={{ marginTop: 30, gap: 10 }}>
           {view && <Btn label={`${teamInfo(view.me.key).short} takımını bırak`} kind="quiet" onPress={() => setAsk('leave')} />}
           <Btn label="Oturumu kapat" kind="quiet" onPress={() => setAsk('out')} />
         </View>
         <T v="small" c={C.ink2} style={{ marginTop: 30 }}>Pit Wall bağımsız bir oyundur. Buradaki takımlar, sürücüler, markalar ve pistler kurgudur; hiçbir yarış serisiyle bağı yoktur.</T>
-      </Body>
+      </Page>
       <Sheet open={ask !== null} onClose={() => setAsk(null)} title={ask === 'leave' ? 'Takımı bırakıyor musun?' : 'Oturumu kapat'} foot={<Btn label={ask === 'leave' ? 'Evet, bırak' : 'Kapat'} kind="bad" onPress={ask === 'leave' ? () => void leave() : out} />}>
         <T>{ask === 'leave' ? 'Takım bir bota geçer, bu sezonun jeton ödülünü kaybedersin. Geri alınamaz.' : 'Bu telefondaki misafir hesabına aynı telefonla yeniden girebilirsin.'}</T>
       </Sheet>

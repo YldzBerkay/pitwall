@@ -97,12 +97,12 @@ export function Seg<K extends string>({ items, value, onChange, on, style }: { i
 }
 
 /** Tabs on the team's wall: the one that is open stands in a painted slot. */
-export function PaintTabs<K extends string>({ items, value, onChange }: { items: { key: K; label: string }[]; value: K; onChange: (k: K) => void }) {
+export function PaintTabs<K extends string>({ items, value, onChange, up }: { items: { key: K; label: string }[]; value: K; onChange: (k: K) => void; /** one under the other, on the wall of a page held sideways */ up?: boolean }) {
   const t = useTheme();
   return (
-    <View accessibilityRole="tablist" style={{ flexDirection: 'row' }}>
+    <View accessibilityRole="tablist" style={{ flexDirection: up ? 'column' : 'row' }}>
       {items.map((x) => (
-        <Tap key={x.key} accessibilityRole="tab" accessibilityState={{ selected: x.key === value }} onPress={() => onChange(x.key)} style={{ height: 48, paddingHorizontal: 22, justifyContent: 'center' }}>
+        <Tap key={x.key} accessibilityRole="tab" accessibilityState={{ selected: x.key === value }} onPress={() => onChange(x.key)} style={{ height: up ? 46 : 48, paddingHorizontal: up ? 16 : 22, justifyContent: 'center' }}>
           {x.key === value && <Paint color={t.on} full />}
           <T c={t.on} style={{ fontFamily: x.key === value ? F.bold : F.medium, fontSize: 16, lineHeight: 21 }}>{x.label}</T>
         </Tap>

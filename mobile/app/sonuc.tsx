@@ -1,9 +1,8 @@
 /** After the flag: how it ended, why, and what it brought. */
 import { useState } from 'react';
-import { Image, ScrollView, View, useWindowDimensions } from 'react-native';
+import { Image, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PRESENTERS, brandOf, lapTime, money, num, numEk, racePointsXp, raceTarget, rankOf, reasons, trackOf } from '@pitwall/shared';
 import type { League, RaceResultRow } from '@pitwall/shared';
 import { watchAd } from '@/lib/ads';
@@ -15,7 +14,8 @@ import { useLeague, useView } from '@/store/league';
 import { useSession } from '@/store/session';
 import { C, F, S, useTheme } from '@/theme';
 import { Kerb } from '@/ui/marks';
-import { Band, Empty, Head, TopCap } from '@/ui/screen';
+import { useColumn, useLayout } from '@/ui/layout';
+import { Band, Empty, Head, Page } from '@/ui/screen';
 import { Btn, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { say } from '@/ui/toast';
@@ -24,7 +24,7 @@ import { needLeague } from '@/ui/need';
 /** One of the player's cars: the place it finished in, as large as it deserves, and the car in its slot. */
 function Mine({ r }: { r: RaceResultRow }) {
   const t = useTheme();
-  const { width } = useWindowDimensions();
+  const width = useColumn();
   const w = Math.min(200, width * 0.5);
   const out = r.status !== 'finished';
   const from = r.grid === r.pos ? 'yerini korudu' : `${numEk(r.grid, 'den')} geldi`;
@@ -48,7 +48,7 @@ function Result() {
   const v = useView();
   const router = useRouter();
   const t = useTheme();
-  const { bottom } = useSafeAreaInsets();
+  const { bottom } = useLayout();
   const { home } = useSession();
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
@@ -82,9 +82,8 @@ function Result() {
     void useSession.getState().refresh();
   };
   return (
-    <View style={{ flex: 1 }}>
-    <ScrollView style={{ flex: 1, backgroundColor: t.second }} bounces={false} showsVerticalScrollIndicator={false}>
-      <Head title={`${track.name} bitti`} close small right={<T c={t.on} v="small" style={{ fontSize: 14 }}>Hedef ilk {target}, {met ? 'tuttu' : 'kaçtı'}</T>}>{mine.map((r) => <Mine key={r.car} r={r} />)}</Head>
+    <Page share={0.44} ground={t.second} contentContainerStyle={{ paddingBottom: 0 }} head={
+      <Head title={`${track.name} bitti`} close small right={<T c={t.on} v="small" style={{ fontSize: 14 }}>Hedef ilk {target}, {met ? 'tuttu' : 'kaçtı'}</T>}>{mine.map((r) => <Mine key={r.car} r={r} />)}</Head>}>
       <Band style={{ paddingTop: 14, paddingBottom: 18 }}><Podium rows={s.rows.slice(0, 3)} /></Band>
       <Band tone="sheet" title="Neden böyle bitti">
         <View style={{ marginBottom: -10 }}>{why.map((w, i) => <View key={i} style={{ flexDirection: 'row', gap: 13, paddingVertical: 13, borderTopWidth: 1, borderTopColor: C.line }}><Mark good={w.good} /><T style={{ flex: 1, fontSize: 16, lineHeight: 22 }}>{w.text}</T></View>)}</View>
@@ -121,9 +120,7 @@ function Result() {
         </View>
         <Btn label="Bülteni oku" onPress={() => router.replace('/bulten')} />
       </View>
-    </ScrollView>
-    <TopCap />
-    </View>
+    </Page>
   );
 }
 

@@ -23,7 +23,13 @@ export interface CarPart {
   level: number;
   /** Development points collected towards the next level. */
   xp: number;
+  /** -1..1: which of its two characters the part has been drawn towards (`SIDES` in car.ts). */
+  lean: number;
+  /** 0..100: how well proven it is. New work lowers it, laps bring it back; unproven parts break. */
+  trust: number;
 }
+/** Where a part job pulls the part: towards the first character, the second, or neither. */
+export type Lean = -1 | 0 | 1;
 export type Car = Record<PartKey, CarPart>;
 
 // ── People ─────────────────────────────────────────────────────────────────
@@ -84,7 +90,7 @@ export const FACILITIES: readonly FacilityKey[] = ['tunnel', 'factory', 'simulat
 /** How a new part is made. Safe is slow and certain, bold is quick and a gamble. */
 export type Approach = 'safe' | 'normal' | 'bold';
 
-export type JobKind = 'part' | 'train' | 'crew' | 'build' | 'spy' | 'repair';
+export type JobKind = 'part' | 'future' | 'train' | 'crew' | 'build' | 'spy' | 'repair';
 
 export interface Job {
   id: string;
@@ -94,6 +100,7 @@ export interface Job {
   cost: number;
   part?: PartKey;
   approach?: Approach;
+  lean?: Lean;
   driverId?: string;
   skill?: SkillKey;
   facility?: FacilityKey;
@@ -124,6 +131,9 @@ export interface JobResult {
   expected?: number;
   from?: number;
   to?: number;
+  /** Trust of the part before and after. */
+  trust?: [number, number];
+  lean?: Lean;
   spy?: SpyReport;
 }
 
@@ -242,7 +252,7 @@ export type BotStyle = 'builder' | 'trader' | 'racer' | 'talent' | 'steady';
 export interface Finance {
   at: number;
   round: number;
-  kind: 'prize' | 'sponsor' | 'objective' | 'wages' | 'part' | 'train' | 'crew' | 'build' | 'spy' | 'repair' | 'buy' | 'sell' | 'signing' | 'start' | 'leader' | 'daily' | 'ad' | 'break';
+  kind: 'prize' | 'sponsor' | 'objective' | 'wages' | 'part' | 'train' | 'crew' | 'build' | 'spy' | 'repair' | 'buy' | 'sell' | 'signing' | 'start' | 'leader' | 'daily' | 'ad' | 'break' | 'duel' | 'rule' | 'event';
   amount: number;
   note?: string;
 }
@@ -272,7 +282,13 @@ export interface TeamState {
   facilities: Record<FacilityKey, number>;
   jobs: Job[];
   /** Part jobs that start by themselves when a bench is free. */
-  queue: { part: PartKey; approach: Approach }[];
+  queue: { part: PartKey; approach: Approach; lean?: Lean }[];
+  /** Work already done on next season's car. */
+  future: number;
+  /** The question of the day, and what was answered. */
+  choice: Choice | null;
+  /** Things said on the wire this round. */
+  said: number;
   results: JobResult[];
   sponsors: Partial<Record<ZoneKey, SponsorDeal>>;
   offers: SponsorDeal[];
@@ -328,6 +344,8 @@ export interface Entry {
   crew: number;
   /** 0..1, how close the setup is to the perfect one. */
   setup: number;
+  /** 0..100, how well proven the parts are together. */
+  trust: number;
   tyreKnow: number;
   condition: number;
   plan: DriverPlan;
@@ -368,6 +386,8 @@ export interface RaceRecipe {
   entries: Entry[];
   grid: number[];
   quali: QualiRow[];
+  /** What the places pay, when the teams have voted for something else than usual. */
+  points?: number[];
 }
 
 export interface RaceState {
@@ -436,7 +456,7 @@ export interface RaceSummary {
 
 // ── News ───────────────────────────────────────────────────────────────────
 
-export type NewsKind = 'preview' | 'report' | 'transfer' | 'upgrade' | 'sponsor' | 'rumour' | 'season' | 'join' | 'quali' | 'leader';
+export type NewsKind = 'preview' | 'report' | 'transfer' | 'upgrade' | 'sponsor' | 'rumour' | 'season' | 'join' | 'quali' | 'leader' | 'vote' | 'duel' | 'rules';
 export interface News {
   id: string;
   at: number;
@@ -449,6 +469,22 @@ export interface News {
   teams: TeamKey[];
   drivers: string[];
 }
+
+// ── The paddock: what teams do with and to each other ──────────────────────
+
+/** One ready-made line on the league's wire. Free text would need a guard at every door. */
+export interface Wire { id: string; at: number; round: number; from: TeamKey; key: string; to?: TeamKey }
+/** Two teams against each other in one race: whose better car finishes first. */
+export interface Duel { a: TeamKey; b: TeamKey; /** who asked; null when the paddock paired them */ by: TeamKey | null; state: 'asked' | 'on' }
+export interface DuelResult { round: number; a: TeamKey; b: TeamKey; winner: TeamKey; pos: [number, number]; asked: boolean }
+/** An offer for somebody who is not on the market: money, and if wished a driver in return. */
+export interface Bid { id: string; from: TeamKey; to: TeamKey; person: string; price: number; give?: string; at: number; until: number }
+/** What the teams may vote into the rules for a few races. */
+export type RuleKey = 'catchUp' | 'equal' | 'points12' | 'show' | 'practice' | 'youth' | 'pitPrize' | 'proven';
+export const RULES: readonly RuleKey[] = ['catchUp', 'equal', 'points12', 'show', 'practice', 'youth', 'pitPrize', 'proven'];
+export interface Vote { round: number; options: RuleKey[]; votes: Partial<Record<TeamKey, RuleKey>>; closesAt: number }
+/** A question that lies on the desk in the morning. */
+export interface Choice { key: string; round: number; driverId?: string; pick: number | null; /** the risk of the answer came true */ bad?: boolean; at: number }
 
 // ── League ─────────────────────────────────────────────────────────────────
 
@@ -490,7 +526,7 @@ export interface SeasonRecord {
 }
 
 export interface League {
-  v: 2;
+  v: 3;
   id: string;
   seed: number;
   /** Counts every random draw that belongs to no other thing. */
@@ -519,6 +555,17 @@ export interface League {
   results: { round: number; track: string; podium: [string, string, string]; teams: [TeamKey, TeamKey, TeamKey]; pole: string; fastest: string }[];
   news: News[];
   past: SeasonRecord[];
+  wire: Wire[];
+  duels: Duel[];
+  duelLog: DuelResult[];
+  /** Races won against each other, under both keys in alphabetical order. */
+  h2h: Record<string, [number, number]>;
+  bids: Bid[];
+  vote: Vote | null;
+  /** The rule in force and the last round it counts for. */
+  rule: { key: RuleKey; until: number } | null;
+  /** Next season this part is drawn anew by everybody; known from the middle of the season on. */
+  nextRule: PartKey | null;
   /** The clock has been brought up to here. */
   at: number;
   /** When the next season starts (in the break). */

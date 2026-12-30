@@ -1,0 +1,25 @@
+/** The page under the stage: upright it begins below the scene and pulls it along, sideways it stands beside it. */
+import { RefreshControl, View } from 'react-native';
+import Animated, { useAnimatedScrollHandler } from 'react-native-reanimated';
+import { C } from '@/theme';
+import { ColumnContext, useLayout } from '@/ui/layout';
+import { stageScroll, useStageBox } from './stage-layer';
+import type { ReactNode } from 'react';
+
+export function StagePage({ tab, children, foot, onPull, pulling }: { tab: 'garaj' | 'arac'; children: ReactNode; /** stays at the lower edge, sideways only */ foot?: ReactNode; onPull?: () => void; pulling?: boolean }) {
+  const box = useStageBox(tab);
+  const l = useLayout();
+  const scroll = useAnimatedScrollHandler((e) => { stageScroll.value = e.contentOffset.y; });
+  const width = box.wide ? l.width - box.left - box.width - l.right : l.width;
+  const pull = onPull ? <RefreshControl refreshing={!!pulling} progressViewOffset={box.wide ? 0 : box.height} onRefresh={onPull} /> : undefined;
+  return (
+    <ColumnContext.Provider value={{ side: 'body', width }}>
+      <View style={{ flex: 1, marginLeft: box.wide ? box.width : 0, backgroundColor: C.sheet }}>
+        <Animated.ScrollView onScroll={box.wide ? undefined : scroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} style={{ flex: 1 }} contentContainerStyle={{ paddingTop: box.wide ? 0 : box.height, paddingBottom: 26, paddingRight: box.wide ? l.right : 0 }} refreshControl={pull}>
+          {children}
+        </Animated.ScrollView>
+        {box.wide && foot ? <View style={{ paddingRight: l.right, backgroundColor: C.card }}>{foot}</View> : null}
+      </View>
+    </ColumnContext.Provider>
+  );
+}

@@ -1,6 +1,6 @@
 /** The car: six parts, five phases each, and what they are worth on a track. */
 import { AXES, PARTS } from './types';
-import type { AxisKey, Car, CarAxes, PartKey } from './types';
+import type { AxisKey, Car, CarAxes, CarPart, Lean, PartKey } from './types';
 import type { Track } from './tracks';
 import { clamp } from './rng';
 
@@ -41,6 +41,61 @@ export const valueOf = (level: number, share = 0): number => 26 + STEP * (Math.m
 /** Points from this level to the next one. It grows faster and faster: whoever is ahead runs uphill. */
 export const need = (level: number): number => Math.round(100 + 22 * (level - 1) + 1.6 * (level - 1) ** 2);
 
+/**
+ * Every part has two characters, and a job may pull it towards one of them.
+ * What it wins there it loses on the other side, so there is no best car:
+ * only one that suits the next circuits.
+ */
+export const SIDES: Record<PartKey, [AxisKey, AxisKey]> = {
+  frontWing: ['corner', 'tyre'], floor: ['corner', 'traction'], sidepod: ['straight', 'reliability'], rearWing: ['corner', 'straight'], suspension: ['traction', 'tyre'], powerUnit: ['straight', 'reliability'],
+};
+export const SIDE_LABEL: Record<PartKey, [string, string]> = {
+  frontWing: ['Keskin burun', 'Lastik dostu'], floor: ['Hızlı viraj', 'Yavaş viraj'], sidepod: ['Dar gövde', 'İyi soğutma'], rearWing: ['Çok tutuş', 'Az sürtünme'], suspension: ['Sert çıkış', 'Yumuşak basış'], powerUnit: ['Tam güç', 'Uzun ömür'],
+};
+/** Points of a quality at the end of the scale. Tyres and reliability decide less per point, so they move further. */
+const SHIFT: Record<AxisKey, number> = { corner: 3.4, straight: 3.4, traction: 4.2, tyre: 10, reliability: 14 };
+/** How far one job pulls. */
+export const LEAN_STEP = 0.4;
+/** What the lean of a part adds to a quality, negative on the other side. */
+export function leanGain(p: CarPart, part: PartKey, axis: AxisKey): number {
+  const [a, b] = SIDES[part];
+  if (axis !== a && axis !== b) return 0;
+  return SHIFT[axis] * (axis === b ? p.lean : -p.lean) * (valueOf(p.level) / 62);
+}
+
+/** What one point of a quality is worth on a circuit, on the scale of the lap time. */
+const worthOf = (axis: AxisKey, track: Track): number => (axis === 'tyre' ? track.wear * 0.2 : axis === 'reliability' ? 0.09 : track.demand[axis]);
+/**
+ * Which character of a part the coming circuits ask for: above 0 the second,
+ * below 0 the first, near 0 neither. Near circuits count more.
+ */
+export function leanWish(part: PartKey, tracks: readonly Track[]): number {
+  const [a, b] = SIDES[part];
+  let s = 0;
+  let w = 0;
+  tracks.forEach((t, i) => {
+    const k = 1 / (1 + i * 0.35);
+    s += k * (worthOf(b, t) * SHIFT[b] - worthOf(a, t) * SHIFT[a]);
+    w += k;
+  });
+  return w ? s / w : 0;
+}
+
+/** How the parts share the question whether the car holds together. */
+const TRUST_SHARE: Record<PartKey, number> = { powerUnit: 0.34, suspension: 0.2, sidepod: 0.16, floor: 0.1, rearWing: 0.1, frontWing: 0.1 };
+export const trustOf = (car: Car): number => Object.entries(TRUST_SHARE).reduce((s, [p, w]) => s + car[p as PartKey].trust * w, 0);
+/** What a part loses when it has been changed, and what the road gives back. */
+export const TRUST_LOSS = { work: 7, level: 13, phase: 8 } as const;
+export const TRUST_RACE = 17;
+export const TRUST_PROGRAM = 24;
+export function shake(p: CarPart, levels: number, fresh: boolean, k: number): [number, number] {
+  const from = p.trust;
+  p.trust = clamp(Math.round(p.trust - (TRUST_LOSS.work + levels * TRUST_LOSS.level + (fresh ? TRUST_LOSS.phase : 0)) * k), 10, 100);
+  return [from, p.trust];
+}
+export const prove = (car: Car, by: number): void => { for (const p of Object.values(car)) p.trust = clamp(Math.round(p.trust + by), 0, 100); };
+export const pull = (p: CarPart, lean: Lean): void => { if (lean) p.lean = Math.round(clamp(p.lean + lean * LEAN_STEP, -1, 1) * 100) / 100; };
+
 export const partValue = (car: Car, part: PartKey): number => valueOf(car[part].level, car[part].xp / need(car[part].level));
 
 export function axesOf(car: Car): CarAxes {
@@ -48,7 +103,8 @@ export function axesOf(car: Car): CarAxes {
   for (const a of AXES) {
     let v = 0;
     for (const [part, w] of Object.entries(AXIS_PARTS[a]) as [PartKey, number][]) v += partValue(car, part) * w;
-    out[a] = v;
+    for (const part of Object.keys(SIDES) as PartKey[]) v += leanGain(car[part], part, a);
+    out[a] = clamp(v, 1, 100);
   }
   return out;
 }
@@ -90,7 +146,7 @@ export function carAt(level: number, tilt: Partial<Record<PartKey, number>>): Ca
   for (const part of PARTS) {
     const l = clamp(level + (tilt[part] ?? 0), 1, MAX_LEVEL);
     const whole = Math.floor(l);
-    car[part] = { level: whole, xp: Math.round((l - whole) * need(whole)) };
+    car[part] = { level: whole, xp: Math.round((l - whole) * need(whole)), lean: 0, trust: 82 };
   }
   return car;
 }

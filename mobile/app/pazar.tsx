@@ -1,8 +1,7 @@
 import { useMemo, useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { MAX_DRIVERS, ROLE_LABEL, ROLE_TEXT, money, overall, saleChance, seatDrivers, teamInfo, valueOfPerson } from '@pitwall/shared';
 import type { Driver, Listing } from '@pitwall/shared';
 import { Bust, Face } from '@/scene/portrait';
@@ -11,7 +10,8 @@ import { useLeague, useView } from '@/store/league';
 import { serverNow } from '@/store/session';
 import { C, F, S, useTheme } from '@/theme';
 import { Line, PaintTabs } from '@/ui/bits';
-import { Empty, Head, TopCap } from '@/ui/screen';
+import { usePage } from '@/ui/layout';
+import { Empty, Head, Page } from '@/ui/screen';
 import { Sheet } from '@/ui/sheet';
 import { Btn, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
@@ -29,8 +29,8 @@ function Market() {
   const t = useTheme();
   const act = useLeague((s) => s.act);
   const busy = useLeague((s) => s.busy);
-  const { bottom } = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const page = usePage(false, 0.32);
+  const width = page.body;
   const params = useLocalSearchParams<{ tab?: string }>();
   const [tab, setTab] = useState<'driver' | 'staff'>(params.tab === 'staff' ? 'staff' : 'driver');
   const [sort, setSort] = useState<Sort>('power');
@@ -56,8 +56,7 @@ function Market() {
   const name: Record<Sort, string> = { power: 'Güce göre', cheap: 'Ucuza göre', young: 'Yaşa göre' };
   return (
     <View style={{ flex: 1, backgroundColor: C.sheet }}>
-      <Head title="Pazar" right={<T tab c={t.on} style={{ fontFamily: F.tightBold, fontSize: 20 }}>{money(v.me.money)}</T>} style={{ paddingBottom: 0 }}><View style={{ marginLeft: -6, marginTop: 6 }}><PaintTabs items={[{ key: 'driver', label: 'Sürücüler' }, { key: 'staff', label: 'Teknik ekip' }]} value={tab} onChange={setTab} /></View></Head>
-      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottom + 30 }}>
+      <Page stay share={0.32} head={<Head title="Pazar" right={<T tab c={t.on} style={{ fontFamily: F.tightBold, fontSize: 20 }}>{money(v.me.money)}</T>} style={{ paddingBottom: 0 }}><View style={{ marginLeft: -6, marginTop: 6 }}><PaintTabs items={[{ key: 'driver', label: 'Sürücüler' }, { key: 'staff', label: 'Teknik ekip' }]} value={tab} onChange={setTab} up={page.wide} /></View></Head>}>
         {tab === 'driver' && mine.map((x) => (
           <View key={x.id} style={{ height: 96, backgroundColor: t.second, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', borderBottomWidth: 1, borderBottomColor: t.main }}>
             <Bust id={x.person.face} team={v.me.key} width={100} height={92} style={{ alignSelf: 'flex-end' }} />
@@ -89,8 +88,7 @@ function Market() {
         </View>
         {list.length === 0 && <View style={{ paddingHorizontal: S.edge }}><Empty title="Bugün kimse yok" text="Pazar her yarıştan sonra yenilenir. Yarın sabah uğra." /></View>}
         <T c={C.ink2} style={{ padding: S.edge }}>{tab === 'driver' ? 'Koyu şerit bugünkü gücü, açık şerit varabileceği yer. ' : ''}Pazar her yarıştan sonra yenilenir. İlk alan kapar, öteki takımlar da bakıyor.</T>
-      </ScrollView>
-      <TopCap />
+      </Page>
       <Sheet open={!!m} onClose={() => setOpen(null)} title={p?.name} note={p ? (p.kind === 'driver' ? `${p.age} yaş, ${mood((p as Driver).form)}` : `${ROLE_LABEL[p.role]}, ${p.age} yaş`) : ''} foot={m && p ? <><Btn label={full && p.kind === 'driver' ? 'Kadroda yer yok' : 'Satın al'} note={money(m.price)} disabled={busy || v.me.money < m.price || (full && p.kind === 'driver') || v.phase !== 'racing'} onPress={() => void buy()} />{v.me.money < m.price ? <T v="small" c={C.bad}>Bütçen {money(m.price - v.me.money)} eksik.</T> : null}</> : null}>
         {p && m && (
           <View style={{ gap: 16 }}>

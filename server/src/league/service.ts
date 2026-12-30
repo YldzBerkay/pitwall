@@ -1,7 +1,7 @@
 /** Finding a seat, opening a league, leaving one. */
 import { randomInt, randomUUID } from 'node:crypto';
 import type { PoolClient } from 'pg';
-import { LEAGUE_ADS, LEAGUE_ADS_HOURS, LEAGUE_PRICE, TEAM_KEYS, createLeague, join, leave } from '@pitwall/shared';
+import { LEAGUE_ADS, LEAGUE_ADS_HOURS, LEAGUE_PRICE, TEAM_KEYS, createLeague, join, leave, teamList } from '@pitwall/shared';
 import type { League, LeagueLength } from '@pitwall/shared';
 import { withTransaction } from '../db/pool.ts';
 import { moveJeton } from '../store/wallet.ts';
@@ -40,7 +40,10 @@ async function sit(client: PoolClient, l: League, userId: string, name: string, 
   if (mine.rowCount) throw new LeagueError('member');
   if (!join(l, team, userId, name, now)) throw new LeagueError('taken');
 }
-const enrol = (client: PoolClient, id: string, userId: string, team: string) => client.query('insert into league_members (league_id, user_id, team) values ($1, $2, $3)', [id, userId, team]);
+const enrol = async (client: PoolClient, id: string, userId: string, team: string): Promise<void> => {
+  await client.query('insert into league_members (league_id, user_id, team) values ($1, $2, $3)', [id, userId, team]);
+  await client.query('insert into league_visits (user_id, league_id) values ($1, $2) on conflict do nothing', [userId, id]);
+};
 
 export interface Player { id: string; name: string }
 
@@ -119,6 +122,30 @@ export async function joinByCode(player: Player, by: string, team: string, now: 
     await inLeague(client, rows[0].id, now, (l) => sit(client, l, player.id, player.name, team, now));
     await enrol(client, rows[0].id, player.id, team);
     return { id: rows[0].id };
+  });
+}
+
+const GONE = 'Eski patron';
+/** Takes a name out of a league: the seat goes to a bot, and what was written about the person no longer names them. */
+function forget(l: League, userId: string, now: number): void {
+  const t = teamList(l).find((x) => x.userId === userId);
+  const names = new Set<string>();
+  if (t?.manager) names.add(t.manager);
+  if (t) leave(l, t, now, 'left');
+  for (const s of l.past) for (const c of s.constructors) if (c.userId === userId) { if (c.manager) names.add(c.manager); Object.assign(c, { userId: null, manager: GONE }); }
+  const clean = (x: string) => [...names].reduce((s, n) => s.replaceAll(n, GONE), x);
+  for (const n of l.news) Object.assign(n, { title: clean(n.title), body: n.body.map(clean) });
+  l.grants = l.grants.filter((g) => g.userId !== userId);
+  if (l.owner === userId) l.owner = null;
+}
+/** Deletes an account for good: seats, wallet, career, sign-ins. Purchases already made are lost with it; the app says so before it asks. */
+export async function deleteAccount(userId: string, now: number): Promise<void> {
+  await withTransaction(async (client) => {
+    await client.query('select 1 from users where id = $1 for update', [userId]);
+    // Also leagues this person has left: old tables still carry the name.
+    const { rows } = await client.query<{ id: string }>('select league_id as id from league_visits where user_id = $1 order by league_id', [userId]);
+    for (const { id } of rows) await inLeague(client, id, now, (l) => forget(l, userId, now));
+    await client.query('delete from users where id = $1', [userId]);
   });
 }
 

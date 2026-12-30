@@ -1,14 +1,13 @@
 import { useEffect, useState } from 'react';
-import { RefreshControl, View } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import Animated, { useAnimatedScrollHandler } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
 import { APPROACH, FACILITIES, PART_LABEL, PRESENTERS, TASKS, money, openZones, partSlots, repairCost, repairHours } from '@pitwall/shared';
 import type { Job } from '@pitwall/shared';
 import { askForNotices } from '@/lib/notices';
 import { ENGINEER_NAME, nextMoment, nextStep } from '@/lib/next';
 import { Bust } from '@/scene/portrait';
-import { stageScroll, useStageHeight } from '@/screens/stage-layer';
+import { StagePage } from '@/screens/stage-page';
 import { useLeague, useView } from '@/store/league';
 import { serverNow, useSession } from '@/store/session';
 import { C, F, S, useTheme } from '@/theme';
@@ -154,10 +153,8 @@ function Door({ title, note, to, first }: { title: string; note: string; to: str
 export default function Garage() {
   const v = useView();
   const t = useTheme();
-  const h = useStageHeight('garaj');
   const router = useRouter();
   const [pulling, setPulling] = useState(false);
-  const scroll = useAnimatedScrollHandler((e) => { stageScroll.value = e.contentOffset.y; });
   // A bot may have left work on the benches; only the player's own first job is worth a question.
   const jobs = v.me.started;
   useEffect(() => {
@@ -171,10 +168,7 @@ export default function Garage() {
   const build = v.me.jobs.find((j) => j.kind === 'build');
   const by = news && news.by !== 'desk' ? PRESENTERS[news.by] : PRESENTERS.p1;
   return (
-    <Animated.ScrollView
-      onScroll={scroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} style={{ flex: 1, backgroundColor: C.sheet }} contentContainerStyle={{ paddingTop: h, paddingBottom: 24 }}
-      refreshControl={<RefreshControl refreshing={pulling} progressViewOffset={h} onRefresh={() => { setPulling(true); void Promise.all([useSession.getState().refresh(), useLeague.getState().load(v.id, true)]).finally(() => setPulling(false)); }} />}
-    >
+    <StagePage tab="garaj" pulling={pulling} onPull={() => { setPulling(true); void Promise.all([useSession.getState().refresh(), useLeague.getState().load(v.id, true)]).finally(() => setPulling(false)); }}>
       <Now />
       <Today />
       {v.phase === 'racing' && <Benches />}
@@ -191,6 +185,6 @@ export default function Garage() {
         <Door title="Kasa" note={`${money(v.me.money)} var`} to="/kasa" />
         <Door title="Kariyerin" note="Kupa dolabı, rütbe ve sıralama" to="/kariyer" />
       </Band>
-    </Animated.ScrollView>
+    </StagePage>
   );
 }

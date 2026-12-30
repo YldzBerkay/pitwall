@@ -1,5 +1,5 @@
 /** Another garage: what can be seen from outside, and somebody who could look inside. */
-import { Image, View, useWindowDimensions } from 'react-native';
+import { Image, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { AXES, AXIS_LABEL, BOT_LABEL, SPY_CHANCE, SPY_COST, SPY_HOURS, difficulty, money, overall, teamInfo } from '@pitwall/shared';
 import { CAR_STILL } from '@/scene/assets';
@@ -9,7 +9,8 @@ import { C, ThemeContext, themeOf } from '@/theme';
 import { Bar } from '@/ui/bits';
 import { JobLine } from '@/ui/job';
 import { Slot } from '@/ui/marks';
-import { Body, Head, Part } from '@/ui/screen';
+import { usePage } from '@/ui/layout';
+import { Head, Page, Part } from '@/ui/screen';
 import { Btn } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { say } from '@/ui/toast';
@@ -20,7 +21,7 @@ function TeamPage() {
   const v = useView();
   const act = useLeague((s) => s.act);
   const busy = useLeague((s) => s.busy);
-  const { width } = useWindowDimensions();
+  const page = usePage(false, 0.42);
   const x = v.teams.find((q) => q.key === key);
   if (!x) return null;
   const info = teamInfo(x.key);
@@ -32,10 +33,10 @@ function TeamPage() {
   return (
     <ThemeContext.Provider value={t}>
       <View style={{ flex: 1 }}>
-        <Head title={info.name} note={`${info.city}. ${x.manager ? `${x.manager} yönetiyor` : `Bot yönetiyor: ${BOT_LABEL[x.bot].toLocaleLowerCase('tr')}`}.`}>
-          {CAR_STILL[x.key] && <Image source={CAR_STILL[x.key]} resizeMode="contain" accessibilityLabel={`${info.name} aracı`} style={{ width: width - 10, height: Math.min(200, width * 0.42), marginLeft: -15, marginBottom: -24 }} />}
-        </Head>
-        <Body contentContainerStyle={{ paddingTop: 34 }}>
+        <Page pad share={0.42} head={<Head title={info.name} note={`${info.city}. ${x.manager ? `${x.manager} yönetiyor` : `Bot yönetiyor: ${BOT_LABEL[x.bot].toLocaleLowerCase('tr')}`}.`}>
+          {CAR_STILL[x.key] && <Image source={CAR_STILL[x.key]} resizeMode="contain" accessibilityLabel={`${info.name} aracı`} style={{ width: page.head - 10, height: Math.min(200, page.head * 0.46), marginLeft: -15, marginBottom: page.wide ? 0 : -24, marginTop: page.wide ? 'auto' : 0 }} />}
+        </Head>}>
+          {!page.wide && <View style={{ height: 14 }} />}
           <View style={{ flexDirection: 'row', gap: 18 }}>
             <View style={{ flex: 1 }}><T v="small" c={C.ink2}>Sıra</T><T v="num">{place}</T></View>
             <View style={{ flex: 1 }}><T v="small" c={C.ink2}>Puan</T><T v="num">{x.points}</T></View>
@@ -78,7 +79,7 @@ function TeamPage() {
               <T v="small" c={C.ink2} style={{ marginTop: 8 }}>Her yarışta iyi olan aracın sırası.</T>
             </Part>
           )}
-        </Body>
+        </Page>
       </View>
     </ThemeContext.Provider>
   );

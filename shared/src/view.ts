@@ -8,7 +8,7 @@ import { linesOf } from './commentary';
 import type { Line } from './commentary';
 import { runRace } from './race';
 import type {
-  Car, CarAxes, Driver, Entry, League, LapFrame, LiveOrder, Listing, News, QualiRow, RaceResultRow, RaceSummary, Round, SeasonRecord, Staff, TeamKey, TeamState,
+  Bid, Car, CarAxes, Driver, Duel, DuelResult, Entry, League, LapFrame, LiveOrder, Listing, News, QualiRow, RaceResultRow, RaceSummary, Round, RuleKey, SeasonRecord, Staff, TeamKey, TeamState, Wire,
 } from './types';
 
 export type OpenRound = Omit<Round, 'ideal' | 'wetness'>;
@@ -48,6 +48,18 @@ export interface LeagueView {
   race: { startAt: number; lapMs: number; laps: number; track: string } | null;
   past: SeasonRecord[];
   nextSeasonAt: number | null;
+  /** What has been said, newest first. */
+  wire: Wire[];
+  /** Duels that stand, and questions this team has asked or been asked. */
+  duels: Duel[];
+  duelLog: DuelResult[];
+  h2h: Record<string, [number, number]>;
+  /** Offers to this team and from it. */
+  bids: Bid[];
+  /** Who has voted is open; for what, only after the count. */
+  vote: { round: number; options: RuleKey[]; closesAt: number; mine: RuleKey | null; voted: TeamKey[] } | null;
+  rule: League['rule'];
+  nextRule: League['nextRule'];
 }
 
 const openDriver = (d: Driver): Driver => ({ ...d, growth: {}, energy: 100 });
@@ -69,7 +81,9 @@ export function viewOf(l: League, key: TeamKey, now: number, userId: string | nu
     market: l.market.map((m) => ({ ...m, person: m.seller === key ? personOf(l, m) : m.person })), news: l.news.slice(0, 40), results: l.results, last: l.last,
     quali: l.race ? { rows: l.race.recipe.quali, grid: l.race.recipe.entries.map((e) => ({ car: e.car, team: e.team, driver: e.driver.name, face: e.driver.face })) } : null,
     race: l.race ? { startAt: l.race.recipe.startAt, lapMs: l.race.recipe.lapMs, laps: l.race.recipe.laps, track: l.race.recipe.track } : null,
-    past: l.past, nextSeasonAt: l.nextSeasonAt,
+    past: l.past, nextSeasonAt: l.nextSeasonAt, wire: l.wire.slice(0, 40), duels: l.duels.filter((d) => d.state === 'on' || d.a === key || d.b === key), duelLog: l.duelLog.slice(0, 22), h2h: l.h2h,
+    bids: l.bids.filter((b) => b.from === key || b.to === key), rule: l.rule, nextRule: l.nextRule,
+    vote: l.vote ? { round: l.vote.round, options: l.vote.options, closesAt: l.vote.closesAt, mine: l.vote.votes[key] ?? null, voted: Object.keys(l.vote.votes) } : null,
   };
 }
 
@@ -88,6 +102,9 @@ export interface LiveView {
   orders: LiveOrder[];
   /** The rows of the finished race, once the flag has fallen. */
   rows: RaceResultRow[] | null;
+  /** What has been said on the wire since the formation lap, newest first. */
+  wire: Wire[];
+  duels: Duel[];
 }
 
 const cache = new Map<string, { key: string; run: ReturnType<typeof runRace>; lines: Line[] }>();
@@ -113,7 +130,7 @@ export function liveOf(l: League, now: number, from: number, team: TeamKey | nul
     lines: started ? hit.lines.filter((x) => (from === 0 ? x.lap >= 0 : x.lap > from) && x.lap <= lap) : [],
     cars: recipe.entries.map((e: Entry) => ({ car: e.car, team: e.team, driver: e.driver.name, face: e.driver.face, no: e.driver.no })),
     orders: team ? orders.filter((o) => recipe.entries.some((e) => e.car === o.car && e.team === team)) : [],
-    rows: started && lap >= recipe.laps ? hit.run.rows : null,
+    rows: started && lap >= recipe.laps ? hit.run.rows : null, wire: l.wire.filter((w) => w.at > recipe.startAt - 10 * 60_000).slice(0, 12), duels: l.duels,
   };
 }
 

@@ -6,18 +6,20 @@
  * in the order in which it was due. Calling it once a day or once a second
  * gives the same league.
  */
-import { MAX_LEVEL, addXp, axesOf, carAt, carRating, phaseOf, trackScore } from './car';
+import { MAX_LEVEL, TRUST_PROGRAM, TRUST_RACE, addXp, axesOf, carAt, carRating, phaseOf, prove, pull, shake, trackScore, trustOf } from './car';
 import {
   AD_SKIP_MS, DAY, HOUR, RACE_AD_SHARE, TARGET_BONUS, TESTS_PER_SEASON, crewGain, driverWage, overall, partYield, pay, prizeOf, racePointsXp, raceTarget, seasonGoal, seasonJeton, seasonXp,
-  SPY_CHANCE, APPROACH, UPKEEP, startMoney, trainGain, valueOfPerson,
+  SPY_CHANCE, APPROACH, SPREAD, UPKEEP, futureLevels, futureShield, startMoney, trainGain, valueOfPerson,
 } from './economy';
 import { nextInQueue } from './act';
 import { assistantTurn, botTurn } from './bot';
+import { askQuestion } from './events';
 import { newsOf } from './news';
+import { allBotsVote, chatter, closeVote, openVote, paddockTick, pairUp, ruleOn, settleDuels } from './paddock';
 import { STAFF_MORE } from './people';
 import type { Person } from './people';
 import { DRIVER_POOL, STAFF_POOL, freeNumber, makeDriver, makeStaff, shuffled } from './roster';
-import { runQuali, runRace, summarise, threeIdeas, tyreFor } from './race';
+import { POINTS_12, runQuali, runRace, summarise, threeIdeas, tyreFor } from './race';
 import { between, clamp, gauss, mix, pick, rng, roll, round1, round2 } from './rng';
 import { dealPays, makeOffers } from './sponsors';
 import { TEAMS, teamInfo } from './teams';
@@ -151,8 +153,8 @@ export function createLeague(input: { id: string; seed: number; config: LeagueCo
   const { id, seed, config, now, owner } = input;
   const r = rng(mix(seed, 'create'));
   const l: League = {
-    v: 2, id, seed, draws: 0, config, createdAt: now, owner, season: 1, phase: 'racing', rounds: [], now: 0, teams: {}, market: [], pool: [], step: 0,
-    tick: Math.ceil(now / HOUR) * HOUR, grants: [], race: null, last: null, results: [], news: [], past: [], at: now, nextSeasonAt: null,
+    v: 3, id, seed, draws: 0, config, createdAt: now, owner, season: 1, phase: 'racing', rounds: [], now: 0, teams: {}, market: [], pool: [], step: 0,
+    tick: Math.ceil(now / HOUR) * HOUR, grants: [], race: null, last: null, results: [], news: [], past: [], wire: [], duels: [], duelLog: [], h2h: {}, bids: [], vote: null, rule: null, nextRule: null, at: now, nextSeasonAt: null,
   };
   l.rounds = makeRounds(l, 1, firstDayFor(config, now));
 
@@ -193,7 +195,7 @@ export function createLeague(input: { id: string; seed: number; config: LeagueCo
       key: info.key, userId: null, manager: null, bot: info.bot, botSkill: info.botSkill, expected: info.expected, goal: seasonGoal(info.expected), money: 0, car: carAt(info.level, info.tilt),
       condition: [100, 100], drivers, seats: [drivers[0].id, drivers[1].id], staff, crew: info.crew, facilities: { ...info.facilities }, jobs: [], queue: [], results: [], sponsors: {}, offers: [],
       plan: null as unknown as TeamPlan, knowledge: emptyKnowledge(l.rounds[0]), spyBonus: {}, tests: TESTS_PER_SEASON, points: 0, history: [], finance: [], seenAt: now, skips: 0, adSkips: 0, tasks: [],
-      stay: false, joinedRound: 0, activeRounds: 0, activeNow: false, started: 0, raceAd: 0,
+      stay: false, joinedRound: 0, activeRounds: 0, activeNow: false, started: 0, raceAd: 0, future: 0, choice: null, said: 0,
     };
     l.teams[info.key] = t;
     t.plan = freshPlan(l, t);
@@ -201,7 +203,10 @@ export function createLeague(input: { id: string; seed: number; config: LeagueCo
   }
   for (let i = next; i < people.length; i++) l.pool.push(makeStaff(r, people[i], ROLES[i % ROLES.length], clamp(54 + gauss(r) * 13, 28, 88), 0, `st${i}`));
   refreshMarket(l, now);
-  for (const t of teamList(l)) t.offers = makeOffers(t, t.expected, 0, l.seed, rivalsOf(l, t));
+  for (const t of teamList(l)) {
+    t.offers = makeOffers(t, t.expected, 0, l.seed, rivalsOf(l, t));
+    askQuestion(l, t, 1, now);
+  }
   newsOf.preview(l, now);
   return l;
 }
@@ -256,6 +261,8 @@ export function sell(l: League, m: Listing, buyer: TeamState | null, at: number)
   m.person = personOf(l, m);
   l.market.splice(l.market.indexOf(m), 1);
   const from = m.seller ? l.teams[m.seller] : null;
+  // Never the second driver of a team, whatever led here: the listing simply ends.
+  if (from && from.drivers.length <= 2) return;
   if (from) {
     if (m.person.kind === 'driver') from.drivers = from.drivers.filter((d) => d.id !== m.person.id);
     pay(from, at, round, 'sell', m.price, m.person.name);
@@ -290,7 +297,9 @@ export function fixSeats(t: TeamState): void {
 /** How many levels this part is behind the best one on the grid. */
 export const behindBest = (l: League, t: TeamState, part: PartKey): number => Math.max(0, ...teamList(l).map((x) => x.car[part].level)) - t.car[part].level;
 /** Mean points of one ordinary job on this part, today. */
-export const yieldOf = (l: League, t: TeamState, part: PartKey): number => partYield(t.facilities.tunnel, t.staff.designer?.skill ?? 0, tunnelPlace(l, t), behindBest(l, t, part));
+export const yieldOf = (l: League, t: TeamState, part: PartKey | null): number => partYield(t.facilities.tunnel, t.staff.designer?.skill ?? 0, tunnelPlace(l, t), part ? behindBest(l, t, part) : 0, spreadOf(l));
+/** How far the tunnel table reaches under the rule in force. */
+export const spreadOf = (l: Pick<League, 'rule' | 'now'>): number => (ruleOn(l, 'catchUp') ? SPREAD.catchUp : ruleOn(l, 'equal') ? SPREAD.equal : 1);
 
 function finishJob(l: League, t: TeamState, job: Job): void {
   t.jobs = t.jobs.filter((j) => j.id !== job.id);
@@ -304,13 +313,22 @@ function finishJob(l: League, t: TeamState, job: Job): void {
     delete t.spyBonus[part];
     const from = t.car[part].level;
     addXp(t.car, part, points);
-    Object.assign(res, { part, approach: job.approach, gain: Math.round(points), expected: Math.round(mean * ((a.lo + a.hi) / 2)), from, to: t.car[part].level });
+    pull(t.car[part], job.lean ?? 0);
+    const care = (job.approach === 'bold' ? 1.5 : job.approach === 'safe' ? 0.7 : 1) * (ruleOn(l, 'proven') ? 0.5 : 1);
+    res.trust = shake(t.car[part], t.car[part].level - from, phaseOf(t.car[part].level) > phaseOf(from), care);
+    Object.assign(res, { part, lean: job.lean ?? 0, approach: job.approach, gain: Math.round(points), expected: Math.round(mean * ((a.lo + a.hi) / 2)), from, to: t.car[part].level });
     if (phaseOf(t.car[part].level) > phaseOf(from)) newsOf.upgrade(l, t, part, job.endsAt);
+  } else if (job.kind === 'future') {
+    const a = APPROACH[job.approach!];
+    const mean = yieldOf(l, t, null);
+    const points = Math.round(mean * between(r, a.lo, a.hi));
+    Object.assign(res, { approach: job.approach, gain: points, expected: Math.round(mean * ((a.lo + a.hi) / 2)), from: t.future, to: t.future + points });
+    t.future += points;
   } else if (job.kind === 'train') {
     const d = t.drivers.find((x) => x.id === job.driverId);
     if (!d) return;
     const skill = job.skill!;
-    const mean = trainGain(d, skill, t.facilities.simulator, t.staff.coach?.skill ?? 0);
+    const mean = round2(trainGain(d, skill, t.facilities.simulator, t.staff.coach?.skill ?? 0) * (d.age <= 23 && ruleOn(l, 'youth') ? 1.4 : 1));
     const gain = round2(mean * between(r, 0.7, 1.35));
     const from = d.skills[skill];
     const sum = (d.growth[skill] ?? 0) + gain;
@@ -342,7 +360,7 @@ function finishJob(l: League, t: TeamState, job: Job): void {
       Object.assign(res.spy, { axes: axesOf(target.car), part, bonus, strategies: target.plan.drivers.map((d) => d.stints.map((s) => s.compound).join('-')) });
     } else if (target.userId || r() < 0.4) newsOf.spy(l, t, target, job.endsAt);
   }
-  if (job.kind === 'part') nextInQueue(l, t, job.endsAt);
+  if (job.kind === 'part' || job.kind === 'future') nextInQueue(l, t, job.endsAt);
   if (!t.userId) return; // nobody will ever open it
   t.results.unshift(res);
   t.results = t.results.filter((x, i) => i < 24 || !x.seen).slice(0, 40);
@@ -354,7 +372,7 @@ function finishJob(l: League, t: TeamState, job: Job): void {
 export function practise(l: League, t: TeamState, session: 0 | 1 | 2, program: 'setup' | 'long' | 'parts', own: boolean): void {
   const k = t.knowledge;
   if (k.runs.some((x) => x.session === session)) return;
-  const worth = (own ? 1 : 0.55) * (1 + t.facilities.simulator * 0.05) * (1 + (t.staff.engineer?.skill ?? 0) * 0.0035);
+  const worth = (own ? 1 : 0.55) * (ruleOn(l, 'practice') ? 1.33 : 1) * (1 + t.facilities.simulator * 0.05) * (1 + (t.staff.engineer?.skill ?? 0) * 0.0035);
   k.runs.push({ session, program, own });
   if (program === 'setup') k.setup = Math.min(100, Math.round(k.setup + 40 * worth));
   else k.setup = Math.min(100, Math.round(k.setup + 13 * worth));
@@ -362,7 +380,9 @@ export function practise(l: League, t: TeamState, session: 0 | 1 | 2, program: '
   if (program === 'parts') {
     const busy = t.jobs.find((j) => j.kind === 'part')?.part;
     const part = busy ?? PARTS.slice().sort((a, b) => t.car[a].level - t.car[b].level)[0];
-    addXp(t.car, part, Math.round(42 * worth * (1 + (12 - tunnelPlace(l, t)) * -0.02 + 0.2)));
+    // The road proves what the drawing board only claims.
+    prove(t.car, TRUST_PROGRAM * worth);
+    addXp(t.car, part, Math.round(30 * worth * (1 + (12 - tunnelPlace(l, t)) * -0.02 + 0.2)));
   }
   k.bands = bandsOf(roundNow(l), k.setup);
   if (!t.plan.hand) for (const s of SETUP) t.plan.setup[s] = midOf(k.bands[s]);
@@ -381,7 +401,7 @@ export function entriesOf(l: League): Entry[] {
     const setup = setupQuality(t.plan, round);
     racingDrivers(l, t).forEach((driver, i) => {
       out.push({
-        car: ti * 2 + i, team: t.key, driver: structuredCopy(driver), axes, crew: clamp(t.crew + (t.staff.chief?.skill ?? 0) * 0.07, 1, 100), setup, tyreKnow: t.knowledge.tyre / 100, condition: t.condition[i],
+        car: ti * 2 + i, team: t.key, driver: structuredCopy(driver), axes, trust: trustOf(t.car), crew: clamp(t.crew + (t.staff.chief?.skill ?? 0) * 0.07, 1, 100), setup, tyreKnow: t.knowledge.tyre / 100, condition: t.condition[i],
         plan: structuredCopy(t.plan.drivers[i]), quali: t.plan.quali, own: t.plan.own, wall: clamp(0.42 + (t.staff.engineer?.skill ?? 25) * 0.0055 + (t.userId ? 0 : t.botSkill * 0.08), 0, 1),
       });
     });
@@ -392,6 +412,10 @@ const structuredCopy = <T>(x: T): T => JSON.parse(JSON.stringify(x)) as T;
 
 function qualify(l: League, at: number): void {
   const round = roundNow(l);
+  allBotsVote(l);
+  closeVote(l, at);
+  pairUp(l);
+  l.bids = [];
   for (const t of teamList(l)) {
     for (const s of [0, 1, 2] as const) practise(l, t, s, s === 2 && t.userId ? 'long' : 'setup', false);
     // The mechanics never let a wreck out: what was not repaired is patched up.
@@ -403,7 +427,7 @@ function qualify(l: League, at: number): void {
   const wet = roll(seed, 'qualiwet') < 0.5 ? round.wetness[0] : 0;
   const quali = runQuali(entries, track, seed, wet);
   l.race = {
-    recipe: { season: l.season, round: round.n, track: round.track, seed, startAt: round.raceAt + LIGHTS_MS, laps: track.laps, lapMs: Math.floor(RACE_MS / track.laps), wetness: round.wetness, entries, grid: quali.map((q) => q.car), quali },
+    recipe: { season: l.season, round: round.n, track: round.track, seed, startAt: round.raceAt + LIGHTS_MS, laps: track.laps, lapMs: Math.floor(RACE_MS / track.laps), wetness: round.wetness, entries, grid: quali.map((q) => q.car), quali, ...(ruleOn(l, 'points12') ? { points: [...POINTS_12] } : {}) },
     orders: [],
   };
   for (const q of quali) if (q.crashed) {
@@ -440,6 +464,8 @@ function settle(l: League, at: number): void {
   const bestOf = new Map<TeamKey, number>();
   for (const row of s.rows) bestOf.set(row.team, Math.min(bestOf.get(row.team) ?? 99, row.pos));
   const pole = s.quali[0].car;
+  const won = settleDuels(l, bestOf, round.n, at);
+  const quickest = ruleOn(l, 'pitPrize') ? s.events.filter((e) => e.kind === 'pit').sort((a, b) => a.value! - b.value!)[0] : undefined;
 
   for (const t of teamList(l)) {
     const mine = s.rows.filter((x) => x.team === t.key).sort((a, b) => a.car - b.car);
@@ -454,6 +480,11 @@ function settle(l: League, at: number): void {
     };
     get('prize', round2(mine.reduce((sum, x) => sum + prizeOf(x.pos, x.status !== 'finished'), 0)));
     if (met) get('objective', TARGET_BONUS);
+    if (ruleOn(l, 'show')) {
+      const up = mine.reduce((sum, x) => sum + (x.status === 'finished' ? Math.max(0, x.grid - x.pos) : 0), 0);
+      if (up) pay(t, at, round.n, 'rule', round2(up * 0.08), 'show');
+    }
+    if (quickest && mine.some((x) => x.car === quickest.car)) pay(t, at, round.n, 'rule', 1, 'pitPrize');
     for (const [zone, deal] of Object.entries(t.sponsors) as [keyof typeof t.sponsors, NonNullable<TeamState['sponsors'][keyof TeamState['sponsors']]>][]) {
       const won = dealPays(deal, best, deal.rival ? bestOf.get(deal.rival) ?? 99 : 99);
       get('sponsor', round2(deal.fee + (won ? deal.bonus : 0)), deal.brand);
@@ -480,6 +511,8 @@ function settle(l: League, at: number): void {
       d.energy = Math.max(10, d.energy - 14);
       if (row.status === 'heavy' && r() < 0.45) d.injured = 1 + Math.floor(r() * 2) + 1;
     });
+    // Laps are the best test: a car that sees the flag comes home better known.
+    prove(t.car, TRUST_RACE * (mine.reduce((sum, x) => sum + Math.min(1, x.laps / l.race!.recipe.laps), 0) / 2));
     for (const d of t.drivers) {
       d.energy = Math.min(100, d.energy + 22);
       if (d.injured) d.injured--;
@@ -487,8 +520,8 @@ function settle(l: League, at: number): void {
     }
     if (t.userId) {
       const g: Grant = {
-        id: `${l.id}-${l.season}-${round.n}-${t.key}`, userId: t.userId, at, kind: 'race', jeton: 0, xp: racePointsXp(best, points, t.expected, met), season: l.season, round: round.n, team: t.key,
-        data: { best, points, wins: mine.filter((x) => x.pos === 1).length, podiums: mine.filter((x) => x.pos <= 3).length, poles: mine.some((x) => x.car === pole) ? 1 : 0, fastest: mine.some((x) => x.car === s.fastest?.car) ? 1 : 0, met: met ? 1 : 0 },
+        id: `${l.id}-${l.season}-${round.n}-${t.key}`, userId: t.userId, at, kind: 'race', jeton: 0, xp: racePointsXp(best, points, t.expected, met) + (won.has(t.key) ? 10 : 0), season: l.season, round: round.n, team: t.key,
+        data: { best, points, wins: mine.filter((x) => x.pos === 1).length, podiums: mine.filter((x) => x.pos <= 3).length, poles: mine.some((x) => x.car === pole) ? 1 : 0, fastest: mine.some((x) => x.car === s.fastest?.car) ? 1 : 0, met: met ? 1 : 0, duel: won.has(t.key) ? 1 : 0 },
       };
       l.grants.push(g);
     }
@@ -497,6 +530,7 @@ function settle(l: League, at: number): void {
   const top = s.rows.slice(0, 3);
   l.results.push({ round: round.n, track: round.track, podium: top.map((x) => x.driver) as [string, string, string], teams: top.map((x) => x.team) as [string, string, string], pole: nameOf(s, pole), fastest: s.fastest ? nameOf(s, s.fastest.car) : '' });
   newsOf.report(l, s, orderBefore, at);
+  chatter(l, top[0].team, at);
   quarter(l, round.n, at);
 
   // Players who have not been seen for days hand over to a bot; the seat opens for somebody else.
@@ -539,6 +573,15 @@ function nextRound(l: League, at: number): void {
     t.started = 0;
     t.activeNow = false;
     t.offers = makeOffers(t, l.now < 2 ? t.expected : standingOf(l, t.key), l.now, l.seed + l.season, rivalsOf(l, t));
+    t.said = 0;
+    askQuestion(l, t, l.now + 1, at);
+  }
+  if (l.rule && l.now + 1 > l.rule.until) l.rule = null;
+  openVote(l);
+  // Halfway the rules of the next season are made known, so that everybody can weigh this one against it.
+  if (l.nextRule === null && l.now + 1 >= Math.ceil(l.rounds.length / 2)) {
+    l.nextRule = PARTS[mix(l.seed, 'newrule', l.season) % PARTS.length];
+    newsOf.rules(l, l.nextRule, at);
   }
   newsOf.preview(l, at);
 }
@@ -549,6 +592,7 @@ export function leave(l: League, t: TeamState, at: number, why: 'absent' | 'left
   t.manager = null;
   t.stay = false;
   t.queue = [];
+  l.bids = l.bids.filter((b) => b.from !== t.key);
 }
 
 export function join(l: League, key: TeamKey, userId: string, manager: string, at: number): boolean {
@@ -597,6 +641,9 @@ function newSeason(l: League, at: number): void {
   l.step = 0;
   l.results = [];
   l.last = null;
+  Object.assign(l, { duels: [], bids: [], vote: null, rule: null });
+  const redraw = l.nextRule;
+  l.nextRule = null;
   l.rounds = makeRounds(l, l.season, dayStart(at, l.config.utcOffset));
   const winter = (d: Driver) => {
     d.age++;
@@ -615,8 +662,10 @@ function newSeason(l: League, at: number): void {
     t.expected = i + 1;
     t.goal = seasonGoal(t.expected);
     const mean = PARTS.reduce((s, p) => s + t.car[p].level, 0) / PARTS.length;
-    const level = clamp(1.6 + (11 - t.expected) * 0.38 + mean * 0.14, 1, MAX_LEVEL);
+    const level = clamp(1.6 + (11 - t.expected) * 0.38 + mean * 0.14 + futureLevels(t.future), 1, MAX_LEVEL);
     const tilt = Object.fromEntries(PARTS.map((p) => [p, clamp((t.car[p].level - mean) * 0.2, -1.5, 1.5)])) as Record<PartKey, number>;
+    if (redraw) tilt[redraw] = -2 * (1 - futureShield(t.future));
+    t.future = 0;
     t.car = carAt(level, tilt);
     t.condition = [100, 100];
     t.jobs = [];
@@ -634,10 +683,23 @@ function newSeason(l: League, at: number): void {
   nextRound(l, at);
 }
 
+/** A league that was begun with an older version of the game gets what is new and goes on. */
+export function upgrade(l: League): void {
+  if (l.v >= 3) return;
+  Object.assign(l, { v: 3, wire: [], duels: [], duelLog: [], h2h: {}, bids: [], vote: null, rule: null, nextRule: null });
+  for (const t of teamList(l)) {
+    for (const p of Object.values(t.car)) Object.assign(p, { lean: p.lean ?? 0, trust: p.trust ?? 82 });
+    Object.assign(t, { future: 0, choice: null, said: 0 });
+    if (l.phase === 'racing' && l.step === 0) askQuestion(l, t, l.now + 1, l.at);
+  }
+  for (const e of l.race?.recipe.entries ?? []) e.trust ??= 82;
+}
+
 // ── The clock ──────────────────────────────────────────────────────────────
 
 /** Brings the league up to `now`. Returns true when something happened. */
 export function advance(l: League, now: number): boolean {
+  upgrade(l);
   let did = false;
   for (let guard = 0; guard < 200_000; guard++) {
     if (l.phase === 'closed') break;
@@ -662,6 +724,7 @@ export function advance(l: League, now: number): boolean {
       l.tick += HOUR;
       if (l.phase === 'racing') {
         outsideBuyers(l, at);
+        paddockTick(l, at);
         for (const t of teamList(l)) {
           if (!t.userId) botTurn(l, t, at);
           // Two days without a sign: the assistant keeps the team alive, but touches neither people nor plans.

@@ -59,7 +59,30 @@ export async function cardsFor(userId: string, now: number) {
 
 const body = (l: League, code: string, team: string, userId: string, now: number) => ({ code, setup: setupWord(l, team), dailyMoney: DAILY_MONEY, view: viewOf(l, team, now, userId) });
 
+/** Who is at the pit wall right now: the team asked for the live race a moment ago. */
+const watching = new Map<string, Map<string, number>>();
+const WATCH_MS = 13_000;
+function watchers(id: string, team: string, now: number): string[] {
+  let m = watching.get(id);
+  if (!m) watching.set(id, (m = new Map()));
+  m.set(team, now);
+  for (const [k, at] of m) if (now - at > WATCH_MS) m.delete(k);
+  if (watching.size > 2000) for (const [k, v] of watching) if ([...v.values()].every((at) => now - at > WATCH_MS)) watching.delete(k);
+  return [...m.keys()];
+}
+let crowd: { at: number; body: { managers: number; leagues: number } } | null = null;
+
 export function registerLeagueRoutes(router: Router): void {
+  /** For the first screen, before anybody has signed in: how many real managers are on a grid. */
+  router.get('/crowd', async () => {
+    const now = Date.now();
+    if (!crowd || now - crowd.at > 60_000) {
+      const { rows } = await query<{ managers: number; leagues: number }>(`select coalesce(sum(humans), 0)::int as managers, count(*)::int as leagues from leagues where phase <> 'closed' and humans > 0`);
+      crowd = { at: now, body: rows[0] };
+    }
+    return { status: 200, body: crowd.body };
+  });
+
   router.get('/league', signedIn(async (ctx, user) => {
     const id = str(ctx.url.searchParams.get('id'));
     if (!isId(id)) return err(400, 'invalid');
@@ -118,7 +141,7 @@ export function registerLeagueRoutes(router: Router): void {
     const row = team ? await readLeague(id, now) : null;
     if (!team || !row) return err(404, 'not_found', TEXT.not_found);
     const live = liveOf(row.state, now, from, team);
-    return { status: 200, body: { live, step: row.state.step, round: roundNow(row.state).n } };
+    return { status: 200, body: { live, step: row.state.step, round: roundNow(row.state).n, watching: live ? watchers(id, team, now) : [] } };
   }));
 
   router.post('/league/quick', signedIn((ctx, user) => guard(async () => ({ status: 200, body: await quickJoin(playerOf(user), str(ctx.body.team), Number(ctx.body.utcOffset), Date.now()) }))));

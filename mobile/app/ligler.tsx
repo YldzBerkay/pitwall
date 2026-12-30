@@ -9,7 +9,7 @@ import { useLeague } from '@/store/league';
 import { serverNow, useSession } from '@/store/session';
 import { C, themeOf, useTheme } from '@/theme';
 import { Slot } from '@/ui/marks';
-import { Body, Head, Part } from '@/ui/screen';
+import { Head, Page, Part } from '@/ui/screen';
 import { Sheet } from '@/ui/sheet';
 import { Btn, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
@@ -49,8 +49,7 @@ function Leagues() {
   const free = home.slots - home.leagues.length;
   return (
     <View style={{ flex: 1 }}>
-      <Head title="Takımların" note={free > 0 ? `${free} yuvan boş.` : 'Bütün yuvaların dolu.'} />
-      <Body>
+      <Page pad share={0.32} head={<Head title="Takımların" note={free > 0 ? `${free} yuvan boş.` : 'Bütün yuvaların dolu.'} />}>
         <View style={{ gap: 12 }}>
           {home.leagues.map((c) => <TeamCard key={c.id} c={c} on={c.id === current} onOpen={() => void go(c.id)} />)}
           {Array.from({ length: Math.max(0, free) }, (_, i) => (
@@ -64,7 +63,7 @@ function Leagues() {
           </View>
           {free <= 0 && <T v="small" c={C.ink2} style={{ marginTop: 8 }}>Önce bir takımı bırak ya da mağazadan yeni yuva aç.</T>}
         </Part>
-      </Body>
+      </Page>
       <Sheet open={ask} onClose={() => setAsk(false)} title="Lig kodu" note="Arkadaşının paylaştığı altı harf." foot={<Btn label="Ligi bul" disabled={code.trim().length !== 6} onPress={() => { setAsk(false); router.push({ pathname: '/takim-sec', params: { code: code.trim().toUpperCase() } }); }} />}>
         <Field label="Kod" value={code} onChangeText={(x) => setCode(x.toUpperCase())} autoCapitalize="characters" autoCorrect={false} maxLength={6} style={{ fontFamily: 'Archivo-WideBlack', fontSize: 26, letterSpacing: 3, minHeight: 62 }} />
       </Sheet>

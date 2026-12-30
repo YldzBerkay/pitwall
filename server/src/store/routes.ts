@@ -5,7 +5,7 @@ import { query, withTransaction } from '../db/pool.ts';
 import type { RouteResult, Router } from '../http/router.ts';
 import { publicProfile } from '../identity/routes.ts';
 import { cardsFor, signedIn } from '../league/routes.ts';
-import { leagueAds } from '../league/service.ts';
+import { deleteAccount, leagueAds } from '../league/service.ts';
 import { PLACEMENTS, adCounts, rewardAd, startAd } from './ads.ts';
 import type { Placement } from './ads.ts';
 import { verifyReceipt as realVerifyReceipt } from './receipts.ts';
@@ -58,6 +58,13 @@ export function registerStoreRoutes(router: Router, deps: StoreDeps = {}): void 
     if (!a || typeof a !== 'object' || Array.isArray(a) || JSON.stringify(a).length > 1500) return err(400, 'invalid');
     await query('update users set avatar = $2 where id = $1', [user.id, JSON.stringify(a)]);
     return { status: 200, body: { avatar: a } };
+  }));
+
+  /** Both stores ask for this inside the app, for guests too. */
+  router.post('/me/delete', signedIn(async (ctx, user) => {
+    if (ctx.body.confirm !== 'SİL') return err(400, 'invalid', 'Onay sözcüğü eksik.');
+    await deleteAccount(user.id, Date.now());
+    return { status: 200, body: {} };
   }));
 
   router.post('/wallet/slot', signedIn(async (_ctx, user) => withTransaction(async (client): Promise<RouteResult> => {

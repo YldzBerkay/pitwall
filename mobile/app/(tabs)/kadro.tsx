@@ -1,8 +1,8 @@
 import { useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useLayout, usePage } from '@/ui/layout';
 import { CREW_HOURS, ROLES, ROLE_LABEL, ROLE_TEXT, SKILLS, SKILL_LABEL, crewCost, driverValue, lastName, money, num, overall, seatDrivers, stopTime } from '@pitwall/shared';
 import type { Driver, StaffRole } from '@pitwall/shared';
 import { Bust, Face } from '@/scene/portrait';
@@ -11,7 +11,7 @@ import { useLeague, useView } from '@/store/league';
 import { C, F, S, useTheme } from '@/theme';
 import { JobLine } from '@/ui/job';
 import { Board, Paint, Tag } from '@/ui/marks';
-import { Band } from '@/ui/screen';
+import { Band, Page } from '@/ui/screen';
 import { Sheet } from '@/ui/sheet';
 import { Btn, Go, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
@@ -44,8 +44,10 @@ export default function Squad() {
   const t = useTheme();
   const router = useRouter();
   const now = useNow(5000);
-  const { top } = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const { top: safe } = useLayout();
+  const page = usePage(true, 0.48);
+  const width = page.head;
+  const top = page.wide ? 6 : safe;
   const act = useLeague((s) => s.act);
   const busy = useLeague((s) => s.busy);
   const [open, setOpen] = useState<string | null>(null);
@@ -54,7 +56,8 @@ export default function Squad() {
   const bench = v.me.drivers.filter((d) => d !== a && d !== b);
   const crewJob = v.me.jobs.find((j) => j.kind === 'crew');
   const staff = role ? v.me.staff[role] : null;
-  const face = Math.min(230, width * 0.54);
+  // Shoulders and air above: the two share the wall, they do not fill it.
+  const face = page.wide ? Math.min(page.height * 0.6, width * 0.66) : Math.min(196, width * 0.46);
   const button = (d: Driver) => {
     const job = v.me.jobs.find((j) => j.driverId === d.id);
     return (
@@ -65,8 +68,8 @@ export default function Squad() {
     );
   };
   return (
-    <ScrollView style={{ flex: 1, backgroundColor: C.sheet }} bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 26 }}>
-      <View style={{ height: top + 34 + face, flexDirection: 'row', backgroundColor: t.main }}>
+    <Page tab share={0.48} head={<>
+      <View style={{ height: page.wide ? undefined : top + 34 + face, flexGrow: page.wide ? 1 : 0, flexDirection: 'row', backgroundColor: t.main }}>
         <View style={{ position: 'absolute', left: '50%', right: 0, top: 0, bottom: 0, backgroundColor: t.floor }} />
         {[a, b].map((d) => <View key={d.id} style={{ flex: 1, justifyContent: 'flex-end', overflow: 'hidden' }}><Tap accessibilityLabel={`${d.name}. Aç`} onPress={() => setOpen(d.id)}><Bust id={d.face} team={v.me.key} width={width / 2} height={face} fade={!!d.injured} /></Tap></View>)}
         <View style={{ position: 'absolute', left: S.edge, right: 4, top: top + 4, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pointerEvents: 'box-none' }}>
@@ -79,6 +82,7 @@ export default function Squad() {
         <T c={t.onSecond} style={{ fontFamily: F.wide, fontSize: 36, lineHeight: 40, letterSpacing: -1 }}>{overall(a)}</T><View style={{ width: 16 }} /><T c={t.onSecond} style={{ fontFamily: F.wide, fontSize: 36, lineHeight: 40, letterSpacing: -1 }}>{overall(b)}</T>
         <View style={{ flex: 1, alignItems: 'flex-end' }}><T c={t.onSecond} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18 }}>{b.name.split(' ')[0]}, {b.age}</T><T c={t.onSecond} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.wideBold, fontSize: 17.5, lineHeight: 22 }}>{lastName(b.name)}</T></View>
       </View>
+      </>}>
       <Band style={{ paddingTop: 14, paddingBottom: 16 }}><Duel a={a} b={b} /><View style={{ flexDirection: 'row', gap: 14, marginTop: 14 }}>{button(a)}{button(b)}</View></Band>
       <Band tone="asphalt" title="Yedekler">
         <View style={{ flexDirection: 'row', gap: 14 }}>
@@ -122,6 +126,6 @@ export default function Squad() {
       <Sheet open={role !== null} onClose={() => setRole(null)} title={role ? ROLE_LABEL[role] : ''} note={role ? ROLE_TEXT[role] : ''} foot={<><Btn label={staff ? 'Daha iyisini ara' : 'Pazarda ara'} onPress={() => { setRole(null); router.push({ pathname: '/pazar', params: { tab: 'staff' } }); }} />{staff ? <Btn label="Yolları ayır" kind="quiet" size="s" onPress={() => { setRole(null); void act({ do: 'fire', person: staff.id }); }} /> : null}</>}>
         {staff ? <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}><Face id={staff.face} team={v.me.key} size={96} /><View style={{ flex: 1 }}><T v="h2">{staff.name}</T><T c={C.ink2}>{staff.age} yaşında. Yetkinliği {staff.skill}. Yarış başına {money(staff.wage)}.</T></View></View> : <T>Bu koltuk boş. Takım bu işi idare ediyor ama kazancı kaçırıyorsun.</T>}
       </Sheet>
-    </ScrollView>
+    </Page>
   );
 }

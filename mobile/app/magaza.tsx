@@ -1,9 +1,8 @@
 /** The shop. It sells time and comfort, never speed: that sentence stands on the page. */
 import { useEffect, useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { JETON_PER_AD, PACKS, num } from '@pitwall/shared';
 import { post } from '@/api/client';
 import { watchAd } from '@/lib/ads';
@@ -13,7 +12,8 @@ import { CoinStack } from '@/scene/coins';
 import { C, F, S, useTheme } from '@/theme';
 import { Coin } from '@/ui/bits';
 import { Kerb, Paint } from '@/ui/marks';
-import { Band, Head, TopCap } from '@/ui/screen';
+import { usePage } from '@/ui/layout';
+import { Band, Head, Page } from '@/ui/screen';
 import { Btn, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { say } from '@/ui/toast';
@@ -22,8 +22,7 @@ import { needHome } from '@/ui/need';
 function Shop() {
   const t = useTheme();
   const router = useRouter();
-  const { width } = useWindowDimensions();
-  const { bottom } = useSafeAreaInsets();
+  const page = usePage(false, 0.5);
   const { home, refresh, setJeton } = useSession();
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
@@ -56,24 +55,23 @@ function Shop() {
     void refresh();
   };
   const ready = ads.ticket >= ads.ticketOf;
-  const w = (width - S.edge * 2 - 3 * 10) / 4;
+  const w = (page.head - S.edge * 2 - 3 * 10) / 4;
   return (
-    <View style={{ flex: 1 }}>
-    <ScrollView style={{ flex: 1, backgroundColor: C.sheet }} bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottom + 24 }}>
+    <Page share={0.5} head={
       <Head title="Mağaza" close right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Coin size={24} /><T c={t.on} style={{ fontFamily: F.wideBold, fontSize: 24, lineHeight: 29 }}>{num(jeton)}</T></View>} style={{ paddingBottom: 0 }}>
-        <View style={{ marginHorizontal: -S.edge, paddingHorizontal: S.edge, paddingTop: 22 }}>
-          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 124, backgroundColor: t.floor }} />
+        <View style={{ marginHorizontal: -S.edge, paddingHorizontal: S.edge, paddingTop: 22, marginTop: 'auto' }}>
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 118, backgroundColor: t.floor }} />
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
             {PACKS.map((p, i) => (
               <Tap key={p.sku} feel="light" disabled={!!busy} accessibilityLabel={`${p.jeton} jeton, ${prices[p.sku] ?? p.tl}`} onPress={() => void pay(p.sku)} style={{ width: w, alignItems: 'center', paddingBottom: 14 }}>
-                <CoinStack n={[2, 7, 14, 27][i]} width={w * 0.92} />
+                <CoinStack n={[2, 7, 14, 27][i]} width={page.wide ? Math.min(w * 0.92, (page.height - 176) / 3.1) : w * 0.92} />
                 <T c="#FFFFFF" style={{ fontFamily: F.wideBold, fontSize: 18, lineHeight: 23, marginTop: 9 }}>{num(p.jeton)}</T>
                 <View style={{ alignSelf: 'stretch', height: 44, borderRadius: 6, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginTop: 8 }}><T tab numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.tightBold, fontSize: 17 }}>{busy === p.sku ? 'Bekle' : prices[p.sku] ?? p.tl}</T></View>
               </Tap>
             ))}
           </View>
         </View>
-      </Head>
+      </Head>}>
       <Band style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 16, paddingBottom: 16 }}>
         <View style={{ flex: 1 }}><T v="h2">Bedava {JETON_PER_AD} jeton</T><T v="small" c={C.ink2} style={{ fontSize: 14 }}>{ads.jetonLeft ? `Bugün ${ads.jetonLeft} reklam hakkın var` : 'Bugünkü hakkın doldu, yarın yine gel'}</T></View>
         <Btn label={busy === 'jeton' ? 'Açılıyor' : 'İzle'} kind="quiet" size="s" wide={false} icon={<Film color={ads.jetonLeft ? C.ink : C.ink3} />} disabled={!!busy || ads.jetonLeft <= 0} onPress={() => void film('jeton')} style={{ paddingHorizontal: 24 }} />
@@ -100,9 +98,7 @@ function Shop() {
         <Btn label={home.slots >= home.maxSlots ? 'Hepsi açık' : 'Yeni yuva aç'} note={home.slots >= home.maxSlots ? ' ' : `${home.prices.slot} jeton`} kind="quiet" style={{ marginTop: 14 }} disabled={!!busy || home.slots >= home.maxSlots || jeton < home.prices.slot} onPress={() => void slot()} />
       </Band>
       <T c={C.ink2} style={{ paddingHorizontal: S.edge, paddingTop: 18 }}>Jeton silinmez ve arabanı hızlandırmaz: yalnız zaman ve yer kazandırır. Sezon sonu, lider primi ve yedi günlük seri de jeton getirir.</T>
-    </ScrollView>
-    <TopCap />
-    </View>
+    </Page>
   );
 }
 const Film = ({ color }: { color: string }) => <Svg width={24} height={18} viewBox="0 0 24 18"><Path d="M3 0h18a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3V3a3 3 0 0 1 3-3zM9.5 4.6v8.8l7.4-4.4z" fill={color} fillRule="evenodd" /></Svg>;

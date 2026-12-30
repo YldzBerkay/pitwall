@@ -2,10 +2,10 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { View } from 'react-native';
 import Svg, { Circle, G, Path, Text as SvgText } from 'react-native-svg';
-import { outlineOf, pointAt, teamInfo, trackOf } from '@pitwall/shared';
+import { outlineOf, pointAt, trackOf } from '@pitwall/shared';
 import type { LapFrame, LiveView } from '@pitwall/shared';
 import { serverNow } from '@/store/session';
-import { C, F, themeOf } from '@/theme';
+import { F, onNight, themeOf } from '@/theme';
 
 export function RaceMap({ live, frames, width, height, me }: { live: LiveView; frames: LapFrame[]; width: number; height: number; me: string }) {
   const track = trackOf(live.track);
@@ -48,7 +48,7 @@ export function RaceMap({ live, frames, width, height, me }: { live: LiveView; f
     <View style={{ height, width }} accessibilityLabel={`${track.name} haritası`}>
       <Svg width={width} height={height} viewBox="-5 1 110 98" preserveAspectRatio="xMidYMid meet">
         <Path d={path} fill="none" stroke={wet ? '#3E6CA8' : '#5A5E67'} strokeWidth={5.6} strokeLinejoin="round" /><Path d={path} fill="none" stroke={wet ? '#1D3557' : '#2A2D33'} strokeWidth={4.4} strokeLinejoin="round" />
-        {spots.filter((q) => q.team !== me).reverse().map((q) => <Circle key={q.car} cx={q.at[0]} cy={q.at[1]} r={2.1} fill={teamInfo(q.team).primary} stroke={C.night} strokeWidth={0.6} />)}
+        {spots.filter((q) => q.team !== me).reverse().map((q) => <Circle key={q.car} cx={q.at[0]} cy={q.at[1]} r={2.1} fill={onNight(q.team, mine.night)} stroke={mine.night} strokeWidth={0.6} />)}
         {spots.filter((q) => q.team === me).reverse().map((q) => (
           <G key={q.car}><Circle cx={q.at[0]} cy={q.at[1]} r={5} fill={mine.main} stroke="#FFFFFF" strokeWidth={1} />{place.has(q.car) && <SvgText x={q.at[0]} y={q.at[1] + 2.1} textAnchor="middle" fontFamily={F.wideBold} fontSize={5.8} fill={mine.on}>{place.get(q.car)}</SvgText>}</G>
         ))}

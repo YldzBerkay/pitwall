@@ -16,6 +16,8 @@ import type {
 } from './types';
 
 export const POINTS = [25, 18, 15, 12, 10, 8, 6, 4, 2, 1] as const;
+/** When the teams have voted for points down to twelfth. */
+export const POINTS_12 = [25, 18, 15, 12, 10, 8, 6, 5, 4, 3, 2, 1] as const;
 export const COMPOUNDS: readonly Compound[] = ['soft', 'medium', 'hard', 'inter', 'wet'];
 export const COMPOUND_LABEL: Record<Compound, string> = { soft: 'Yumuşak', medium: 'Orta', hard: 'Sert', inter: 'Geçiş', wet: 'Yağmur' };
 export const PACE_LABEL: Record<PaceMode, string> = { save: 'Koru', normal: 'Tempo', push: 'Saldır' };
@@ -66,8 +68,11 @@ export function basePace(e: Pick<Entry, 'axes' | 'driver' | 'setup' | 'condition
   return K_CAR * (100 - trackScore(e.axes, track)) + K_DRIVER * (100 - d.skills.pace) - (d.form - 50) * 0.000018 + (1 - e.setup) * 0.0062 + (100 - e.condition) * 0.00005 + tired;
 }
 
+/** New parts break more often than proven ones. 82, the usual trust of a car that has run a while, counts as one. */
+export const trustRisk = (trust: number): number => clamp(1 + (82 - trust) * 0.017, 0.7, 2.1);
+
 /** Some days the car is simply better or worse than on paper: tenths of a percent, the same in qualifying and the race. */
-export const dayForm = (seed: number, e: Pick<Entry, 'car' | 'team'>): number => gauss(rng(mix(seed, 'day', e.team))) * 0.0011 + gauss(rng(mix(seed, 'day', e.car))) * 0.0007;
+export const dayForm = (seed: number, e: Pick<Entry, 'car' | 'team'>): number => gauss(rng(mix(seed, 'day', e.team))) * 0.0014 + gauss(rng(mix(seed, 'day', e.car))) * 0.0008;
 
 const interp = (list: number[], u: number): number => {
   const x = clamp(u, 0, 0.9999) * (list.length - 1);
@@ -333,7 +338,7 @@ export function runRace(recipe: RaceRecipe, orders: readonly LiveOrder[] = [], u
           events.push({ lap, kind: x.out, car: x.e.car });
         }
       }
-      if (!x.out && d[5] < (0.082 / laps) * Math.max(0.25, 2.1 - x.e.axes.reliability / 50) * (1 + (100 - x.e.condition) / 45) * PACE_RISK[x.mode] ** 0.5) {
+      if (!x.out && d[5] < (0.082 / laps) * Math.max(0.25, 2.1 - x.e.axes.reliability / 50) * (1 + (100 - x.e.condition) / 45) * trustRisk(x.e.trust) * PACE_RISK[x.mode] ** 0.5) {
         x.out = 'mechanical';
         x.outLap = lap;
         events.push({ lap, kind: 'mechanical', car: x.e.car });
@@ -544,7 +549,7 @@ export function runRace(recipe: RaceRecipe, orders: readonly LiveOrder[] = [], u
   const gridOf = new Map(recipe.grid.map((c, i) => [c, i + 1]));
   const rows = [...field, ...order.filter((x) => x.out).sort((a, b) => b.outLap - a.outLap)].map((x, i): RaceResultRow => ({
     car: x.e.car, team: x.e.team, driverId: x.e.driver.id, driver: x.e.driver.name, face: x.e.driver.face, grid: gridOf.get(x.e.car)!, pos: i + 1,
-    gap: x.out ? null : round2(x.t - win), laps: x.out ? x.outLap : laps, points: x.out ? 0 : POINTS[i] ?? 0, stops: x.used,
+    gap: x.out ? null : round2(x.t - win), laps: x.out ? x.outLap : laps, points: x.out ? 0 : (recipe.points ?? POINTS)[i] ?? 0, stops: x.used,
     best: x.best === Infinity ? 0 : round2(x.best), status: x.out ?? 'finished',
   }));
   if (field[0]) events.push({ lap: laps, kind: 'flag', car: field[0].e.car, other: field[1]?.e.car, value: round2((field[1]?.t ?? win) - win) });

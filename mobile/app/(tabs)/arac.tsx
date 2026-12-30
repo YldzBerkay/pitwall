@@ -2,7 +2,6 @@ import { useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Trash2 } from 'lucide-react-native';
-import Animated, { useAnimatedScrollHandler } from 'react-native-reanimated';
 import Svg, { Circle, Line as SvgLine } from 'react-native-svg';
 import {
   APPROACH, AXES, AXIS_LABEL, K_CAR, MAX_LEVEL, PART_LABEL, PHASES, PHASE_LEVELS, QUEUE_FACTORY, TEST_COST, axesOf, behindBest, copyShare, money, need, num, partCost, partGain, partHours, partSlots, partYield, phaseOf, trackOf, tunnelShare,
@@ -10,7 +9,7 @@ import {
 import type { Approach, League, PartKey } from '@pitwall/shared';
 import { sfx } from '@/lib/sfx';
 import { useStage } from '@/scene/stage';
-import { stageScroll, useStageHeight } from '@/screens/stage-layer';
+import { StagePage } from '@/screens/stage-page';
 import { useLeague, useView } from '@/store/league';
 import { C, F, S, useTheme } from '@/theme';
 import { Bar, Line, TrackLine } from '@/ui/bits';
@@ -77,12 +76,10 @@ export default function CarScreen() {
   const v = useView();
   const t = useTheme();
   const router = useRouter();
-  const h = useStageHeight('arac');
   const act = useLeague((s) => s.act);
   const busy = useLeague((s) => s.busy);
   const part: PartKey = useStage((s) => s.focus) ?? 'floor';
   const [way, setWay] = useState<Approach>('normal');
-  const scroll = useAnimatedScrollHandler((e) => { stageScroll.value = e.contentOffset.y; });
   const { me } = v;
   const { level, xp } = me.car[part];
   const phase = phaseOf(level);
@@ -111,7 +108,7 @@ export default function CarScreen() {
     }
   };
   return (
-    <Animated.ScrollView onScroll={scroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} style={{ flex: 1, backgroundColor: C.sheet }} contentContainerStyle={{ paddingTop: h, paddingBottom: 30 }}>
+    <StagePage tab="arac">
       <Band first>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
           <T style={{ fontFamily: F.wideBold, fontSize: 26, lineHeight: 30, letterSpacing: -0.5 }}>{level}. seviye</T>
@@ -185,6 +182,6 @@ export default function CarScreen() {
         </Band>
       )}
       <Band tone="sheet"><Btn label="Reklam alanlarını yönet" kind="quiet" onPress={() => router.push('/sponsor')} /></Band>
-    </Animated.ScrollView>
+    </StagePage>
   );
 }

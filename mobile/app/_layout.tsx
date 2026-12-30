@@ -6,6 +6,7 @@ import { StatusBar } from 'expo-status-bar';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import { SafeAreaProvider } from 'react-native-safe-area-context';
 import { finishOpenPurchases } from '@/lib/iap';
+import { holdScreen } from '@/lib/turn';
 import { useLeague } from '@/store/league';
 import { useSession } from '@/store/session';
 import { C, ThemeContext, themeOf } from '@/theme';
@@ -20,6 +21,8 @@ export default function Root() {
   });
   const ready = useSession((s) => s.ready);
   const token = useSession((s) => s.token);
+  const turn = useSession((s) => s.settings.turn);
+  useEffect(() => { if (ready) void holdScreen(turn); }, [ready, turn]);
   const team = useLeague((s) => s.view?.me.key ?? null);
   const theme = themeOf(team);
   const up = ready && (fonts || !!broken);

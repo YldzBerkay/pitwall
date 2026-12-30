@@ -1,6 +1,6 @@
 /** What floats over the garage: whose it is, what it owns, and what is waiting to be opened. */
 import { useState } from 'react';
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
@@ -11,6 +11,7 @@ import { useView } from '@/store/league';
 import { useSession } from '@/store/session';
 import { F, S, useTheme } from '@/theme';
 import { Coin } from '@/ui/bits';
+import { useColumn } from '@/ui/layout';
 import { Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { Parcels, parcelTitle } from './parcels';
@@ -19,8 +20,8 @@ export function GarageOverlay({ height }: { height: number }) {
   const v = useView();
   const t = useTheme();
   const router = useRouter();
-  const { top } = useSafeAreaInsets();
-  const { width } = useWindowDimensions();
+  const top = Math.max(useSafeAreaInsets().top, 6);
+  const width = useColumn();
   const { home } = useSession();
   const spots = useStage((s) => s.anchors?.parts);
   const [open, setOpen] = useState(false);

@@ -5,9 +5,9 @@
  * through `act`. It weighs what a move brings on the next circuits against
  * what it costs; `botSkill` blurs that judgement and `bot` (its style) bends it.
  */
-import { AXIS_PARTS, MAX_LEVEL, axesOf, need, partGain } from './car';
+import { AXIS_PARTS, MAX_LEVEL, axesOf, leanWish, need, partGain, trustOf } from './car';
 import {
-  HOUR, MAX_FACILITY, SKILL_WEIGHT, buildCost, driverValue, overall, partCost, partHours, partSlots, prizeOf, repairCost, trainGain, valueOfPerson,
+  FUTURE_FROM, HOUR, MAX_FACILITY, SKILL_WEIGHT, buildCost, driverValue, overall, partCost, partHours, partSlots, prizeOf, repairCost, trainGain, valueOfPerson,
 } from './economy';
 import { act, MAX_DRIVERS } from './act';
 import { roundNow, seatDrivers, standingOf } from './league';
@@ -17,11 +17,11 @@ import { lapWetness, strategies } from './race';
 import { teamInfo } from './teams';
 import { trackOf } from './tracks';
 import { FACILITIES, PARTS, SETUP, SKILLS } from './types';
-import type { Approach, DriverPlan, FacilityKey, League, PartKey, SetupKey, SponsorDeal, TeamState } from './types';
+import type { Approach, DriverPlan, FacilityKey, League, Lean, PartKey, SetupKey, SponsorDeal, TeamState } from './types';
 
 /** How often a bot looks in per waking hour, and at night. */
-const WAKE = 0.06;
-const WAKE_SKILL = 0.11;
+const WAKE = 0.07;
+const WAKE_SKILL = 0.15;
 const NIGHT = 0.015;
 
 const roundsLeft = (l: League): number => l.rounds.length - l.now;
@@ -41,10 +41,30 @@ function partWorth(l: League, part: PartKey): number {
   return sum / Math.max(weight, 0.01);
 }
 
+/** The character the next five circuits want from a part; a dull bot sometimes does not look. */
+export function leanFor(l: League, part: PartKey, look = 5): Lean {
+  const wish = leanWish(part, l.rounds.slice(l.now, l.now + look).map((x) => trackOf(x.track)));
+  return wish > 0.12 ? 1 : wish < -0.12 ? -1 : 0;
+}
+
+/** Does this team put a bench aside for next season? The end of the season, a goal out of reach and a title that is safe all speak for it. */
+function thinksAhead(l: League, t: TeamState, r: Rand): boolean {
+  const n = l.now + 1;
+  if (n < FUTURE_FROM || t.jobs.some((j) => j.kind === 'future')) return false;
+  const left = roundsLeft(l);
+  const place = standingOf(l, t.key);
+  if (left <= 2) return r() < 0.9;
+  if (left <= 5) return r() < 0.5;
+  if (n < l.rounds.length / 2) return false;
+  const lost = place > t.goal + 2;
+  return r() < (lost ? 0.3 : t.bot === 'steady' || t.bot === 'builder' ? 0.14 : 0.07);
+}
+
 function parts(l: League, t: TeamState, r: Rand, at: number): void {
   const slots = partSlots(t.facilities.factory);
+  if (thinksAhead(l, t, r) && t.money > 3) act(l, t.key, { do: 'future', approach: r() < 0.5 ? 'safe' : 'normal' }, at);
   for (let guard = 0; guard < slots; guard++) {
-    const busy = t.jobs.filter((j) => j.kind === 'part');
+    const busy = t.jobs.filter((j) => j.kind === 'part' || j.kind === 'future');
     if (busy.length >= slots) return;
     const behind = standingOf(l, t.key) - t.goal;
     const scored = PARTS.filter((p) => t.car[p].level < MAX_LEVEL && !busy.some((j) => j.part === p)).map((p) => {
@@ -57,7 +77,7 @@ function parts(l: League, t: TeamState, r: Rand, at: number): void {
     const { p } = scored[0];
     const approach: Approach = t.bot === 'racer' && behind > 0 ? (r() < 0.6 ? 'bold' : 'normal') : t.bot === 'steady' || behind < -1 ? (r() < 0.5 ? 'safe' : 'normal') : r() < 0.2 ? 'bold' : r() < 0.25 ? 'safe' : 'normal';
     if (t.money - partCost(t.car[p].level, approach) < reserve) return;
-    if (!act(l, t.key, { do: 'part', part: p, approach }, at).ok) return;
+    if (!act(l, t.key, { do: 'part', part: p, approach, lean: r() < 0.35 + t.botSkill * 0.6 ? leanFor(l, p) : 0 }, at).ok) return;
   }
 }
 
@@ -85,8 +105,9 @@ function build(l: League, t: TeamState, r: Rand, at: number): void {
     const back = f === 'marketing' ? left * 0.62 : left * 0.42 * use[f];
     return { f, cost, s: (back / cost) * (1 + gauss(r) * 0.25 * (1.2 - t.botSkill)) };
   }).sort((x, y) => y.s - x.s)[0];
-  const patience = t.bot === 'builder' ? 0.8 : 1.05;
-  if (best && best.s > patience && t.money > best.cost + 3.5) act(l, t.key, { do: 'build', facility: best.f }, at);
+  // Money that lies about is worth nothing in the winter: the fuller the till, the sooner a wall goes up.
+  const patience = (t.bot === 'builder' ? 0.8 : 1.05) * (t.money > 26 ? 0.2 : t.money > 15 ? 0.5 : 1);
+  if (best && left > 2 && best.s > patience && t.money > best.cost + 3.5) act(l, t.key, { do: 'build', facility: best.f }, at);
 }
 
 /** What a deal should bring over its life, given where this team usually finishes. */
@@ -114,12 +135,14 @@ function market(l: League, t: TeamState, r: Rand, at: number): void {
   const [a, b] = seatDrivers(t);
   const weaker = overall(a) < overall(b) ? a : b;
   const keep = t.bot === 'trader' ? 3.5 : 5;
+  // With a full till a place on the grid is worth more than the money.
+  const rich = Math.max(0, Math.min(1, (t.money - 14) / 24));
   const free = t.money - keep;
   const drivers = l.market.filter((m) => m.person.kind === 'driver' && m.seller !== t.key).map((m) => {
     const d = m.person as typeof weaker;
     const better = overall(d) - overall(weaker);
     // A place gained is worth money every race that is left; a young one keeps its price.
-    const earns = better * 0.055 * left * (prizeOf(5, false) - prizeOf(12, false)) + (d.potential - overall(d)) * (t.bot === 'talent' ? 0.32 : 0.12);
+    const earns = better * (0.055 + rich * 0.09) * left * (prizeOf(5, false) - prizeOf(12, false)) + (d.potential - overall(d)) * (t.bot === 'talent' ? 0.32 : 0.12);
     const resale = (t.bot === 'trader' ? 0.92 : 0.6) * driverValue(d) + (better > 0 ? 0.35 * driverValue(weaker) : 0);
     return { m, d, better, s: (earns + resale - m.price) * (1 + gauss(r) * 0.2 * (1.3 - t.botSkill)) };
   }).filter((x) => x.s > 0.4 && x.m.price <= free && (x.better >= 2 || (t.bot === 'trader' && x.m.price < driverValue(x.d) * 0.93) || (t.bot === 'talent' && x.d.age <= 22 && x.d.potential >= 84))).sort((x, y) => y.s - x.s);
@@ -152,7 +175,7 @@ function weekend(l: League, t: TeamState, r: Rand, at: number): void {
   const round = roundNow(l);
   for (const s of [0, 1, 2] as const) {
     if (at < round.practice[s] || t.knowledge.runs.some((x) => x.session === s)) continue;
-    act(l, t.key, { do: 'practice', session: s, program: s === 1 && t.bot !== 'steady' ? 'long' : s === 2 && t.knowledge.setup > 85 ? 'parts' : 'setup' }, at);
+    act(l, t.key, { do: 'practice', session: s, program: s > 0 && trustOf(t.car) < 58 ? 'parts' : s === 1 && t.bot !== 'steady' ? 'long' : s === 2 && t.knowledge.setup > 80 ? 'parts' : 'setup' }, at);
   }
   // Two hours before qualifying the plan is written.
   if (t.plan.own || at < round.qualiAt - 2.5 * HOUR) return;
@@ -176,6 +199,16 @@ function weekend(l: League, t: TeamState, r: Rand, at: number): void {
   act(l, t.key, { do: 'plan', quali, drivers: plans }, at);
 }
 
+/** A bot that wants a driver from somebody who is really playing says so, with a fair price. */
+function courting(l: League, t: TeamState, r: Rand, at: number): void {
+  if (l.step !== 0 || roundsLeft(l) < 4 || t.drivers.length >= MAX_DRIVERS || r() > 0.05 || l.bids.some((b) => b.from === t.key)) return;
+  const [a, b] = seatDrivers(t);
+  const weak = Math.min(overall(a), overall(b));
+  const wish = Object.values(l.teams).filter((x) => x.userId && x.drivers.length > 2).flatMap((x) => x.drivers.map((d) => ({ x, d }))).filter(({ d }) => overall(d) >= weak + 2 && !d.injured)
+    .map(({ x, d }) => ({ x, d, price: round2(driverValue(d) * (1.08 + r() * 0.24)) })).filter((q) => q.price < t.money - 5).sort((p, q) => overall(q.d) - overall(p.d))[0];
+  if (wish) act(l, t.key, { do: 'bid', team: wish.x.key, person: wish.d.id, price: wish.price }, at);
+}
+
 /** A bot that likes a fight sometimes looks into the garage of the team just ahead. */
 function spying(l: League, t: TeamState, r: Rand, at: number): void {
   if (t.bot !== 'racer' && t.bot !== 'trader') return;
@@ -193,6 +226,7 @@ export function botTurn(l: League, t: TeamState, at: number): void {
   // Big teams have more people at work.
   const awake = hour >= 8 ? (WAKE + WAKE_SKILL * t.botSkill) * (1.5 - t.expected * 0.055) : NIGHT;
   if (!soon && r() > awake) return;
+  if (t.choice && t.choice.pick === null && t.choice.round === l.now + 1) act(l, t.key, { do: 'choose', pick: r() < 0.5 ? 0 : 1 }, at);
   repairs(l, t, at);
   sponsors(l, t, r, at);
   parts(l, t, r, at);
@@ -200,6 +234,7 @@ export function botTurn(l: League, t: TeamState, at: number): void {
   build(l, t, r, at);
   if (r() < 0.45) market(l, t, r, at);
   spying(l, t, r, at);
+  courting(l, t, r, at);
   weekend(l, t, r, at);
 }
 
@@ -212,7 +247,7 @@ export function assistantTurn(l: League, t: TeamState, at: number): void {
   if (r() < 0.12) {
     repairs(l, t, at);
     const cheap = PARTS.filter((p) => t.car[p].level < MAX_LEVEL && !t.jobs.some((j) => j.part === p)).sort((a, b) => t.car[a].level - t.car[b].level)[0];
-    if (cheap && t.money > partCost(t.car[cheap].level, 'safe') + 4 && !t.jobs.some((j) => j.kind === 'part')) act(l, t.key, { do: 'part', part: cheap, approach: 'safe' }, at);
+    if (cheap && t.money > partCost(t.car[cheap].level, 'safe') + 4 && !t.jobs.some((j) => j.kind === 'part' || j.kind === 'future')) act(l, t.key, { do: 'part', part: cheap, approach: 'safe' }, at);
     for (const o of t.offers.filter((x) => x.type === 'fixed')) if (!t.sponsors[o.zone]) act(l, t.key, { do: 'sign', offer: o.id }, at);
   }
   // None of this counts as the player having been here.

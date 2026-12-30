@@ -1,15 +1,14 @@
 /** The race, live. Night, broadcast, five minutes; the whole league sees the same lap at the same moment. */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { ScrollView, View, useWindowDimensions } from 'react-native';
+import { ScrollView, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useKeepAwake } from 'expo-keep-awake';
 import * as Speech from 'expo-speech';
 import { StatusBar } from 'expo-status-bar';
 import { Volume2, VolumeX } from 'lucide-react-native';
-import Animated, { FadeInDown } from 'react-native-reanimated';
+import Animated, { FadeInDown, LinearTransition } from 'react-native-reanimated';
 import Svg, { Path } from 'react-native-svg';
-import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { COMPOUNDS, COMPOUND_LABEL, PRESENTERS, code, lastName, num, teamInfo, trackOf } from '@pitwall/shared';
+import { COMPOUNDS, COMPOUND_LABEL, PRESENTERS, code, lastName, num, trackOf } from '@pitwall/shared';
 import type { Compound, Flag, LapFrame, Line, LiveView, PaceMode } from '@pitwall/shared';
 import { get, post } from '@/api/client';
 import type { LeagueBody, LiveBody } from '@/api/types';
@@ -19,16 +18,17 @@ import { Bust, Face } from '@/scene/portrait';
 import { RaceMap } from '@/screens/race-map';
 import { useLeague, useView } from '@/store/league';
 import { serverNow, useSession } from '@/store/session';
-import { C, F, TYRE, themeOf } from '@/theme';
+import { C, F, TYRE, onNight, themeOf } from '@/theme';
 import { Seg, Tyre } from '@/ui/bits';
 import { Board, Paint } from '@/ui/marks';
+import { useLayout } from '@/ui/layout';
 import { Btn, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { clock, useNow } from '@/ui/time';
 import { say } from '@/ui/toast';
 import { needLeague } from '@/ui/need';
 
-const FLAG: Record<Flag, { text: string; c: string }> = { green: { text: 'Yeşil bayrak', c: '#1C9A54' }, yellow: { text: 'Sarı bayrak', c: C.boardInk }, vsc: { text: 'Sanal güvenlik aracı', c: C.boardInk }, sc: { text: 'Güvenlik aracı', c: C.boardInk }, red: { text: 'Kırmızı bayrak', c: '#E5342B' } };
+const FLAG: Record<Flag, { text: string; c: string }> = { green: { text: 'Yeşil bayrak', c: '#1C9A54' }, yellow: { text: 'Sarı bayrak', c: C.warn }, vsc: { text: 'Sanal güvenlik aracı', c: C.warn }, sc: { text: 'Güvenlik aracı', c: C.warn }, red: { text: 'Kırmızı bayrak', c: '#E5342B' } };
 const ROW = 22;
 
 /** Collects the race as it comes. The server only tells what has already been driven. */
@@ -68,6 +68,7 @@ function useLive(id: string) {
 function Command({ car, live, frame }: { car: 0 | 1; live: LiveView; frame: LapFrame | undefined }) {
   const v = useView();
   const t = themeOf(v.me.key);
+  const side = useLayout().wide;
   const [pit, setPit] = useState(false);
   const [sent, setSent] = useState<Compound | null>(null);
   const mine = live.cars.filter((c) => c.team === v.me.key)[car];
@@ -109,10 +110,10 @@ function Command({ car, live, frame }: { car: 0 | 1; live: LiveView; frame: LapF
           <Tap accessibilityLabel="Vazgeç" onPress={() => setPit(false)} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center' }}><Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M5 5l14 14M19 5L5 19" stroke={t.on} strokeWidth={3} /></Svg></Tap>
         </View>
       ) : (
-        <View style={{ flexDirection: 'row', gap: 8 }}>
-          <Seg on="team" items={[{ key: 'save', label: 'Koru' }, { key: 'normal', label: 'Tempo' }, { key: 'push', label: 'Saldır' }]} value={mode} onChange={(m) => void pace(m)} style={{ flex: 1.62 }} />
-          <View style={{ flex: 1 }}>
-            <Tap feel="light" accessibilityLabel={sent ? `${COMPOUND_LABEL[sent]} lastiğe geliyor` : `${lastName(mine.driver)}, pite çağır`} onPress={() => setPit(true)} style={{ height: 48, borderRadius: 6, backgroundColor: sent ? C.boardInk : '#FFFFFF', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7 }}>{sent ? <Tyre c={sent} size={22} /> : null}<T v="strong">{sent ? 'Geliyor' : 'Pite çağır'}</T></Tap>
+        <View style={{ flexDirection: side ? 'column' : 'row', gap: 8 }}>
+          <Seg on="team" items={[{ key: 'save', label: 'Koru' }, { key: 'normal', label: 'Tempo' }, { key: 'push', label: 'Saldır' }]} value={mode} onChange={(m) => void pace(m)} style={side ? undefined : { flex: 1.62 }} />
+          <View style={side ? undefined : { flex: 1 }}>
+            <Tap feel="light" accessibilityLabel={sent ? `${COMPOUND_LABEL[sent]} lastiğe geliyor` : `${lastName(mine.driver)}, pite çağır`} onPress={() => setPit(true)} style={{ height: 48, borderRadius: 6, backgroundColor: sent ? t.second : '#FFFFFF', alignItems: 'center', justifyContent: 'center', flexDirection: 'row', gap: 7 }}>{sent ? <Tyre c={sent} size={22} /> : null}<T v="strong" c={sent ? t.onSecond : C.ink}>{sent ? 'Geliyor' : 'Pite çağır'}</T></Tap>
           </View>
         </View>
       )}
@@ -120,28 +121,46 @@ function Command({ car, live, frame }: { car: 0 | 1; live: LiveView; frame: LapF
   );
 }
 
-function Tower({ live, frame, me, h }: { live: LiveView; frame: LapFrame | undefined; me: string; h: number }) {
+/** The tower. Everybody is always on it. Colour is news here: a tyre ring is painted only for one's own cars, for who is in the pits and for who has just changed. */
+function Tower({ live, frames, me, h }: { live: LiveView; frames: LapFrame[]; me: string; h: number }) {
   const v = useView();
+  const mine = themeOf(me);
+  const frame = frames.at(-1);
   const cars = useMemo(() => new Map(live.cars.map((c) => [c.car, c])), [live.cars]);
   const rows = frame?.rows ?? (v.quali?.rows ?? []).map((q) => [q.car, 0, 0, 0, 0, 0, 0] as const);
-  const mine = themeOf(me);
+  // Three laps back: who has moved since.
+  const old = frames.at(-4);
+  const was = useMemo(() => new Map((old?.rows ?? []).map((r, i) => [r[0], i])), [old]);
+  const size = Math.min(15, h * 0.8);
   return (
-    <View style={{ backgroundColor: C.night2 }} accessibilityLabel="Sıralama">
+    <View style={{ backgroundColor: mine.night2 }} accessibilityLabel="Sıralama">
       {rows.map((r, i) => {
         const c = cars.get(r[0]);
         if (!c) return null;
         const my = c.team === me;
         const out = r[1] < 0;
-        const ink = my ? mine.on : out ? '#7C8088' : C.nightInk;
-        const f = { fontFamily: my ? F.tightBold : F.tight, fontSize: 15, lineHeight: h };
+        const pit = r[6] === 3;
+        const next = rows[i + 1];
+        // Two cars within a second of each other fight: a bracket ties them.
+        const fight = !!frame && !out && !!next && next[1] >= 0 && next[1] - r[1] < 1 && r[6] !== 3 && next[6] !== 3;
+        const from = was.get(r[0]);
+        const moved = from === undefined || out ? 0 : from - i;
+        const ink = my ? mine.on : out ? C.nightInk2 : C.nightInk;
+        const f = { fontFamily: my ? F.tightBold : F.tight, fontSize: size, lineHeight: h };
+        const tyre = TYRE[COMPOUNDS[r[3]]];
+        const loud = my || pit || (!!frame && r[4] <= 2 && r[5] > 0);
+        const gap = r[1] < 1 && i > 0 ? num(r[1], 2) : num(r[1], 1);
         return (
-          <View key={r[0]} style={{ flexDirection: 'row', alignItems: 'center', height: h, paddingLeft: 9, paddingRight: 8, backgroundColor: my ? mine.main : 'transparent' }}>
+          <Animated.View key={r[0]} layout={LinearTransition.duration(260)} style={{ flexDirection: 'row', alignItems: 'center', height: h, paddingLeft: 9, paddingRight: 7, backgroundColor: my ? mine.main : 'transparent' }}>
+            {my && <Paint color="#FFFFFF" w={2} full />}
+            {fight && <View style={{ position: 'absolute', left: 3, top: h * 0.5, height: h, width: 4, borderLeftWidth: 2, borderTopWidth: 2, borderBottomWidth: 2, borderColor: my ? mine.on : C.nightInk2 }} />}
             <T tab c={my ? mine.on : C.nightInk2} style={[f, { width: 18, textAlign: 'right' }]}>{i + 1}</T>
-            <View style={{ width: 4, height: 14, marginHorizontal: 7, backgroundColor: my ? mine.on : teamInfo(c.team).primary }} />
-            <T c={ink} style={[f, { width: 35 }]}>{code(c.driver)}</T>
-            <T tab c={r[6] === 3 ? C.boardInk : ink} numberOfLines={1} style={[f, { width: 47, textAlign: 'right' }]}>{!frame ? '' : out ? (r[6] === 2 ? 'Arıza' : 'Kaza') : r[6] === 3 ? 'Pitte' : i === 0 ? 'Lider' : `+${num(r[1], 1)}`}</T>
-            <View style={{ width: 13, height: 13, borderRadius: 7, marginLeft: 7, borderWidth: 3, borderColor: !frame || out ? 'transparent' : TYRE[COMPOUNDS[r[3]]].c }} />
-          </View>
+            <View style={{ width: 4, height: h * 0.64, marginLeft: 6, marginRight: 6, backgroundColor: my ? mine.on : onNight(c.team, mine.night2) }} />
+            <T c={ink} style={[f, { width: 33 }]}>{code(c.driver)}</T>
+            <T style={{ width: 11, fontSize: size * 0.62, lineHeight: h, textAlign: 'center' }} c={my ? mine.on : moved > 0 ? C.up : C.down}>{moved > 0 ? '▲' : moved < 0 ? '▼' : ''}</T>
+            <T tab c={pit ? (my ? mine.on : '#FFFFFF') : ink} numberOfLines={1} style={[f, pit && { fontFamily: F.tightBold }, { flex: 1, textAlign: 'right' }]}>{!frame ? '' : out ? (r[6] === 2 ? 'Arıza' : 'Kaza') : pit ? 'Pitte' : i === 0 ? 'Lider' : `+${gap}`}</T>
+            <View style={{ width: h * 0.82, height: h * 0.82, borderRadius: h, marginLeft: 5, alignItems: 'center', justifyContent: 'center', borderWidth: loud ? 2 : 0, borderColor: !frame || out ? 'transparent' : tyre.c }}>{frame && !out ? <T c={my ? mine.on : loud ? '#FFFFFF' : C.nightInk2} style={{ fontFamily: F.tightBold, fontSize: size * 0.76, lineHeight: h * 0.7 }}>{tyre.letter}</T> : null}</View>
+          </Animated.View>
         );
       })}
     </View>
@@ -152,8 +171,8 @@ function Live() {
   useKeepAwake();
   const v = useView();
   const router = useRouter();
-  const { top, bottom } = useSafeAreaInsets();
-  const { width, height } = useWindowDimensions();
+  const l = useLayout();
+  const { top, bottom, width, height, wide } = l;
   const { live, frames, lines, over } = useLive(v.id);
   const now = useNow(500);
   const { settings, set } = useSession();
@@ -202,46 +221,71 @@ function Live() {
   }, [live?.rows, settled, endAt, v]);
   const panel = (done ? 88 : 184) + Math.max(bottom, 14);
   const space = height - top - 64 - panel - 14;
-  const rowH = Math.max(18, Math.min(ROW + 4, Math.floor(space / 22)));
-  const right = width - 156 - 14;
-  const mapH = Math.min(220, Math.max(130, space * 0.38));
-  return (
-    <View style={{ flex: 1, backgroundColor: C.night }}>
-      <StatusBar style="light" />
-      <View style={{ marginTop: top + 4, height: 56, flexDirection: 'row', alignItems: 'center', paddingLeft: 9, paddingRight: 2 }}>
-        <Board text={waiting ? clock(start - now) : `${frame?.lap ?? 1}/${live?.laps ?? track.laps}`} size={27} style={{ paddingHorizontal: 0, paddingVertical: 0, paddingTop: 0, paddingBottom: 0, backgroundColor: 'transparent', alignSelf: 'center' }} />
-        <View style={{ width: 28, height: 34, marginLeft: 11, backgroundColor: waiting ? '#E5342B' : flag.c }} />
-        <View style={{ flex: 1, marginLeft: 10 }}>
-          <T v="strong" c={C.nightInk} numberOfLines={1} adjustsFontSizeToFit style={{ lineHeight: 19 }}>{waiting ? 'Formasyon turu' : flag.text}</T>
-          <T v="small" c={C.nightInk2} numberOfLines={1}>{wet >= 0.7 ? 'Sağanak' : wet >= 0.17 ? 'Hafif yağmur' : 'Pist kuru'}</T>
-        </View>
-        <Tap accessibilityLabel={settings.voice ? 'Sesli anlatımı kapat' : 'Sesli anlatımı aç'} onPress={() => set({ voice: !settings.voice })} style={{ width: 42, height: 44, alignItems: 'center', justifyContent: 'center' }}>{settings.voice ? <Volume2 size={23} color={C.boardInk} /> : <VolumeX size={23} color={C.nightInk2} />}</Tap>
-        <Tap accessibilityLabel="Yayını küçült" onPress={leave} style={{ width: 42, height: 44, alignItems: 'center', justifyContent: 'center' }}><Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M5 9l7 7 7-7" fill="none" stroke={C.nightInk} strokeWidth={2.6} /></Svg></Tap>
+  // Sideways the tower has the whole height to itself.
+  const rowH = wide ? Math.max(15, Math.min(24, Math.floor((height - 10) / 22))) : Math.max(18, Math.min(ROW + 4, Math.floor(space / 22)));
+  const towerW = 156;
+  const deck = wide ? Math.round(Math.min(330, Math.max(236, width * 0.3))) : 0;
+  const right = wide ? width - l.left - towerW - deck - l.right - 26 : width - towerW - 14;
+  const mapH = wide ? Math.min(right * 0.72, (height - 60) * 0.56) : Math.min(220, Math.max(130, space * 0.38));
+
+  const alarm = !waiting && !live?.rows && (frame?.flag === 'sc' || frame?.flag === 'vsc' || frame?.flag === 'yellow');
+  const ink = alarm ? C.ink : C.nightInk;
+  const bar = (
+    <View style={{ backgroundColor: alarm ? C.warn : 'transparent', marginTop: wide ? 2 : top + 4, height: wide ? 48 : 56, flexDirection: 'row', alignItems: 'center', paddingLeft: wide ? 0 : 9, paddingRight: 2 }}>
+      <Board text={waiting ? clock(start - now) : `${frame?.lap ?? 1}/${live?.laps ?? track.laps}`} size={wide ? 22 : 27} style={{ paddingHorizontal: 0, paddingVertical: 0, paddingTop: 0, paddingBottom: 0, backgroundColor: 'transparent', alignSelf: 'center' }} />
+      {!alarm && <View style={{ width: wide ? 20 : 28, height: wide ? 28 : 34, marginLeft: 11, backgroundColor: waiting ? '#E5342B' : flag.c }} />}
+      <View style={{ flex: 1, marginLeft: 10 }}>
+        <T v="strong" c={ink} numberOfLines={1} adjustsFontSizeToFit style={{ lineHeight: 19 }}>{waiting ? 'Formasyon turu' : flag.text}</T>
+        <T v="small" c={alarm ? C.ink : C.nightInk2} numberOfLines={1}>{wet >= 0.7 ? 'Sağanak' : wet >= 0.17 ? 'Hafif yağmur' : 'Pist kuru'}</T>
       </View>
-      {live ? (
-        <>
-          <View style={{ flex: 1, flexDirection: 'row', marginTop: 6 }}>
-            <View style={{ width: 156 }}><Tower live={live} frame={frame} me={v.me.key} h={rowH} /></View>
-            <View style={{ flex: 1, marginLeft: 14 }}>
-              <RaceMap live={live} frames={frames} height={mapH} width={right} me={v.me.key} />
-              <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 48, borderBottomWidth: 2, borderBottomColor: C.nightInk, marginRight: 12 }}><Bust id={by.face} team={null} width={52} height={48} style={{ marginLeft: -4 }} /><T c={C.nightInk} numberOfLines={1} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 20, paddingBottom: 6, flex: 1 }}>{by.name}</T></View>
-              <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 9, paddingRight: 12, paddingBottom: 10 }}>
-                {last ? <Animated.View key={last.n} entering={FadeInDown.duration(200)}><T c={C.nightInk} accessibilityLiveRegion="polite" style={{ fontFamily: last.weight === 3 ? F.bold : F.medium, fontSize: last.weight === 3 ? 18.5 : 17, lineHeight: last.weight === 3 ? 23.5 : 22, marginBottom: 10 }}>{last.text}</T></Animated.View> : <T c={C.nightInk2}>Defne ve Kerem yerlerini aldı. Birazdan başlıyoruz.</T>}
-                {older.slice(0, 14).map((l) => <T key={l.n} c={l.weight === 3 ? C.nightInk : C.nightInk2} style={{ fontSize: 14, lineHeight: 19, paddingVertical: 8, borderTopWidth: 1, borderTopColor: C.night3 }}>{l.text}</T>)}
-              </ScrollView>
-            </View>
-          </View>
-          <View style={{ backgroundColor: t.main, paddingHorizontal: 16, paddingTop: 13, height: panel, gap: 13 }}>
-            {done ? <Btn label={settled ? 'Sonuca bak' : 'Hakemler bakıyor'} note={settled ? undefined : `${Math.max(1, Math.ceil((endAt - now) / 1000))} sn`} kind="light" disabled={!settled} onPress={() => void finish()} /> : <><Command car={0} live={live} frame={frame} /><Command car={1} live={live} frame={frame} /></>}
-          </View>
-        </>
-      ) : (
+      <Tap accessibilityLabel={settings.voice ? 'Sesli anlatımı kapat' : 'Sesli anlatımı aç'} onPress={() => set({ voice: !settings.voice })} style={{ width: 42, height: 44, alignItems: 'center', justifyContent: 'center' }}>{settings.voice ? <Volume2 size={23} color={ink} /> : <VolumeX size={23} color={alarm ? C.ink : C.nightInk2} />}</Tap>
+      <Tap accessibilityLabel="Yayını küçült" onPress={leave} style={{ width: 42, height: 44, alignItems: 'center', justifyContent: 'center' }}><Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M5 9l7 7 7-7" fill="none" stroke={ink} strokeWidth={2.6} /></Svg></Tap>
+    </View>
+  );
+  if (!live) {
+    return (
+      <View style={{ flex: 1, backgroundColor: t.night, paddingLeft: l.left, paddingRight: l.right }}>
+        <StatusBar style="light" />
+        {bar}
         <View style={{ flex: 1, justifyContent: 'center', padding: 30, gap: 16 }}>
-          <Face id="p1" team={null} size={96} />
+          {!wide && <Face id="p1" team={null} size={96} />}
           <T v="h1" c={C.nightInk}>{over ? 'Şu an yayın yok' : 'Yayına bağlanıyoruz'}</T>
-          {over ? <><T c={C.nightInk2}>{ENGINEER_NAME} yarıştan beş dakika önce haber verir.</T><Btn label="Son yarışın sonucu" kind="light" onPress={() => void finish()} /></> : null}
+          {over ? <><T c={C.nightInk2}>{ENGINEER_NAME} yarıştan beş dakika önce haber verir.</T><Btn label="Son yarışın sonucu" kind="light" onPress={() => void finish()} style={{ maxWidth: 420 }} /></> : null}
         </View>
-      )}
+      </View>
+    );
+  }
+  const told = (
+    <>
+      <RaceMap live={live} frames={frames} height={mapH} width={right} me={v.me.key} />
+      <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 8, height: 48, borderBottomWidth: 2, borderBottomColor: C.nightInk, marginRight: 12 }}><Bust id={by.face} team={null} width={52} height={48} style={{ marginLeft: -4 }} /><T c={C.nightInk} numberOfLines={1} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 20, paddingBottom: 6, flex: 1 }}>{by.name}</T></View>
+      <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingTop: 9, paddingRight: 12, paddingBottom: 10 }}>
+        {last ? <Animated.View key={last.n} entering={FadeInDown.duration(200)}><T c={C.nightInk} accessibilityLiveRegion="polite" style={{ fontFamily: last.weight === 3 ? F.bold : F.medium, fontSize: last.weight === 3 ? 18.5 : 17, lineHeight: last.weight === 3 ? 23.5 : 22, marginBottom: 10 }}>{last.text}</T></Animated.View> : <T c={C.nightInk2}>Defne ve Kerem yerlerini aldı. Birazdan başlıyoruz.</T>}
+        {older.slice(0, 14).map((x) => <T key={x.n} c={x.weight === 3 ? C.nightInk : C.nightInk2} style={{ fontSize: 14, lineHeight: 19, paddingVertical: 8, borderTopWidth: 1, borderTopColor: t.night3 }}>{x.text}</T>)}
+      </ScrollView>
+    </>
+  );
+  const command = done ? <Btn label={settled ? 'Sonuca bak' : 'Hakemler bakıyor'} note={settled ? undefined : `${Math.max(1, Math.ceil((endAt - now) / 1000))} sn`} kind="light" disabled={!settled} onPress={() => void finish()} />
+    : <><Command car={0} live={live} frame={frame} /><Command car={1} live={live} frame={frame} /></>;
+  if (wide) {
+    return (
+      <View style={{ flex: 1, backgroundColor: t.night, flexDirection: 'row' }}>
+        <StatusBar style="light" hidden />
+        <View style={{ width: l.left + towerW, paddingLeft: l.left, backgroundColor: t.night2, justifyContent: 'center' }}><Tower live={live} frames={frames} me={v.me.key} h={rowH} /></View>
+        <View style={{ width: right, marginLeft: 14, marginRight: 12 }}>{bar}{told}</View>
+        <View style={{ flex: 1, backgroundColor: t.main, paddingLeft: 14, paddingRight: 14 + l.right, paddingTop: 14, paddingBottom: Math.max(bottom, 12), justifyContent: done ? 'flex-end' : 'space-evenly' }}>{command}</View>
+      </View>
+    );
+  }
+  return (
+    <View style={{ flex: 1, backgroundColor: t.night }}>
+      <StatusBar style="light" />
+      {bar}
+      <View style={{ flex: 1, flexDirection: 'row', marginTop: 6 }}>
+        <View style={{ width: towerW }}><Tower live={live} frames={frames} me={v.me.key} h={rowH} /></View>
+        <View style={{ flex: 1, marginLeft: 14 }}>{told}</View>
+      </View>
+      <View style={{ backgroundColor: t.main, paddingHorizontal: 16, paddingTop: 13, height: panel, gap: 13 }}>{command}</View>
     </View>
   );
 }

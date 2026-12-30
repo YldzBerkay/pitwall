@@ -6,6 +6,7 @@ import { useLeague } from '@/store/league';
 import { useSession } from '@/store/session';
 import { StageLayer } from '@/screens/stage-layer';
 import { C } from '@/theme';
+import { useLayout } from '@/ui/layout';
 import { TopCap } from '@/ui/screen';
 
 function Bar({ state, navigation }: { state: { index: number; routes: { key: string; name: string }[] }; navigation: { emit: (e: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented: boolean }; navigate: (name: string) => void } }) {
@@ -53,15 +54,16 @@ export default function Layout() {
   const view = useLeague((s) => s.view);
   const token = useSession((s) => s.token);
   const tab = (useSegments() as string[])[1];
+  const { wide } = useLayout();
   useFresh();
   if (!token || !view) return <Redirect href="/" />;
   return (
     <View style={{ flex: 1 }}>
-      <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.sheet } }} tabBar={(p) => <Bar {...(p as unknown as Parameters<typeof Bar>[0])} />}>
+      <Tabs screenOptions={{ headerShown: false, tabBarPosition: wide ? 'left' : 'bottom', sceneStyle: { backgroundColor: C.sheet } }} tabBar={(p) => <Bar {...(p as unknown as Parameters<typeof Bar>[0])} />}>
         {PLACES.map((x) => <Tabs.Screen key={x.name} name={x.name} />)}
       </Tabs>
       <StageLayer tab={tab} />
-      <TopCap split={tab === 'kadro'} />
+      {!wide && <TopCap split={tab === 'kadro'} />}
     </View>
   );
 }

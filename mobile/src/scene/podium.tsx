@@ -1,15 +1,16 @@
 /** The three on the steps, each step in the colour of its team. */
-import { View, useWindowDimensions } from 'react-native';
+import { View } from 'react-native';
 import { lastName, num, teamInfo } from '@pitwall/shared';
 import type { RaceResultRow } from '@pitwall/shared';
 import { C, F } from '@/theme';
+import { useColumn } from '@/ui/layout';
 import { T } from '@/ui/text';
 import { CAST } from './assets';
 import { Figure } from './figures';
 import { Bust } from './portrait';
 
 export function Podium({ rows }: { rows: RaceResultRow[] }) {
-  const { width } = useWindowDimensions();
+  const width = useColumn();
   const w = (Math.min(width, 520) - 32) / 3;
   const step = [84, 56, 44];
   return (
