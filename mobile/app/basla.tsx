@@ -15,6 +15,7 @@ import { Paint } from '@/ui/marks';
 import { Sheet } from '@/ui/sheet';
 import { Btn, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
+import { say } from '@/ui/toast';
 
 export function Field({ label, ...rest }: { label: string } & React.ComponentProps<typeof TextInput>) {
   return (
@@ -60,6 +61,16 @@ export default function Start() {
     setAsk(null);
     router.replace('/');
   };
+  // The account of this phone comes back by itself; only a phone without one goes on as somebody new.
+  const { secret, guest } = useSession();
+  const play = async () => {
+    if (!secret || !guest) return router.push('/lobi');
+    setBusy(true);
+    const r = await useSession.getState().startAsGuest(guest);
+    setBusy(false);
+    if (!r.ok) return say(r.text, 'bad');
+    router.replace('/');
+  };
   const link = (label: string, go: () => void) => <Tap accessibilityLabel={label} onPress={go} style={{ minHeight: 44, paddingHorizontal: 10, justifyContent: 'center' }}><T c="#FFFFFF" style={{ fontFamily: F.bold, fontSize: 15.5 }}>{label}</T></Tap>;
   const words = (
     <View style={{ gap: l.wide ? 10 : 9 }}>
@@ -71,7 +82,7 @@ export default function Start() {
   const buttons = (
     <View style={{ gap: 4 }}>
       <Animated.View key={team} entering={FadeInUp.duration(260)}><T c="#FFFFFF" style={{ fontFamily: F.wideBold, fontSize: 17, lineHeight: 23, marginBottom: 8 }}>{teamInfo(team).name} patron arıyor</T></Animated.View>
-      <Btn label="Oyna" onPress={() => router.push('/lobi')} kind={t.btn === t.main ? 'main' : 'light'} />
+      <Btn label="Oyna" note={guest ? `${guest} olarak` : undefined} disabled={busy} onPress={() => void play()} kind={t.btn === t.main ? 'main' : 'light'} />
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: l.wide ? 2 : 8 }}>{link('Deneme yarışı', () => router.push('/deneme'))}{link('Kodum var', () => setAsk('code'))}{link('Hesabım var', () => setAsk('account'))}</View>
     </View>
   );

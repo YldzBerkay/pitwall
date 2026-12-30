@@ -12,6 +12,8 @@ interface Session {
   ready: boolean;
   /** This phone's own secret: the guest account hangs on it. */
   secret: string | null;
+  /** The name of the guest account of this phone: after signing out, "Oyna" leads back to it. */
+  guest: string | null;
   token: string | null;
   home: Home | null;
   /** Server clock minus phone clock. */
@@ -54,11 +56,13 @@ export const useSession = create<Session>()(
         return r;
       };
       return {
-        ready: false, secret: null, token: null, home: null, drift: 0, current: null, dropped: false, settings: { sound: true, voice: false, haptics: true, calm: false, notify: true, turn: 'auto' }, seen: [],
+        ready: false, secret: null, guest: null, token: null, home: null, drift: 0, current: null, dropped: false, settings: { sound: true, voice: false, haptics: true, calm: false, notify: true, turn: 'auto' }, seen: [],
         startAsGuest: async (name) => {
           const secret = get().secret ?? random();
           set({ secret });
-          return enter(await post<AuthBody>('/auth/guest', { secret, nicknameBase: name }));
+          const r = enter(await post<AuthBody>('/auth/guest', { secret, nicknameBase: name }));
+          if (r.ok) set({ guest: r.data.user.nicknameBase });
+          return r;
         },
         signIn: async (email, password) => enter(await post<AuthBody>('/auth/password/login', { email: email.trim(), password })),
         register: async (email, password, name) => enter(await post<AuthBody>('/auth/password/register', { email: email.trim(), password, nicknameBase: name })),
@@ -84,7 +88,7 @@ export const useSession = create<Session>()(
     },
     {
       name: 'pitwall-v2', storage: createJSONStorage(() => AsyncStorage),
-      partialize: ({ secret, token, current, settings, seen }) => ({ secret, token, current, settings, seen }),
+      partialize: ({ secret, guest, token, current, settings, seen }) => ({ secret, guest, token, current, settings, seen }),
       // A setting that is new in this version takes its usual value.
       merge: (kept, fresh) => ({ ...fresh, ...(kept as Partial<Session>), settings: { ...fresh.settings, ...((kept as Partial<Session> | undefined)?.settings ?? {}) } }),
       onRehydrateStorage: () => (s) => {

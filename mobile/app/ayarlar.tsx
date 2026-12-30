@@ -47,7 +47,7 @@ function Settings() {
     const r = await post('/me/delete', { confirm: 'SİL' });
     setBusy(false);
     if (!r.ok) return say(r.text, 'bad');
-    useSession.setState({ secret: null });
+    useSession.setState({ secret: null, guest: null });
     out();
   };
   const leave = async () => {

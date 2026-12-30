@@ -97,7 +97,7 @@ export default function Contract() {
           <Tap accessibilityLabel="Geri" onPress={() => router.back()} style={{ width: 44, height: 40, marginLeft: -8, alignItems: 'center', justifyContent: 'center' }}><ChevronLeft size={27} color={t.on} strokeWidth={2.4} /></Tap>
           {l.wide ? <View style={{ flex: 1, flexDirection: 'row', gap: 26, alignItems: 'flex-start' }}><View style={{ flex: 1.15 }}>{paper}</View><View style={{ flex: 1 }}>{form}</View></View> : (
             <>
-              {CAR_STILL[team] && <Image source={CAR_STILL[team]} resizeMode="contain" style={{ width: l.width + 20, height: Math.min(l.width * 0.5, l.height * 0.22), marginLeft: -30, marginBottom: 6 }} />}
+              {CAR_STILL[team] && <Image source={CAR_STILL[team]} resizeMode="contain" style={{ width: l.width + 20, height: Math.min(l.width * 0.42, l.height * 0.15), marginLeft: -30, marginTop: -8, marginBottom: 2 }} />}
               {paper}
               <View style={{ marginTop: 'auto', paddingTop: 22 }}>{form}</View>
             </>
