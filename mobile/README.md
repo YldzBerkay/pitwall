@@ -13,7 +13,7 @@ npm install && npx expo start --port 8090
 Reklam, satın alma ve 3B sahne yerel modül ister, bu yüzden Expo Go yetmez. Simülatör için bir kez:
 
 ```bash
-npx expo run:ios
+npx expo run:ios --port 8090
 ```
 
 Sunucu adresi: `EXPO_PUBLIC_API` verilmişse o, yoksa Metro'nun çalıştığı bilgisayarın 8787 numaralı kapısı.

@@ -31,7 +31,7 @@ cd shared && npm install && cd ../server && npm install && cp .env.example .env 
 cd mobile && npm install && npx expo start --port 8090
 ```
 
-Uygulama açılınca `w` tarayıcıda, `i` iPhone simülatöründe açar (simülatör için önce `npx expo run:ios`). Telefon ve bilgisayar aynı ağdaysa sunucuyu kendisi bulur.
+Uygulama açılınca `w` tarayıcıda, `i` iPhone simülatöründe açar (simülatör için önce `npx expo run:ios --port 8090`). Telefon ve bilgisayar aynı ağdaysa sunucuyu kendisi bulur.
 
 ### Bir gün beklemeden denemek
 
@@ -44,6 +44,12 @@ npm run jump -- yaris
 `yaris` son lige yarıştan 20 saniye öncesini yaşatır. Ötekiler: `siralama`, `seans`, `bitis`, `sezon` ya da dakika sayısı.
 
 ## Sınamak
+
+Sınama veritabanı bir kez kurulur:
+
+```bash
+docker exec pitwall-db createdb -U pitwall pitwall_test
+```
 
 ```bash
 cd shared && npm run typecheck && npm test
