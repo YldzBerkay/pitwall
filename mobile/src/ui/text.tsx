@@ -29,3 +29,6 @@ export interface TProps extends TextProps {
 export function T({ v = 'body', c = C.ink, center, right, tab, style, ...rest }: TProps) {
   return <Text maxFontSizeMultiplier={1.25} {...rest} style={[V[v], { color: c }, center && { textAlign: 'center' }, right && { textAlign: 'right' }, (tab || v === 'cell' || v === 'row') && { fontVariant: ['tabular-nums'] }, style]} />;
 }
+
+/** The largest size at which a line of the wide black face still fits; the same on every platform. */
+export const fit = (text: string, width: number, base: number): number => Math.min(base, Math.floor(width / (Math.max(1, text.length) * 0.69)));

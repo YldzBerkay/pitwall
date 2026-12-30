@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react';
-import { Image, ScrollView, Share, View } from 'react-native';
+import { Image, ScrollView, Share, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { BOT_LABEL, teamInfo, trackOf } from '@pitwall/shared';
@@ -10,7 +10,7 @@ import { C, F, S, useTheme } from '@/theme';
 import { PaintTabs, TeamMark, TrackLine } from '@/ui/bits';
 import { Kerb, Paint } from '@/ui/marks';
 import { Btn, Tap } from '@/ui/tap';
-import { T } from '@/ui/text';
+import { T, fit } from '@/ui/text';
 
 type Tab = 'teams' | 'drivers' | 'calendar';
 const DAY = 86_400_000;
@@ -121,13 +121,14 @@ export default function LeagueScreen() {
   const t = useTheme();
   const code = useLeague((s) => s.code);
   const { top } = useSafeAreaInsets();
+  const { width } = useWindowDimensions();
   const [tab, setTab] = useState<Tab>('teams');
   const humans = v.teams.filter((x) => x.human).length;
   return (
     <ScrollView style={{ flex: 1, backgroundColor: C.sheet }} bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: 26 }}>
       <View style={{ backgroundColor: t.main, paddingTop: top + 4 }}>
         <View style={{ flexDirection: 'row', alignItems: 'center', height: 50, paddingLeft: S.edge, paddingRight: S.edge, gap: 10 }}>
-          <T c={t.on} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit style={{ flex: 1, fontFamily: F.wide, fontSize: 27, lineHeight: 32, letterSpacing: -0.6 }}>{v.config.name}</T>
+          <T c={t.on} accessibilityRole="header" numberOfLines={1} style={{ flex: 1, fontFamily: F.wide, fontSize: fit(v.config.name, width - 150, 27), lineHeight: 32, letterSpacing: -0.6 }}>{v.config.name}</T>
           <T c={t.on} v="small" style={{ fontSize: 14 }}>{v.season}. sezon, {humans} kişi</T>
         </View>
         <Road />

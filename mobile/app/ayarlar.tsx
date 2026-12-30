@@ -51,7 +51,7 @@ function Settings() {
         {ROWS.map((r, i) => (
           <View key={r.key} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
             <View style={{ flex: 1 }}><T v="h3">{r.label}</T><T v="small" c={C.ink2}>{r.note}</T></View>
-            <Switch accessibilityLabel={r.label} value={settings[r.key]} onValueChange={(x) => set({ [r.key]: x })} trackColor={{ true: t.ink, false: '#CFCFC9' }} thumbColor="#FFFFFF" ios_backgroundColor="#CFCFC9" />
+            <Switch accessibilityLabel={r.label} value={settings[r.key]} onValueChange={(x) => set({ [r.key]: x })} trackColor={{ true: t.ink, false: '#CFCFC9' }} thumbColor="#FFFFFF" {...({ activeThumbColor: '#FFFFFF' } as object)} ios_backgroundColor="#CFCFC9" />
           </View>
         ))}
         <Part title="Hesabın"><T>{home?.profile.nickname}</T><T v="small" c={C.ink2} style={{ marginTop: 2 }}>Bu hesap telefonuna bağlı. Uygulamayı silersen misafir hesabın kaybolur.</T></Part>

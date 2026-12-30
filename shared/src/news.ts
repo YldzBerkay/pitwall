@@ -70,7 +70,7 @@ export function reasons(s: RaceSummary, l: League, key: TeamKey): { good: boolea
     const n = lastName(row.driver);
     const ev = s.events.filter((e) => e.car === row.car);
     if (row.status === 'mechanical') out.push({ good: false, w: 9, text: `${n} ${row.laps}. turda arızayla kaldı. Güç ünitesi ve soğutma güçlenirse bu ihtimal azalır.` });
-    else if (row.status !== 'finished') out.push({ good: false, w: 9, text: `${n} ${row.laps}. turda kaza yaptı. Saldırı temposu ve düşük istikrar kaza riskini büyütür.` });
+    else if (row.status !== 'finished') out.push({ good: false, w: 9, text: `${n} ${row.laps}. turda kaza yaptı. Kazada şans payı var; istikrarlı sürücü ve sakin tempo ihtimali düşürür.` });
     const slow = ev.find((e) => e.kind === 'slowPit');
     if (slow) out.push({ good: false, w: 6 + (slow.value ?? 0) * 0.2, text: `${ek(n, 'in')} pit durağı ${(slow.value ?? 0).toFixed(1).replace('.', ',')} saniye sürdü. Pit ekibi çalışması bunu azaltır.` });
     const old = ev.find((e) => e.kind === 'cliff');

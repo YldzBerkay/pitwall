@@ -1,9 +1,9 @@
 /** Writes `src/scene/assets.ts`: the lists of pictures and pages the bundler has to know by name. Run after the art changes: `node scripts/assets.mjs`. */
-import { existsSync, readFileSync, readdirSync, writeFileSync } from 'node:fs';
+import { existsSync, readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs';
 
 const root = new URL('..', import.meta.url).pathname;
 const has = (p) => existsSync(root + p);
-const list = (dir, end = '.webp') => (has(dir) ? readdirSync(root + dir).filter((f) => f.endsWith(end)).sort() : []);
+const list = (dir, end = '.webp') => (has(dir) ? readdirSync(root + dir).filter((f) => f.endsWith(end) && statSync(`${root}${dir}/${f}`).size > 0).sort() : []);
 const req = (p) => `require('../../${p}')`;
 const map = (rows) => `{\n${rows.map(([k, v]) => `  ${/^[a-z]\w*$|^\d+$/i.test(k) ? k : JSON.stringify(k)}: ${v},`).join('\n')}\n}`;
 
@@ -35,7 +35,8 @@ export const GARAGE_STILL: Record<number, ImageSourcePropType> = ${map(garage)};
 export interface Layers { base: ImageSourcePropType; a?: ImageSourcePropType; b?: ImageSourcePropType; s?: ImageSourcePropType }
 export const CAST: Record<string, Layers> = ${map([...cast].filter(([, r]) => r.base).map(([k, r]) => [k, `{ ${Object.entries(r).map(([a, b]) => `${a}: ${b}`).join(', ')} }`]))};
 /** Where the head is on the portrait: x, y, width, height as shares of the picture. */
-export const HEAD: Record<string, [number, number, number, number]> = ${JSON.stringify(Object.fromEntries((Array.isArray(boxes) ? boxes : boxes.people ?? Object.values(boxes)).filter((x) => x?.head).map((x) => [x.id, x.head])))};
+export const HEAD: Record<string, [number, number, number, number]> = ${JSON.stringify(Object.fromEntries((Array.isArray(boxes) ? boxes : boxes.people ?? Object.values(boxes)).filter((x) => x?.head)
+  .map((x) => [x.id, x.head.map((n, i) => (boxes.width ? Math.round((n / (i % 2 ? boxes.height : boxes.width)) * 1000) / 1000 : n))])))};
 `;
 writeFileSync(root + 'src/scene/assets.ts', out);
 console.log(`${cars.length} cars, ${parts.length} parts, ${garage.length} garages, ${cast.size} people`);

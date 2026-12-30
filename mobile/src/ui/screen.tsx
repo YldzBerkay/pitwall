@@ -60,14 +60,14 @@ export function Part({ title, right, children, first, style }: { title?: string;
 }
 
 /** A full-width band of a page. White, sheet, asphalt or the team's second colour: the change of ground divides a page, not boxes. */
-export function Band({ tone = 'white', title, right, children, style, first }: { tone?: 'white' | 'sheet' | 'asphalt' | 'second' | 'team'; title?: string; right?: ReactNode; children?: ReactNode; style?: StyleProp<ViewStyle>; first?: boolean }) {
+export function Band({ tone = 'white', title, right, children, style, first, flush }: { /** rows inside reach the edges of the screen; the title does not */ flush?: boolean; tone?: 'white' | 'sheet' | 'asphalt' | 'second' | 'team'; title?: string; right?: ReactNode; children?: ReactNode; style?: StyleProp<ViewStyle>; first?: boolean }) {
   const t = useTheme();
   const bg = tone === 'white' ? C.card : tone === 'sheet' ? C.sheet : tone === 'asphalt' ? C.asphalt : tone === 'second' ? t.second : t.main;
   const ink = tone === 'asphalt' ? '#FFFFFF' : tone === 'team' ? t.on : C.ink;
   return (
-    <View style={[{ backgroundColor: bg, paddingHorizontal: S.edge, paddingTop: first ? 18 : 22, paddingBottom: 22 }, style]}>
+    <View style={[{ backgroundColor: bg, paddingHorizontal: flush ? 0 : S.edge, paddingTop: first ? 18 : 22, paddingBottom: 22 }, style]}>
       {title ? (
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
+        <View style={{ paddingHorizontal: flush ? S.edge : 0, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12, marginBottom: 14 }}>
           <T v="h2" c={ink} accessibilityRole="header" style={{ flexShrink: 1 }}>{title}</T>
           {typeof right === 'string' ? <T v="small" c={tone === 'asphalt' ? C.asphaltInk2 : C.ink2} tab style={{ fontSize: 14 }}>{right}</T> : right}
         </View>

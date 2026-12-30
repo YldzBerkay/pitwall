@@ -10,7 +10,7 @@ import { C, F, S, useTheme } from '@/theme';
 import { alpha } from '@/theme/color';
 import { Paint } from '@/ui/marks';
 import { Tap } from '@/ui/tap';
-import { T } from '@/ui/text';
+import { T, fit } from '@/ui/text';
 
 export const ROW = 74;
 const SHORT: Record<PartKey, string> = {
@@ -32,7 +32,7 @@ export function CarOverlay({ height }: { height: number }) {
   return (
     <View style={{ flex: 1, pointerEvents: 'box-none' }}>
       <View style={{ position: 'absolute', left: S.edge, right: 100, top: top + 4, pointerEvents: 'none' }}>
-        <T v="giant" c={t.on} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>{PART_LABEL[part]}</T>
+        <T v="giant" c={t.on} accessibilityRole="header" numberOfLines={1} style={{ fontSize: fit(PART_LABEL[part], width - 116, 44) }}>{PART_LABEL[part]}</T>
         <T c={t.on} style={{ fontFamily: F.medium, fontSize: 15, lineHeight: 20, paddingTop: 2 }}>{SHORT[part]}</T>
       </View>
       <View style={{ position: 'absolute', right: S.edge, top: top + 4, alignItems: 'flex-end', gap: 2, pointerEvents: 'box-none' }}>
@@ -50,7 +50,7 @@ export function CarOverlay({ height }: { height: number }) {
               <Tap accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${PART_LABEL[p]}, ${v.me.car[p].level}. seviye${busy ? ', üstünde çalışılıyor' : ''}`} onPress={() => show({ focus: p })} style={{ height: ROW, alignItems: 'center', paddingTop: 10 }}>
                 {on && <View style={{ position: 'absolute', left: 2, right: 2, top: 0, bottom: 12 }}><Paint color="#FFFFFF" full /></View>}
                 <T c={busy && !on ? C.boardInk : ink} style={{ fontFamily: F.wideBold, fontSize: 20, lineHeight: 26 }}>{v.me.car[p].level}</T>
-                <T c={ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={{ fontFamily: on ? F.tightBold : F.tight, fontSize: 13, lineHeight: 18, maxWidth: w - 6 }}>{PART_LABEL[p]}</T>
+                <T c={ink} numberOfLines={1} style={{ fontFamily: on ? F.tightBold : F.tight, fontSize: PART_LABEL[p].length > 10 ? 11.5 : 13, letterSpacing: PART_LABEL[p].length > 10 ? -0.3 : 0, lineHeight: 18, maxWidth: w - 6 }}>{PART_LABEL[p]}</T>
               </Tap>
             </View>
           );

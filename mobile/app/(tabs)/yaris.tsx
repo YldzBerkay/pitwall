@@ -17,7 +17,7 @@ import { Band } from '@/ui/screen';
 import { Sheet } from '@/ui/sheet';
 import { Slider } from '@/ui/slider';
 import { Btn, Go, Tap } from '@/ui/tap';
-import { T } from '@/ui/text';
+import { T, fit } from '@/ui/text';
 import { hhmm, long, span, useNow } from '@/ui/time';
 import { say } from '@/ui/toast';
 
@@ -51,7 +51,7 @@ function Hero() {
           <Path d={path} fill="none" stroke={t.floor} strokeWidth={5.8} strokeLinejoin="round" /><Path d={path} fill="none" stroke={t.on} strokeWidth={2.5} strokeLinejoin="round" /><Path d={`M${x - px} ${y - py}L${x + px} ${y + py}`} stroke={t.on} strokeWidth={1.6} />
         </Svg>
         <View style={{ paddingTop: top + 4, paddingHorizontal: S.edge }}>
-          <T v="giant" c={t.on} accessibilityRole="header" numberOfLines={1} adjustsFontSizeToFit>{track.name}</T>
+          <T v="giant" c={t.on} accessibilityRole="header" numberOfLines={1} style={{ fontSize: fit(track.name, width - 32, 44) }}>{track.name}</T>
           <T c={t.on} style={{ fontFamily: F.medium, fontSize: 15, lineHeight: 20, paddingTop: 2 }}>{track.country}, {v.round}. yarış, {track.laps} tur{track.night ? ', gece' : ''}</T>
         </View>
       </View>
@@ -149,7 +149,7 @@ function Grid() {
   const rows = v.quali.rows.map((r) => ({ ...r, ...v.quali!.grid.find((g) => g.car === r.car)! }));
   const show = all ? rows : rows.filter((r) => r.pos <= 5 || r.team === v.me.key);
   return (
-    <Band tone="asphalt" title="Izgara" right={<Tap accessibilityLabel={all ? 'Kısalt' : 'Hepsini göster'} onPress={() => setAll(!all)} style={{ minHeight: 32, justifyContent: 'center' }}><T v="strong" c="#FFFFFF">{all ? 'Kısalt' : 'Hepsi'}</T></Tap>} style={{ paddingHorizontal: 0 }}>
+    <Band tone="asphalt" title="Izgara" right={<Tap accessibilityLabel={all ? 'Kısalt' : 'Hepsini göster'} onPress={() => setAll(!all)} style={{ minHeight: 32, justifyContent: 'center' }}><T v="strong" c="#FFFFFF">{all ? 'Kısalt' : 'Hepsi'}</T></Tap>} flush>
       {show.map((r) => {
         const me = r.team === v.me.key;
         return (

@@ -8,10 +8,10 @@ import { get } from '@/api/client';
 import type { CareerBody } from '@/api/types';
 import { Me } from '@/scene/me';
 import { useSession } from '@/store/session';
-import { C, useTheme } from '@/theme';
+import { C, S, useTheme } from '@/theme';
 import { Coin, TeamMark } from '@/ui/bits';
 import { Kerb } from '@/ui/marks';
-import { Body, Empty, Head, Part } from '@/ui/screen';
+import { Body, Head, Part } from '@/ui/screen';
 import { Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { needHome } from '@/ui/need';
@@ -30,7 +30,7 @@ function Career() {
     <View style={{ flex: 1 }}>
       <Head title={home.profile.nicknameBase} right={<Tap accessibilityLabel="Ayarlar" onPress={() => router.push('/ayarlar')} style={{ width: 44, height: 44, alignItems: 'center', justifyContent: 'center' }}><Settings size={24} color={t.on} /></Tap>} style={{ paddingBottom: 0 }}>
         <View style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 14 }}>
-          <Me width={140} onPress={() => router.push('/avatar')} />
+          <View style={{ marginLeft: -S.edge }}><Me width={158} onPress={() => router.push('/avatar')} /></View>
           <View style={{ flex: 1, paddingBottom: 22 }}>
             <T v="h1" c={t.on}>{rank.name}</T>
             <T c={t.onSoft}>{index + 1}. basamak, {num(home.profile.xp)} puan</T>
@@ -54,7 +54,7 @@ function Career() {
               <View style={{ flex: 1 }}><T v="h3">{x.pos === 1 ? 'Şampiyon' : `${x.pos}. sıra`}, {teamInfo(x.team).short}</T><T v="small" c={C.ink2} numberOfLines={1}>{x.league}, {x.season}. sezon. {x.pos <= x.goal ? 'Hedefi tuttu' : `Hedef ${x.goal}. idi`}</T></View>
               <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}><Coin size={16} /><T v="row">{x.jeton}</T></View>
             </View>
-          )) : <Empty title="Dolap boş" text="Bitirdiğin her sezon burada durur. İlk kupa için sezon sonunu bekle." />}
+          )) : <T c={C.ink2}>Bitirdiğin her sezon burada durur. İlki için sezon sonunu bekle.</T>}
         </Part>
         <Part title="Menajerler" right={data ? `Sıran ${num(data.place)}` : undefined}>
           {(data?.top ?? []).map((x, i) => (

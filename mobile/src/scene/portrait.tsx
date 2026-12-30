@@ -7,11 +7,13 @@ import { blend } from '@/theme/color';
 import { CAST, HEAD } from './assets';
 
 const NONE = { primary: '#5E6064', secondary: '#C9CBCD' };
+/** The presenters belong to no team; these are the broadcast's own colours. */
+const OWN: Record<string, typeof NONE> = { p1: { primary: '#8E1B33', secondary: '#F3E9E2' }, p2: { primary: '#26344F', secondary: '#E9ECF1' } };
 
 /** Half-length picture; `team` null is somebody without a team. */
 export function Person({ id, team, width, style, fade }: { id: string; team: string | null; width: number; style?: StyleProp<ViewStyle>; fade?: boolean }) {
   const p = CAST[id];
-  const c = team ? teamInfo(team) : NONE;
+  const c = OWN[id] ?? (team ? teamInfo(team) : NONE);
   const size: ImageStyle = { position: 'absolute', width, height: (width * 448) / 384 };
   if (!p) return <View style={[{ width, height: (width * 448) / 384 }, style]} />;
   return (
