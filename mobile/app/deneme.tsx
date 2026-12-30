@@ -57,9 +57,9 @@ export default function TrialRace() {
   };
   const lines = live.lines.slice().reverse();
   const by = PRESENTERS[lines[0]?.by ?? 'p1'];
-  const selin = !begun ? `${ENGINEER_NAME}: Son on tur, ${place}. sıradayız. Bulutlar geliyor. Ben hesaplarım, sen karar verirsin.`
-    : over ? (end && end.pos <= 3 ? `${ENGINEER_NAME}: ${end.pos === 1 ? 'Kazandık! ' : 'Podyum! '}O çağrı senindi. Patron böyle olunur.` : `${ENGINEER_NAME}: ${end?.pos ?? '-'}. bitirdik. Yağmurdan bir tur önce çağırsak podyumdaydık. Bir daha dener misin?`)
-      : called && !onWet ? `${ENGINEER_NAME}: Duydum, bu tur içeri. Lastikler hazır.` : onWet ? `${ENGINEER_NAME}: Doğru lastikteyiz. Şimdi önündekiler düşünsün.` : passed >= TRIAL.rainIn - 1 ? `${ENGINEER_NAME}: Yağmur başladı! Geçiş lastiği, hemen!` : urgent ? `${ENGINEER_NAME}: Birazdan yağmur var. Şimdi girersek herkesten önce doğru lastiğe geçeriz.` : `${ENGINEER_NAME}: Güvenlik aracı içeri giriyor. Hazır ol.`;
+  const selin = !begun ? `${ENGINEER_NAME}: Son on tur, ${place}. sıradayız. Yağmur yaklaşıyor. Pit kararını sen ver.`
+    : over ? (end && end.pos <= 3 ? `${ENGINEER_NAME}: ${end.pos === 1 ? 'Kazandık! ' : 'Podyum! '}Doğru turda pite çağırdın.` : `${ENGINEER_NAME}: ${end?.pos ?? '-'}. bitirdik. Yağmurdan bir tur önce pite girseydik podyumdaydık.`)
+      : called && !onWet ? `${ENGINEER_NAME}: Tamam, bu tur pite. Lastikler hazır.` : onWet ? `${ENGINEER_NAME}: Doğru lastikteyiz, sıra kazanıyoruz.` : passed >= TRIAL.rainIn - 1 ? `${ENGINEER_NAME}: Yağmur başladı! Geçiş lastiği, hemen!` : urgent ? `${ENGINEER_NAME}: Birazdan yağmur var. Şimdi pite girersek avantaj bizde.` : `${ENGINEER_NAME}: Güvenlik aracı içeri giriyor. Hazır ol.`;
   const tower = <Tower live={live} frames={live.frames} me={TRIAL.team} grid={trial.recipe.grid} h={wide ? Math.max(15, Math.min(24, Math.floor((l.height - 10) / 22))) : Math.max(17, Math.min(24, Math.floor((l.height - l.top - l.bottom - 330) / 22)))} />;
   const right = wide ? l.width - l.left - 156 - 280 - l.right - 26 : l.width - 170;
   const bar = (

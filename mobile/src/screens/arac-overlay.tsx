@@ -17,7 +17,7 @@ import { T, fit } from '@/ui/text';
 
 export const ROW = 74;
 const SHORT: Record<PartKey, string> = {
-  frontWing: 'Burnu yerde tutar, ön lastiği korur.', floor: 'Viraj hızının yarısı buradan gelir.', sidepod: 'Soğutma ve düzlük hızı.', rearWing: 'Düzlükte yatar, virajda kalkar.', suspension: 'Yavaş virajdan çıkış ve lastik ömrü.', powerUnit: 'Düzlük hızı ve yarışı bitirmek.',
+  frontWing: 'Viraj ve ön lastik', floor: 'Viraj hızının yarısı', sidepod: 'Düzlük ve soğutma', rearWing: 'Viraj ve düzlük', suspension: 'Viraj çıkışı ve lastik ömrü', powerUnit: 'Düzlük hızı ve dayanıklılık',
 };
 
 export function CarOverlay({ height }: { height: number }) {

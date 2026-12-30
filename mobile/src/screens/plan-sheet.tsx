@@ -23,7 +23,7 @@ export function PlanSheet({ open, onClose }: { open: boolean; onClose: () => voi
   const rain = Math.round(round.rainChance * 100);
   const approve = async () => {
     onClose();
-    if (await act({ do: 'plan', quali, drivers })) say('Plan duvara asıldı.', 'good');
+    if (await act({ do: 'plan', quali, drivers })) say('Plan kaydedildi.', 'good');
   };
   return (
     <Sheet open={open} onClose={onClose} title="Yarış planı" note={`${trackOf(round.track).name}, yağmur ihtimali %${rain}.`} foot={<><Btn label="Planı onayla" disabled={busy} onPress={() => void approve()} /><Btn label="Değiştir" kind="quiet" size="s" onPress={() => { onClose(); router.push({ pathname: '/yaris', params: { plan: '1' } }); }} /></>}>

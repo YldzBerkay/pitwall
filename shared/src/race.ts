@@ -165,9 +165,9 @@ export function threeIdeas(track: Track, axes: CarAxes, driver: Driver, tyreKnow
   const bold = all.find((s) => s !== first && s !== other && s.stints[0].compound !== first.stints[0].compound) ?? all[2];
   const stops = (s: Suggestion) => s.stints.length - 1;
   return [
-    { ...first, label: 'Mühendisin önerisi', why: `Kâğıt üstünde en hızlısı. ${stops(first)} duruş.` },
-    { ...other, label: stops(other) > stops(first) ? 'Taze lastik' : 'Uzun oyun', why: stops(other) > stops(first) ? 'Bir duruş fazla ama lastik hep taze. Geçişin kolay olduğu pistte işe yarar.' : 'Bir duruş az. Lastiği korursan pist sana kalır.' },
-    { ...bold, label: bold.stints[0].compound === 'soft' ? 'Hızlı başlangıç' : 'Ters köşe', why: bold.stints[0].compound === 'soft' ? 'Yumuşakla kalkışta yer kazan, sonra dayan.' : 'Rakipler dururken sen temiz havada sür.' },
+    { ...first, label: 'Mühendisin önerisi', why: `En hızlı strateji, ${stops(first)} duruş.` },
+    { ...other, label: stops(other) > stops(first) ? 'Taze lastik' : 'Uzun oyun', why: stops(other) > stops(first) ? 'Bir duruş fazla, lastikler hep taze.' : 'Bir duruş az, lastiği korumak gerekir.' },
+    { ...bold, label: bold.stints[0].compound === 'soft' ? 'Hızlı başlangıç' : 'Geç duruş', why: bold.stints[0].compound === 'soft' ? 'Yumuşak lastikle başta sıra kazan.' : 'Rakiplerden geç pite gir.' },
   ];
 }
 

@@ -99,7 +99,7 @@ export function TeamLanes({ onOpen }: { onOpen: (key: string) => void }) {
   const ysWas = heightsOf(wasOrder, v.me.key, h, mineH, goal);
   const ysNow = heightsOf(v.table, v.me.key, h, mineH, goal);
   const total = h * 10 + mineH + (goal < 11 ? 15 : 0);
-  const gapText = place <= goal ? (place < 11 ? (mine > points(goal) ? `Hedeftesin. Arkandaki tehlike ${mine - points(goal)} puan geride.` : 'Hedeftesin ama eşit puanda, tek yarış her şeyi değiştirir.') : '') : points(goal - 1) > mine ? `Hedefe ${points(goal - 1) - mine} puan var.` : 'Hedefle eşit puandasın, bir iyi yarış yeter.';
+  const gapText = place <= goal ? (place < 11 ? (mine > points(goal) ? `Hedeftesin. Arkandaki ${mine - points(goal)} puan geride.` : 'Hedeftesin, arkandakiyle puanlar eşit.') : '') : points(goal - 1) > mine ? `Hedefe ${points(goal - 1) - mine} puan var.` : 'Hedefle puanın eşit.';
   return (
     <View style={{ backgroundColor: C.card, ...useBleed(0) }}>
       <View style={{ height: total }}>

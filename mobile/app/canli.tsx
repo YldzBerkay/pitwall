@@ -221,7 +221,7 @@ function Live() {
         <View style={{ marginTop: wide ? 2 : top + 4, height: 48, alignItems: 'flex-end', paddingRight: 8 }}><Tap accessibilityLabel="Kapat" onPress={leave} style={{ width: 44, height: 48, alignItems: 'center', justifyContent: 'center' }}>{down(WHITE)}</Tap></View>
         <View style={{ flex: 1, justifyContent: 'center', paddingHorizontal: 30, paddingBottom: wide ? 40 : 90, gap: 14 }}>
           <Bust alive id="p1" team={null} width={120} height={wide ? 96 : 120} style={{ marginLeft: -14 }} />
-          <T v="h1" c={WHITE}>{justOver ? 'Sonuç geliyor' : over ? 'Şu an yayın yok' : 'Yayına bağlanıyoruz'}</T>
+          <T v="h1" c={WHITE}>{justOver ? 'Sonuç geliyor' : over ? 'Şu an yarış yok' : 'Yayına bağlanıyoruz'}</T>
           {over && !justOver ? <><T c={C.nightInk2}>{ENGINEER_NAME}, {WHO.e1}, yarıştan 5 dakika önce çağırır.</T><Btn label="Son yarışın sonucu" kind="light" onPress={() => void finish()} style={{ maxWidth: 420 }} /></> : null}
         </View>
       </View>
@@ -257,7 +257,7 @@ function Live() {
       {fresh ? <View style={{ flex: 1, paddingLeft: 12 }}><WireRow w={fresh} /></View> : (
         <>
           <Bust alive id={by.face} team={null} width={74} height={news - 4} style={{ alignSelf: 'flex-end', marginRight: 6 }} />
-          <View style={{ flex: 1 }}>{last ? <Animated.View key={last.n} entering={FadeInDown.duration(200)}><T accessibilityLiveRegion="polite" numberOfLines={3} style={{ fontFamily: last.weight === 3 ? F.say : F.big, fontSize: 17.5, lineHeight: 20.5 }}>{last.text}</T></Animated.View> : <T style={{ fontFamily: F.big, fontSize: 17.5, lineHeight: 21 }}>Defne ve Kerem yerlerini aldı. Birazdan başlıyoruz.</T>}</View>
+          <View style={{ flex: 1 }}>{last ? <Animated.View key={last.n} entering={FadeInDown.duration(200)}><T accessibilityLiveRegion="polite" numberOfLines={3} style={{ fontFamily: last.weight === 3 ? F.say : F.big, fontSize: 17.5, lineHeight: 20.5 }}>{last.text}</T></Animated.View> : <T style={{ fontFamily: F.big, fontSize: 17.5, lineHeight: 21 }}>Yarış birazdan başlıyor.</T>}</View>
         </>
       )}
     </Tap>
@@ -269,7 +269,7 @@ function Live() {
 
   // ── the strip below: one question, or what there is to know while nothing is asked
   const others = watching.filter((k) => k !== v.me.key);
-  const calm = others.length ? `${others.slice(0, 2).map((k) => teamInfo(k).short).join(' ve ')}${others.length > 2 ? ` ve ${others.length - 2} kişi daha` : ''} da pit duvarında.` : `${ENGINEER_NAME}: İhtiyacın olunca sorarım.`;
+  const calm = others.length ? `${others.slice(0, 2).map((k) => teamInfo(k).short).join(' ve ')}${others.length > 2 ? ` ve ${others.length - 2} kişi daha` : ''} da pit duvarında.` : `${ENGINEER_NAME}: Karar gerekince sana sorarım.`;
   const answer = (yes: boolean) => {
     if (!question) return;
     setAnswered((a) => [...a, question.key]);

@@ -94,7 +94,7 @@ export function Offers({ first }: { first?: boolean }) {
           </View>
         </View>
         {mine ? <Btn label="Geri çek" note={`${span(b.until - serverNow())} kaldı`} kind="quiet" size="s" disabled={busy} onPress={() => void act({ do: 'bidDrop', id: b.id })} />
-          : <View style={{ flexDirection: 'row', gap: 10 }}><Btn label="Kabul et" size="s" wide={false} style={{ flex: 1 }} disabled={busy} onPress={() => void act({ do: 'bidAnswer', id: b.id, yes: true }).then((ok) => ok && say('El sıkıştınız.', 'good'))} /><Btn label="Hayır" kind="quiet" size="s" wide={false} style={{ flex: 1 }} disabled={busy} onPress={() => void act({ do: 'bidAnswer', id: b.id, yes: false })} /></View>}
+          : <View style={{ flexDirection: 'row', gap: 10 }}><Btn label="Kabul et" size="s" wide={false} style={{ flex: 1 }} disabled={busy} onPress={() => void act({ do: 'bidAnswer', id: b.id, yes: true }).then((ok) => ok && say('Anlaştınız.', 'good'))} /><Btn label="Hayır" kind="quiet" size="s" wide={false} style={{ flex: 1 }} disabled={busy} onPress={() => void act({ do: 'bidAnswer', id: b.id, yes: false })} /></View>}
       </View>
     );
   };
@@ -117,7 +117,7 @@ export function OfferSheet({ team, driver, onClose }: { team: string; driver: Dr
   const steps = x.human ? [0.92, 1, 1.05, 1.1, 1.15] : [0.95, 1.05, 1.15, 1.3, 1.45];
   const send = async () => {
     if (await act({ do: 'bid', team, person: driver.id, price, ...(give ? { give } : {}) })) {
-      say(`Teklif ${short(team)} masasında.`, 'good');
+      say(`Teklif ${short(team)} takımına gitti.`, 'good');
       onClose();
     }
   };
@@ -141,9 +141,9 @@ export function OfferSheet({ team, driver, onClose }: { team: string; driver: Dr
           {!g && v.me.drivers.length >= 4 && <T v="small" c={C.bad}>Kadron dolu: ancak takasla alabilirsin.</T>}
         </View>
         <View style={{ gap: 9 }}>
-          <T v="h3">Ne kadar cömertsin?</T>
+          <T v="h3">Teklifin</T>
           <Seg items={steps.map((r) => ({ key: String(r), label: `%${Math.round(r * 100)}` }))} value={String(steps.includes(ratio) ? ratio : steps[2])} onChange={(k) => setRatio(Number(k))} />
-          <T c={C.ink2}>{x.human ? `${x.manager}, ${short(x.key)} patronu. ${BID_HOURS} saat içinde cevaplar. Aranızda sezonda tek alışveriş.` : 'Bot takım. Takas işini kolaylaştırır.'}</T>
+          <T c={C.ink2}>{x.human ? `${x.manager}, ${short(x.key)} patronu. ${BID_HOURS} saat içinde cevaplar. Sezonda aranızda bir transfer olur.` : 'Bot takım. Takas teklifine sıcak bakar.'}</T>
         </View>
       </View>
     </Sheet>
@@ -159,7 +159,7 @@ export function Ballot() {
   const busy = useLeague((s) => s.busy);
   if (v.phase !== 'racing') return null;
   if (!v.vote) {
-    return v.rule ? <Band tone="sheet" title={RULE_TEXT[v.rule.key].label} right={`${v.rule.until}. yarışa kadar`}><T c={C.ink2}>{RULE_TEXT[v.rule.key].text} Takımlar böyle oyladı.</T></Band> : null;
+    return v.rule ? <Band tone="sheet" title={RULE_TEXT[v.rule.key].label} right={`${v.rule.until}. yarışa kadar`}><T c={C.ink2}>{RULE_TEXT[v.rule.key].text}</T></Band> : null;
   }
   const { options, mine, voted, closesAt } = v.vote;
   return (
@@ -169,7 +169,7 @@ export function Ballot() {
         {options.map((k) => {
           const on = mine === k;
           return (
-            <Tap key={k} feel="light" disabled={busy} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${RULE_TEXT[k].label}. ${RULE_TEXT[k].text}`} onPress={() => void act({ do: 'vote', rule: k }).then((ok) => ok && say('Oyun sandıkta.', 'good'))} style={{ minHeight: 70, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: on ? t.tint : C.sheet, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
+            <Tap key={k} feel="light" disabled={busy} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={`${RULE_TEXT[k].label}. ${RULE_TEXT[k].text}`} onPress={() => void act({ do: 'vote', rule: k }).then((ok) => ok && say('Oyun verildi.', 'good'))} style={{ minHeight: 70, paddingHorizontal: 14, paddingVertical: 12, backgroundColor: on ? t.tint : C.sheet, flexDirection: 'row', alignItems: 'center', gap: 12 }}>
               <Paint color={on ? t.ink : C.paint} full={on} />
               <View style={{ flex: 1 }}><T v="h3">{RULE_TEXT[k].label}</T><T v="small" c={C.ink2} style={{ fontSize: 14 }}>{RULE_TEXT[k].text}</T></View>
               {on && <Check size={22} color={t.ink} strokeWidth={3} />}
@@ -199,7 +199,7 @@ export function WireRow({ w, dark }: { w: Wire; dark?: boolean }) {
     </Animated.View>
   );
 }
-const GROUP: Record<LineGroup, string> = { selam: 'Selam', meydan: 'Meydan oku', tebrik: 'Kutla', yaris: 'Yarış', rakip: 'Rakibin' };
+const GROUP: Record<LineGroup, string> = { selam: 'Selam', meydan: 'Laf at', tebrik: 'Kutla', yaris: 'Yarış', rakip: 'Rakibin' };
 /** Ready-made lines, so nobody has to be protected from anybody. */
 export function SaySheet({ open, onClose, to, race }: { open: boolean; onClose: () => void; to?: string; race?: boolean }) {
   const v = useView();
@@ -214,7 +214,7 @@ export function SaySheet({ open, onClose, to, race }: { open: boolean; onClose: 
   };
   const people = v.table.filter((k) => k !== v.me.key).sort((a, b) => Number(v.teams.find((t) => t.key === b)!.human) - Number(v.teams.find((t) => t.key === a)!.human));
   return (
-    <Sheet open={open} onClose={onClose} title="Telsiz" note={`Yarış başına ${SAY_PER_ROUND} söz. ${Math.max(0, SAY_PER_ROUND - v.me.said)} hakkın var.`}>
+    <Sheet open={open} onClose={onClose} title="Telsiz" note={`${Math.max(0, SAY_PER_ROUND - v.me.said)} mesaj hakkın var.`}>
       <Seg items={groups.map((g) => ({ key: g, label: GROUP[g] }))} value={group} onChange={setGroup} />
       {!to && group !== 'selam' && group !== 'yaris' && (
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 12 }}>
@@ -235,7 +235,7 @@ export function WireBand() {
   const [open, setOpen] = useState(false);
   return (
     <Band title="Telsiz" right={<Btn label="Konuş" size="s" wide={false} onPress={() => setOpen(true)} />}>
-      {v.wire.length ? v.wire.slice(0, 14).map((w) => <WireRow key={w.id} w={w} />) : <T c={C.ink2}>Kimse konuşmadı. İlk sözü sen söyle.</T>}
+      {v.wire.length ? v.wire.slice(0, 14).map((w) => <WireRow key={w.id} w={w} />) : <T c={C.ink2}>Henüz mesaj yok.</T>}
       <SaySheet open={open} onClose={() => setOpen(false)} />
     </Band>
   );

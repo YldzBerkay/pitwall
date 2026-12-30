@@ -19,7 +19,7 @@ function Facilities() {
   const total = FACILITIES.reduce((s, f) => s + v.me.facilities[f], 0);
   const left = v.rounds.length - v.round + 1;
   return (
-      <Page pad share={0.32} head={<Head title="Tesisler" note={`${money(v.me.money)} bütçe. İşletme gideri yarış başına ${money(total * UPKEEP)}.`} />}>
+      <Page pad share={0.32} head={<Head title="Tesisler" note={`${money(v.me.money)} bütçe. Gider: yarış başına ${money(total * UPKEEP)}.`} />}>
         {job ? <Slot on><JobLine job={job} note={`${v.me.facilities[job.facility!] + 1}. seviyeye çıkıyor`} /></Slot> : <T c={C.ink2}>Aynı anda tek inşaat yapılır. Erken kurulan tesis sezon boyunca çalışır: {left} yarış var.</T>}
         {FACILITIES.map((f, i) => {
           const level = v.me.facilities[f];

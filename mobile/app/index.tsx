@@ -31,11 +31,11 @@ export default function Gate() {
     <View style={{ flex: 1, backgroundColor: t.main, justifyContent: 'center', padding: 32, gap: 18 }}>
       {text ? (
         <>
-          <T v="h1" c={t.on}>Garaja ulaşamadık</T>
+          <T v="h1" c={t.on}>Bağlantı kurulamadı</T>
           <T c={t.onSoft}>{text}</T>
           <Btn label="Yeniden dene" kind="light" onPress={() => { setTrouble(null); useLeague.getState().clear(); setAgain((n) => n + 1); }} />
         </>
-      ) : <T v="h1" c={t.on}>Garaj kapısı açılıyor</T>}
+      ) : <T v="h1" c={t.on}>Yükleniyor</T>}
     </View>
   );
 }

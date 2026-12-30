@@ -23,7 +23,7 @@ import { hhmm, long, span, useNow } from '@/ui/time';
 import { say } from '@/ui/toast';
 
 const DIAL: Record<SetupKey, { label: string; ends: [string, string] }> = { wing: { label: 'Kanat açısı', ends: ['Düzlük hızı', 'Viraj tutuşu'] }, ride: { label: 'Yükseklik', ends: ['Bordürde rahat', 'Yere yakın'] }, gear: { label: 'Vites oranı', ends: ['Son hız', 'Kalkış'] } };
-const WORD = { bilinmiyor: 'Tahmin bu. Antrenmana çık, netleşsin.', kusursuz: 'Araba kusursuz. Bir daha dokunma.', iyi: 'Ayar iyi, küçük bir pay kaldı.', 'idare eder': 'İdare eder. Bir antrenman daha netleştirir.', uzak: 'Araba piste oturmadı, ayar turu şart.' };
+const WORD = { bilinmiyor: 'Bu bir tahmin. Antrenman yapınca netleşir.', kusursuz: 'Ayar tam.', iyi: 'Ayar iyi.', 'idare eder': 'Ayar orta. Bir antrenman daha iyileştirir.', uzak: 'Ayar kötü. Antrenmanda ayar turu yap.' };
 
 /** The circuit painted on the team's wall, and below it what it asks for, each share as wide as it weighs. */
 function Hero() {
@@ -68,7 +68,7 @@ function Weather() {
   const wet = rain > 18;
   const c = wet ? C.wet : '#B97A00';
   const wear = track.wear > 0.7 ? 'lastiği yorar' : track.wear > 0.45 ? 'lastiği orta yorar' : 'lastiği korur';
-  const pass = track.passing > 0.6 ? 'geçmek kolay' : track.passing > 0.3 ? 'geçmek cesaret ister' : 'geçmek çok zor';
+  const pass = track.passing > 0.6 ? 'geçmek kolay' : track.passing > 0.3 ? 'geçmek zor' : 'geçmek çok zor';
   return (
     <Band style={{ flexDirection: 'row', alignItems: 'center', gap: 18, paddingTop: 18, paddingBottom: 18 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
@@ -170,7 +170,7 @@ function usePlan() {
   }, [server]);
   const changed = JSON.stringify([quali, drivers]) !== JSON.stringify([v.me.plan.quali, v.me.plan.drivers]);
   const open = !v.me.plan.own || changed;
-  const approve = <Btn label={v.me.plan.own && !changed ? 'Plan onaylı' : v.me.plan.own ? 'Değişikliği onayla' : 'Planı onayla'} disabled={busy || (v.me.plan.own && !changed)} onPress={() => void act({ do: 'plan', quali, drivers }).then((ok) => ok && say('Plan duvara asıldı.', 'good'))} />;
+  const approve = <Btn label={v.me.plan.own && !changed ? 'Plan onaylı' : v.me.plan.own ? 'Değişikliği onayla' : 'Planı onayla'} disabled={busy || (v.me.plan.own && !changed)} onPress={() => void act({ do: 'plan', quali, drivers }).then((ok) => ok && say('Plan kaydedildi.', 'good'))} />;
   return { quali, setQuali, drivers, setDrivers, open, approve, round };
 }
 function Plan({ plan }: { plan: ReturnType<typeof usePlan> }) {
@@ -184,7 +184,7 @@ function Plan({ plan }: { plan: ReturnType<typeof usePlan> }) {
       {v.step === 0 && (
         <Band tone="sheet" title="Sıralama turu" style={{ paddingBottom: 14 }}>
           <Seg items={[{ key: 'safe', label: 'Temkinli' }, { key: 'normal', label: 'Normal' }, { key: 'max', label: 'Sonuna kadar' }]} value={quali} onChange={setQuali} />
-          <T v="small" c={C.ink2} style={{ marginTop: 9, fontSize: 14 }}>{quali === 'max' ? 'Bir iki onluk kazanır, duvar riski üç katına çıkar.' : quali === 'safe' ? 'Biraz yavaş ama kaza neredeyse yok.' : 'Zorladıkça hızlanır, duvara da yaklaşırsın.'}</T>
+          <T v="small" c={C.ink2} style={{ marginTop: 9, fontSize: 14 }}>{quali === 'max' ? '0,1-0,2 saniye kazandırır, kaza riski üç katına çıkar.' : quali === 'safe' ? 'Biraz yavaş, kaza riski çok düşük.' : 'Dengeli hız ve risk.'}</T>
         </Band>
       )}
       <View style={{ backgroundColor: C.sheet, paddingTop: 14 }}>
@@ -205,7 +205,7 @@ function Plan({ plan }: { plan: ReturnType<typeof usePlan> }) {
       </View>
       <Ground style={{ paddingBottom: 22 }}>
         <Strategy key={i} driver={seats[i]} car={v.me.car} track={track} tyreKnow={v.me.knowledge.tyre / 100} plan={drivers[i]} onChange={(p) => setDrivers(i === 0 ? [p, drivers[1]] : [drivers[0], p])} />
-        <View style={{ paddingHorizontal: S.edge, paddingTop: 20, gap: 10 }}><T v="small" c={C.ink2} style={{ fontSize: 14 }}>{v.step === 0 ? `Ayar saat ${hhmm(round.qualiAt)} olunca mühürlenir. Strateji ışıklar sönene kadar değişir.` : 'Işıklar sönene kadar değiştirebilirsin.'}</T></View>
+        <View style={{ paddingHorizontal: S.edge, paddingTop: 20, gap: 10 }}><T v="small" c={C.ink2} style={{ fontSize: 14 }}>{v.step === 0 ? `Ayar saat ${hhmm(round.qualiAt)} olunca kilitlenir. Strateji yarış başlayana kadar değişir.` : 'Yarış başlayana kadar değiştirebilirsin.'}</T></View>
       </Ground>
     </>
   );

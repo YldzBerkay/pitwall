@@ -102,24 +102,24 @@ function TeamPage() {
             {known && !isMe && <T c={C.ink2} style={{ marginTop: 12 }}>Motorları %{known.engines.map((e) => Math.round(e)).join(' ve %')}. {known.jobs.length ? `Şu an geliştirdiği: ${known.jobs.map((j) => PART_LABEL[j.part!].toLocaleLowerCase('tr')).join(', ')}.` : 'Şu an bir şey geliştirmiyor.'}</T>}
           </Part>
           {!isMe && racing && (
-            <Part title="İçeriye bir göz">
+            <Part title="Casus">
               {spy ? <Slot on><JobLine job={spy} note="" /></Slot> : (
                 <View style={{ gap: 12 }}>
                   <T c={C.ink2}>Adamın {SPY_HOURS} saatte döner. %{Math.round(SPY_CHANCE * 100)} ihtimalle bütün sayılarını {INTEL_RACES} yarışlığına açar ve bir çizim getirir. Yakalanırsa bültene düşersin.</T>
-                  <Btn label="Casus gönder" note={money(SPY_COST)} kind="quiet" disabled={busy || v.me.money < SPY_COST} onPress={() => void act({ do: 'spy', target: x.key }).then((ok) => ok && say('Yola çıktı. Akşama haber gelir.', 'good'))} />
+                  <Btn label="Casus gönder" note={money(SPY_COST)} kind="quiet" disabled={busy || v.me.money < SPY_COST} onPress={() => void act({ do: 'spy', target: x.key }).then((ok) => ok && say('Casus yola çıktı.', 'good'))} />
                 </View>
               )}
               <View style={{ gap: 12, marginTop: 18 }}>
                 {whisper && <T v="strong" c={C.bad}>Padok bu takımın {PART_LABEL[whisper.part].toLocaleLowerCase('tr')} parçasını konuşuyor.</T>}
-                <T c={C.ink2}>Bir parçasının kural dışı olduğundan eminsen denetçileri çağır. Tutarsa paran döner, parça sökülür, sen 25 kariyer puanı alırsın.</T>
+                <T c={C.ink2}>Bir parçasının kural dışı olduğunu düşünüyorsan itiraz et. Haklıysan paran geri döner ve 25 kariyer puanı alırsın.</T>
                 <Btn label={protested ? 'Bu hafta itiraz hakkın yok' : 'İtiraz et'} note={protested ? ' ' : money(PROTEST_COST)} kind="quiet" disabled={busy || protested || v.step !== 0 || v.me.money < PROTEST_COST} onPress={() => setDoubt(true)} />
               </View>
             </Part>
           )}
           {isMe && racing && (
-            <Part title="Garajın kapısı">
-              <T c={C.ink2} style={{ marginBottom: 12 }}>{v.me.veil >= v.round ? 'Perde çekili: bu yarışa kadar casusların şansı üçte bire indi.' : 'Perde çekersen bu yarışa kadar casusların şansı üçte bire iner ve kimin geldiğini öğrenirsin.'}</T>
-              <Btn label={v.me.veil >= v.round ? 'Perde çekili' : 'Perdeyi çek'} note={v.me.veil >= v.round ? ' ' : money(VEIL_COST)} kind="quiet" disabled={busy || v.me.veil >= v.round || v.me.money < VEIL_COST} onPress={() => void act({ do: 'veil' }).then((ok) => ok && say('Garaj karardı.', 'good'))} />
+            <Part title="Casuslara karşı koruma">
+              <T c={C.ink2} style={{ marginBottom: 12 }}>{v.me.veil >= v.round ? 'Bu yarışa kadar casusların şansı üçte bire indi.' : 'Bu yarışa kadar casusların şansı üçte bire iner, kimin geldiğini öğrenirsin.'}</T>
+              <Btn label={v.me.veil >= v.round ? 'Koruma açık' : 'Perdeyi çek'} note={v.me.veil >= v.round ? ' ' : money(VEIL_COST)} kind="quiet" disabled={busy || v.me.veil >= v.round || v.me.money < VEIL_COST} onPress={() => void act({ do: 'veil' }).then((ok) => ok && say('Koruma açıldı.', 'good'))} />
             </Part>
           )}
           {x.history.length > 0 && (
@@ -135,7 +135,7 @@ function TeamPage() {
         <SaySheet open={talk} onClose={() => setTalk(false)} to={x.key} />
         <Sheet open={doubt} onClose={() => setDoubt(false)} title="Hangi parça?" note={`${info.short}. Tutmazsa ${money(PROTEST_COST)} yanar.`}>
           <View style={{ marginBottom: 8 }}>
-            {PARTS.map((p: PartKey) => <Tap key={p} feel="light" accessibilityLabel={PART_LABEL[p]} onPress={() => { setDoubt(false); void act({ do: 'protest', target: x.key, part: p }).then((ok) => { if (!ok) return; const hit = useLeague.getState().view!.news[0]; say(hit.title, hit.title.startsWith('Kural') ? 'good' : 'bad'); }); }} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: C.line }}><T v="h3">{PART_LABEL[p]}</T><T v="cell" c={whisper?.part === p ? C.bad : C.ink2}>{whisper?.part === p ? 'padok bunu konuşuyor' : `${(x.phases[p] - 1) * PHASE_LEVELS + 1}-${x.phases[p] * PHASE_LEVELS}. seviye`}</T></Tap>)}
+            {PARTS.map((p: PartKey) => <Tap key={p} feel="light" accessibilityLabel={PART_LABEL[p]} onPress={() => { setDoubt(false); void act({ do: 'protest', target: x.key, part: p }).then((ok) => { if (!ok) return; const hit = useLeague.getState().view!.news[0]; say(hit.title, hit.title.startsWith('Kural') ? 'good' : 'bad'); }); }} style={{ minHeight: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderTopWidth: 1, borderTopColor: C.line }}><T v="h3">{PART_LABEL[p]}</T><T v="cell" c={whisper?.part === p ? C.bad : C.ink2}>{whisper?.part === p ? 'şüpheli' : `${(x.phases[p] - 1) * PHASE_LEVELS + 1}-${x.phases[p] * PHASE_LEVELS}. seviye`}</T></Tap>)}
           </View>
         </Sheet>
       </View>

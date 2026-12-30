@@ -97,7 +97,7 @@ function Market() {
           {v.phase === 'racing' && <View style={{ paddingHorizontal: S.edge, paddingTop: 12, paddingBottom: 12 }}><Seg items={SORTS} value={sort} onChange={setSort} /></View>}
           {v.phase === 'racing' && list.map((x) => <Row key={x.id} x={x} now={now} weak={weak} onPress={() => setOpen(x.id)} />)}
         </View>
-        {v.phase !== 'racing' ? <View style={{ paddingHorizontal: S.edge }}><Empty title="Herkes evinde" text={`Pazar yeni sezonla açılır${v.nextSeasonAt ? `, ${span(v.nextSeasonAt - now)} sonra` : ''}. Herkes bir yaş büyür, kasan da yenilenir.`} /></View> : list.length === 0 && <View style={{ paddingHorizontal: S.edge }}><Empty title="Bugün kimse yok" text="Yeni isimler gün içinde sekiz kez gelir. Birazdan uğra." /></View>}
+        {v.phase !== 'racing' ? <View style={{ paddingHorizontal: S.edge }}><Empty title="Herkes evinde" text={`Pazar yeni sezonla açılır${v.nextSeasonAt ? `, ${span(v.nextSeasonAt - now)} sonra` : ''}. Bütçen de yenilenir.`} /></View> : list.length === 0 && <View style={{ paddingHorizontal: S.edge }}><Empty title="Pazar boş" text="Günde sekiz kez yeni sürücü gelir." /></View>}
       </Page>
       <Sheet open={!!m} onClose={() => setOpen(null)} title={p?.name} note={p ? (p.kind === 'driver' ? `${p.age} yaş, ${(p as Driver).last ? 'son sezonu' : mood((p as Driver).form)}` : `${ROLE_LABEL[p.role]}, ${p.age} yaş`) : ''} foot={m && p ? <><Btn label={full && p.kind === 'driver' ? 'Kadroda yer yok' : 'Satın al'} note={money(m.price)} disabled={busy || v.me.money < m.price || (full && p.kind === 'driver') || v.phase !== 'racing'} onPress={() => void buy()} />{v.me.money < m.price ? <T v="small" c={C.bad}>Bütçen {money(m.price - v.me.money)} eksik.</T> : null}</> : null}>
         {p && m && (
@@ -106,16 +106,16 @@ function Market() {
               <Face id={p.face} team={m.seller} size={104} />
               <View style={{ flex: 1 }}>
                 <T v="hero" c={t.ink}>{p.kind === 'driver' ? overall(p) : p.skill}</T>
-                <T c={C.ink2}>{p.kind === 'driver' ? (p.potential > overall(p) ? `Çalışırsa ${p.potential} olabilir.` : 'Zirvesinde.') : ROLE_TEXT[p.role]}</T>
+                <T c={C.ink2}>{p.kind === 'driver' ? (p.potential > overall(p) ? `En çok ${p.potential} olabilir.` : 'Zirvesinde.') : ROLE_TEXT[p.role]}</T>
               </View>
             </View>
             {p.kind === 'driver' && <Skills d={p} />}
             <View>
               {m.wanted ? <Line label={`${m.wanted} takım daha bakıyor`} value="acele et" tone="bad" /> : null}
-              {m.seller === null ? <Line label={m.star ? 'Yalnız bugün burada' : m.until <= v.round ? 'Bu yarıştan sonra gider' : 'Kalacağı yarış'} value={m.star || m.until <= v.round ? span(v.rounds[v.round - 1].endAt - now) : `${m.until - v.round + 1}`} /> : null}
+              {m.seller === null ? <Line label={m.star ? 'Yalnız bugün burada' : m.until <= v.round ? 'Bu yarıştan sonra gider' : 'Pazarda kalacağı süre'} value={m.star || m.until <= v.round ? span(v.rounds[v.round - 1].endAt - now) : `${m.until - v.round + 1}`} /> : null}
               <Line label="Değeri" value={money(valueOfPerson(p))} />
               <Line label="Maaşı" note="Her yarıştan sonra" value={money(p.wage)} last={p.kind === 'staff'} />
-              {p.kind === 'driver' && <Line label="Senin zayıf koltuğun" value={`${weak}`} note={overall(p) > weak ? `${overall(p) - weak} puan güçlenirsin` : 'Bu sürücü daha güçlü değil, yedek ya da yatırım olur'} last />}
+              {p.kind === 'driver' && <Line label="Zayıf sürücün" value={`${weak}`} note={overall(p) > weak ? `${overall(p) - weak} puan güçlenirsin` : 'Şimdiki sürücünden güçlü değil'} last />}
               {p.kind === 'staff' && v.me.staff[p.role] ? <T v="small" c={C.ink2} style={{ marginTop: 8 }}>Şimdiki {v.me.staff[p.role]!.name} ({v.me.staff[p.role]!.skill}) ayrılır.</T> : null}
             </View>
           </View>

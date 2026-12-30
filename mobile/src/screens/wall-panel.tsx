@@ -48,7 +48,7 @@ export function WallPanel({ car, live, frame, track, called, onPace, onCall, wid
           )}
         </View>
       </View>
-      {out ? <T c="#E3E9E6" style={{ fontFamily: F.lean, fontSize: 18, lineHeight: 23, marginTop: 14 }}>Yarışı burada bitti.</T> : (
+      {out ? <T c="#E3E9E6" style={{ fontFamily: F.lean, fontSize: 18, lineHeight: 23, marginTop: 14 }}>Yarış dışı.</T> : (
         <>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, height: 44, marginTop: 4 }}>
             {tyre ? <Tyre c={tyre.compound} size={32} /> : <View style={{ width: 32 }} />}

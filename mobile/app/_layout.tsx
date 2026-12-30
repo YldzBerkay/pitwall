@@ -52,7 +52,7 @@ export default function Root() {
   useEffect(() => {
     if (!gone) return;
     useSession.setState({ dropped: false });
-    say('Bir takımına dört gün uğramadın, koltuğuna bot oturdu.', 'bad');
+    say('Dört gün girmediğin bir takımını artık bot yönetiyor.', 'bad');
   }, [gone]);
   if (!up) return null;
   return (

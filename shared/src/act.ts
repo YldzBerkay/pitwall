@@ -67,10 +67,10 @@ export type ActError =
 export type ActResult = { ok: true } | { ok: false; error: ActError };
 
 export const ERROR_TEXT: Record<ActError, string> = {
-  closed: 'Sezon arasındayız. Yeni sezon başlayınca açılır.', money: 'Bütçen yetmiyor.', slot: 'Tezgâhlar dolu. Biri bitince yenisini başlat.', max: 'En üst seviyede.', unknown: 'Artık burada değil.',
+  closed: 'Sezon arasındayız. Yeni sezon başlayınca açılır.', money: 'Bütçen yetmiyor.', slot: 'Mekaniklerin hepsi çalışıyor.', max: 'En üst seviyede.', unknown: 'Artık burada değil.',
   busy: 'Şu an başka bir işte.', energy: 'Çok yorgun. Bir gün dinlensin.', injured: 'Sakat. İyileşmesini bekle.', early: 'Seans henüz açılmadı.', late: 'Sıralama başladı, artık değiştiremezsin.', done: 'Bu iş bugün yapıldı.',
-  pair: 'Bu patronla bu sezon zaten bir sürücü alışverişi yaptın.', back: 'Bu sürücü bu sezon senden gitti, geri dönemez.', fair2: 'İki patron arasında fiyat değere yakın olmalı.', hold: 'Bu ilan yeni. Bir saat sonra senin için de açılır.', soon: 'Telsiz meşgul. Birkaç saniye sonra dene.', invalid: 'Bu seçim geçerli değil.', price: 'Fiyat değerinin yarısı ile bir buçuk katı arasında olmalı.', full: 'Kadroda yer yok. En fazla dört sürücü.', few: 'En az iki sürücün kalmalı.', fresh: 'Yeni aldığın sürücüyü bu yarıştan önce satamazsın.',
-  own: 'Bu zaten senin.', limit: 'Bu yarış için hakkın doldu.', zone: 'Bu reklam alanı kapalı. Pazarlama tesisini geliştir.', race: 'Yarış sırasında yapılamaz.', fair: 'Bu ligde bekleme kısaltılmıyor.', queue: 'Sırada yer yok. Atölye büyüyünce daha çok iş bekler.',
+  pair: 'Bu takımla bu sezon zaten bir transfer yaptın.', back: 'Bu sürücü bu sezon senden gitti, geri dönemez.', fair2: 'Fiyat, sürücünün değerine yakın olmalı.', hold: 'Bu ilan yeni. Bir saat sonra senin için de açılır.', soon: 'Birkaç saniye sonra yeniden yaz.', invalid: 'Bu seçim geçerli değil.', price: 'Fiyat değerinin yarısı ile bir buçuk katı arasında olmalı.', full: 'Kadroda yer yok. En fazla dört sürücü.', few: 'En az iki sürücün kalmalı.', fresh: 'Yeni aldığın sürücüyü bu yarıştan önce satamazsın.',
+  own: 'Bu zaten senin.', limit: 'Bu yarış için hakkın doldu.', zone: 'Bu reklam alanı kapalı. Pazarlama tesisini geliştir.', race: 'Yarış sırasında yapılamaz.', fair: 'Bu ligde bekleme kısaltılmıyor.', queue: 'Sırada yer yok.',
 };
 
 export const MAX_DRIVERS = 4;
@@ -489,9 +489,9 @@ export function actPaid(l: League, key: TeamKey, c: PaidCommand, now: number): A
 /** Today's small list. All of it done pays a little money once, and keeps the streak of the account. */
 export const TASKS = [
   { key: 'read', label: 'Bülteni oku' },
-  { key: 'choice', label: 'Garajdaki soruyu cevapla' },
-  { key: 'parts', label: 'İki parça işi başlat' },
-  { key: 'train', label: 'Sürücünü çalıştır' },
+  { key: 'choice', label: 'Günün kararını ver' },
+  { key: 'parts', label: 'İki parça geliştir' },
+  { key: 'train', label: 'Sürücüne antrenman yaptır' },
   { key: 'practice', label: 'Antrenmana çık' },
   { key: 'plan', label: 'Yarış planını onayla' },
 ] as const;

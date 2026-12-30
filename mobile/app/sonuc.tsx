@@ -65,7 +65,7 @@ function Result() {
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const s = v.last;
-  if (!s) return <View style={{ flex: 1, backgroundColor: C.sheet }}><Head title="Sonuç" close /><Band tone="sheet"><Empty title="Henüz yarış yok" text="İlk yarış bitince her şeyi burada anlatacağız." /></Band></View>;
+  if (!s) return <View style={{ flex: 1, backgroundColor: C.sheet }}><Head title="Sonuç" close /><Band tone="sheet"><Empty title="Henüz yarış yok" text="İlk yarıştan sonra sonuç burada görünür." /></Band></View>;
   const track = trackOf(s.track);
   const mine = s.rows.filter((r) => r.team === v.me.key).sort((a, b) => a.pos - b.pos);
   const target = raceTarget(v.me.goal);
@@ -89,13 +89,13 @@ function Result() {
     const r = await watchAd({ placement: 'race', league: v.id }, home.profile.id);
     setBusy(false);
     if (!r.ok) return say(r.text, 'bad');
-    say(`${money(v.me.raceAd)} kasana girdi.`, 'good');
+    say(`${money(v.me.raceAd)} bütçene eklendi.`, 'good');
     void useLeague.getState().load(v.id, true);
     void useSession.getState().refresh();
   };
   const tall = wide ? Math.max(210, height - 168) : Math.round(Math.min(410, Math.max(300, height * 0.44)));
   const facts: [string, string, string?][] = [
-    ['Yarış hedefi', `ilk ${target}`, met ? 'tuttu' : 'kaçtı'], ...(total ? [['Kasaya giren', millions(total)] as [string, string]] : []),
+    ['Yarış hedefi', `ilk ${target}`, met ? 'tuttu' : 'kaçtı'], ...(total ? [['Kazanç', millions(total)] as [string, string]] : []),
   ];
   return (
     <Page share={0.46} ground={t.second} cap={t.main} contentContainerStyle={{ paddingBottom: 0 }} head={
@@ -121,7 +121,7 @@ function Result() {
         <View style={{ marginBottom: -10 }}>{why.map((w, i) => <View key={i} style={{ flexDirection: 'row', gap: 13, paddingVertical: 13, borderTopWidth: 1, borderTopColor: C.line }}><Mark good={w.good} /><T style={{ flex: 1, fontSize: 16, lineHeight: 22 }}>{w.text}</T></View>)}</View>
       </Band>
       {book.length > 0 && (
-        <Band title="Kasaya giren" right={<T style={{ fontFamily: F.wide, fontSize: 29.5, lineHeight: 35}}>{money(total)}</T>}>
+        <Band title="Kazanç" right={<T style={{ fontFamily: F.wide, fontSize: 29.5, lineHeight: 35}}>{money(total)}</T>}>
           {book.map((q) => <View key={q.l} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 13, borderTopWidth: 1, borderTopColor: C.line }}><T numberOfLines={1} style={{ flex: 1, fontSize: 16 }}>{q.l}<T c={C.ink2} style={{ fontSize: 16 }}>{q.n}</T></T><T v="row" c={q.x < 0 ? C.bad : C.ink} style={{ fontSize: 17 }}>{num(q.x, 2)}</T></View>)}
           {v.me.raceAd > 0 && <Btn label={busy ? 'Açılıyor' : 'Primi büyüt: reklam izle'} note={`+${money(v.me.raceAd)}`} kind="quiet" disabled={busy || (home?.ads.left ?? 0) <= 0} onPress={() => void boost()} style={{ marginTop: 8 }} />}
         </Band>
@@ -147,7 +147,7 @@ function Result() {
       </Band>
       <Band tone="second" style={{ paddingTop: 0, paddingBottom: bottom + 20 }}>
         <View style={{ height: 196, justifyContent: 'center', paddingRight: 150 }}>
-          <T c={t.onSecond} style={{ fontFamily: F.medium, fontSize: 14 }}>{by.name}, {WHO[by.face]}</T><T c={t.onSecond} numberOfLines={3} style={{ fontFamily: F.wideBold, fontSize: 25, lineHeight: 29, paddingTop: 4 }}>{report?.title ?? 'Yarışın hikâyesi'}</T>
+          <T c={t.onSecond} style={{ fontFamily: F.medium, fontSize: 14 }}>{by.name}, {WHO[by.face]}</T><T c={t.onSecond} numberOfLines={3} style={{ fontFamily: F.wideBold, fontSize: 25, lineHeight: 29, paddingTop: 4 }}>{report?.title ?? 'Yarış özeti'}</T>
           <Bust alive id={by.face} team={null} width={170} height={190} style={{ position: 'absolute', right: -14, bottom: 0 }} />
         </View>
         <Btn label="Bülteni oku" onPress={() => router.replace('/bulten')} />

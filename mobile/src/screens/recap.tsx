@@ -45,9 +45,9 @@ export function Recap() {
         </View>
       )}
       {raced ? row(`${raced.rows[0].driver} kazandı`, teamInfo(raced.rows[0].team).short) : null}
-      {raced && income ? row('Kasaya giren', money(income), income > 0 ? C.good : C.bad) : null}
-      {parcels ? row(parcels > 1 ? `${parcels} iş bitti, paketleri açılmayı bekliyor` : 'Bir iş bitti, paketi açılmayı bekliyor') : null}
-      {waiting ? row('Masanda cevap bekleyen teklif var', String(waiting)) : null}
+      {raced && income ? row('Kazanç', money(income), income > 0 ? C.good : C.bad) : null}
+      {parcels ? row(parcels > 1 ? `${parcels} iş bitti` : 'Bir iş bitti') : null}
+      {waiting ? row('Cevap bekleyen teklif', String(waiting)) : null}
       {deals.map((n) => row(n.title))}
     </Sheet>
   );

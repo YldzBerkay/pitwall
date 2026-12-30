@@ -26,10 +26,10 @@ export const ZONE: Record<ZoneKey, { label: string; worth: number }> = {
 export const openZones = (marketing: number): ZoneKey[] => ZONES.slice(0, Math.min(ZONES.length, 3 + marketing));
 
 export const DEAL: Record<DealType, { label: string; text: (d: SponsorDeal) => string }> = {
-  fixed: { label: 'Garanti', text: () => 'Sonuç ne olursa olsun öder.' },
-  points: { label: 'Puan', text: () => 'Bir aracın ilk 10\'a girerse prim öder.' },
-  podium: { label: 'Podyum', text: () => 'Bir aracın podyuma çıkarsa büyük prim öder.' },
-  beat: { label: 'Rekabet', text: (d) => `${teamInfo(d.rival!).short} takımını geçersen prim öder.` },
+  fixed: { label: 'Garanti', text: () => 'Sonuca bağlı değil.' },
+  points: { label: 'Puan', text: () => 'İlk 10\'a girersen prim.' },
+  podium: { label: 'Podyum', text: () => 'Podyuma çıkarsan prim.' },
+  beat: { label: 'Rekabet', text: (d) => `${teamInfo(d.rival!).short} takımını geçersen prim.` },
 };
 
 /** Fresh offers for the places that are free. `standing` 1..11. */

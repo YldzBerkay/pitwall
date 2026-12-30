@@ -59,11 +59,11 @@ export function SeatCard({ d, onOpen }: { d: Driver; onOpen: () => void }) {
 
 /** What the winter will do to somebody of this age: the year decides. */
 function winterOf(d: Driver): [string, string, 'good' | 'bad' | undefined] | null {
-  if (d.last) return ['Bırakıyor', 'Yerine birini bul, para kışın sıfırlanır.', 'bad'];
+  if (d.last) return ['Bırakıyor', 'Sezon sonunda ayrılacak, yerine birini al.', 'bad'];
   if (d.age + 1 < DECLINE_FROM) return null;
   const cost = winterCost(d);
   const year = yearOf(d);
-  return [cost < 0.5 ? 'Gücünü korur' : `Gücü −${num(cost, 1)}`, d.stats.races < 3 ? 'Bu yaşta gücü sezonun belirler.' : year > 0.25 ? 'İyi sezon genç tutuyor.' : year < -0.25 ? 'Kötü sezon yaşlandırıyor.' : 'İyi biterse daha az düşer.', cost < 0.5 ? 'good' : cost > 2 ? 'bad' : undefined];
+  return [cost < 0.5 ? 'Gücünü korur' : `Gücü −${num(cost, 1)}`, d.stats.races < 3 ? 'Sonuçlara göre değişir.' : year > 0.25 ? 'İyi sezon geçiriyor.' : year < -0.25 ? 'Kötü sezon geçiriyor.' : 'Sonuçlara göre değişir.', cost < 0.5 ? 'good' : cost > 2 ? 'bad' : undefined];
 }
 
 export function DriverSheet({ d, onClose }: { d: Driver | null; onClose: () => void }) {
@@ -136,7 +136,7 @@ export function DriverSheet({ d, onClose }: { d: Driver | null; onClose: () => v
               </Tap>
             );
           })}
-          <T v="small" c={C.ink2} style={{ marginTop: 8 }}>{TRAIN_ENERGY} enerji harcar. {gain < 0.15 ? 'Artık burada fazla gelişemez.' : d.age <= 23 ? 'Genç, hızlı öğreniyor.' : d.age >= 32 ? 'Bu yaşta gelişim yavaş.' : ''} Birikenler tam puana ulaşınca yazılır.</T>
+          <T v="small" c={C.ink2} style={{ marginTop: 8 }}>{TRAIN_ENERGY} enerji harcar. {gain < 0.15 ? 'Bu özelliği sınıra yakın.' : d.age <= 23 ? 'Genç, hızlı gelişir.' : d.age >= 32 ? 'Bu yaşta gelişim yavaş.' : ''} Birikenler tam puana ulaşınca yazılır.</T>
         </View>
       )}
       {mode === 'sell' && (

@@ -51,7 +51,7 @@ export function Contract({ offer, peek, found, others: had, onClose, onDone }: {
   const goal = seat?.goal ?? seasonGoal(info.expected);
   const clean = cleanName(name);
   const terms: [string, string][] = [
-    ['Kasa', millions(seat?.money ?? info.money)],
+    ['Bütçe', millions(seat?.money ?? info.money)],
     ['Lig', offer.league ? `${offer.league.name}, 11 takım, ${offer.league.humans} oyuncu` : found ? `${found.name}, sen kuruyorsun` : 'Yeni açılıyor, ilk oyuncu sensin'],
     ...(seat ? [['Sürücüler', seat.drivers.map((d) => lastName(d.name)).join(' ve ')] as [string, string]] : []),
     ['İlk yarış', offer.league ? big(when(offer.league.raceAt)) : found ? `Her gün ${found.raceHour}.00` : 'Lig açılınca belli olur'],
@@ -98,7 +98,7 @@ export function Contract({ offer, peek, found, others: had, onClose, onDone }: {
               {state === 'open' ? <T c={clean.length < 3 ? '#6C777C' : INK} style={{ fontFamily: F.say, fontSize: 23, lineHeight: 28, marginBottom: 5 }}>{clean.length < 3 ? 'Önce adını yaz' : 'İmzalamak için dokun'}</T> : null}
               <Animated.View style={[{ position: 'absolute', left: 0, bottom: 2, height: 52, overflow: 'hidden' }, write]}><T c={INK} numberOfLines={1} style={{ width: Math.max(w, 1), fontFamily: F.say, fontSize: 36, lineHeight: 50, letterSpacing: -1.6, transform: [{ skewX: '-16deg' }, { rotate: '-2.5deg' }], marginLeft: 12 }}>{clean}</T></Animated.View>
             </View>
-            <T c="#4E595E" numberOfLines={1} style={{ fontFamily: F.lean, fontSize: 16, lineHeight: 20, marginTop: 4 }}>{state === 'signed' ? 'Hayırlı olsun. Garajın açılıyor.' : `${clean || '...'}, takım patronu`}</T>
+            <T c="#4E595E" numberOfLines={1} style={{ fontFamily: F.lean, fontSize: 16, lineHeight: 20, marginTop: 4 }}>{state === 'signed' ? 'Takım senin.' : `${clean || '...'}, takım patronu`}</T>
           </Tap>
         </ScrollView>
       </Animated.View>

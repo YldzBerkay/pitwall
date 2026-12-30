@@ -155,7 +155,7 @@ export default function Garage() {
       )}
       <Band tone="sheet" title="Takımın" style={{ paddingBottom: 8 }}>
         <Door first title="Sürücü pazarı" note={v.phase === 'racing' ? `${came ? `${came} yeni isim, ` : ''}sıradaki ${span(v.marketAt - serverNow())} sonra` : 'Yeni sezonda açılır'} to="/pazar" />
-        <Door title="Sponsorlar" note={free ? `${free} reklam alanı boş, para masada` : `${zones.length} alanın hepsi dolu`} to="/sponsor" />
+        <Door title="Sponsorlar" note={free ? `${free} reklam alanı boş` : `${zones.length} alanın hepsi dolu`} to="/sponsor" />
         <Door title="Tesisler" note={build ? `İnşaat ${span(build.endsAt - serverNow())} sonra biter` : `Toplam ${FACILITIES.reduce((s, f) => s + v.me.facilities[f], 0)} seviye`} to="/tesis" />
         <Door title="Kasa" note={`${money(v.me.money)} var`} to="/kasa" />
       </Band>

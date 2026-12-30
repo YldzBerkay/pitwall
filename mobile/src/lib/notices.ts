@@ -33,7 +33,7 @@ export async function askForNotices(): Promise<boolean> {
 }
 
 const words = (j: Job): string =>
-  j.kind === 'part' ? `${PART_LABEL[j.part!]} hazır, gel tak.` : j.kind === 'build' ? `${FACILITY_LABEL[j.facility!]} inşaatı bitti.` : j.kind === 'spy' ? 'Adamımız döndü. Anlatacakları var.' : j.kind === 'crew' ? 'Pit ekibi çalışmayı bitirdi.' : j.kind === 'test' ? 'Gizli test bitti, araba döndü.' : j.kind === 'practice' ? 'Araçlar pistten döndü, veriler hazır.' : j.kind === 'engine' ? 'Yeni motor takıldı.' : j.kind === 'paint' ? 'Boya kurudu, araban hazır.' : 'Antrenman bitti.';
+  j.kind === 'part' ? `${PART_LABEL[j.part!]} hazır.` : j.kind === 'build' ? `${FACILITY_LABEL[j.facility!]} inşaatı bitti.` : j.kind === 'spy' ? 'Casus döndü.' : j.kind === 'crew' ? 'Pit antrenmanı bitti.' : j.kind === 'test' ? 'Gizli test bitti.' : j.kind === 'practice' ? 'Antrenman bitti.' : j.kind === 'engine' ? 'Yeni motor takıldı.' : j.kind === 'paint' ? 'Yeni boya hazır.' : 'Antrenman bitti.';
 
 let last = '';
 export async function planNotices(v: LeagueView): Promise<void> {
@@ -48,9 +48,9 @@ export async function planNotices(v: LeagueView): Promise<void> {
     const ends = v.me.jobs.filter((j) => j.kind !== 'repair').sort((a, b) => a.endsAt - b.endsAt);
     for (const j of ends) if (!list.some((x) => Math.abs(x.at - j.endsAt) < 45 * 60_000)) list.push({ at: j.endsAt, title: `${team} garajı`, body: words(j) });
     const { country } = trackOf(r.track);
-    if (v.step === 0 && !v.me.plan.own) list.push({ at: r.qualiAt - 45 * 60_000, title: 'Plan hâlâ boş', body: `${country} sıralaması 45 dakika sonra. Selin seni bekliyor.` });
-    if (v.step <= 1) list.push({ at: r.raceAt - 5 * 60_000, title: `${country} Yarışı başlıyor`, body: 'Beş dakika sonra ışıklar sönüyor.' });
-    if (v.step <= 2) list.push({ at: r.endAt + 60_000, title: 'Bülten hazır', body: `${country} bitti. ${team} ne yaptı?` });
+    if (v.step === 0 && !v.me.plan.own) list.push({ at: r.qualiAt - 45 * 60_000, title: 'Yarış planı hazır değil', body: `${country} sıralaması 45 dakika sonra.` });
+    if (v.step <= 1) list.push({ at: r.raceAt - 5 * 60_000, title: `${country} Yarışı başlıyor`, body: 'Yarış 5 dakika sonra başlıyor.' });
+    if (v.step <= 2) list.push({ at: r.endAt + 60_000, title: 'Bülten hazır', body: `${country} bitti. ${team} sonucu hazır.` });
   }
   const key = JSON.stringify([v.id, list]);
   if (key === last) return;

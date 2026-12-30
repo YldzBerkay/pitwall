@@ -43,11 +43,11 @@ const zone = () => -new Date().getTimezoneOffset();
 interface Stop { garage: PitGarage; label: string; sub: string; /** something here waits for the player */ waits?: boolean; /** who speaks, when it is not somebody of one's own */ who?: string; say: string; facts: string; button: string; go: () => void; offer?: Offer }
 
 const wordOf = (c: Card): string => {
-  if (c.step === 2) return 'Yarış başladı, pit duvarına gel.';
-  if (c.parcels > 0) return c.parcels === 1 ? 'Bir iş bitti, açmak için seni bekliyoruz.' : `${c.parcels} iş bitti, açmak için seni bekliyoruz.`;
-  if (c.phase === 'break') return 'Pistler sessiz, defterler açık.';
-  if (!c.planned && c.step === 0) return 'Yarış planı masada, imzanı bekliyor.';
-  return 'Her şey yolunda, garaj sıcak.';
+  if (c.step === 2) return 'Yarış başladı.';
+  if (c.parcels > 0) return c.parcels === 1 ? 'Bir iş bitti.' : `${c.parcels} iş bitti.`;
+  if (c.phase === 'break') return 'Kış arası.';
+  if (!c.planned && c.step === 0) return 'Yarış planı hazır değil.';
+  return 'Şimdilik yapılacak iş yok.';
 };
 
 /** The lane as a map: one mark per garage, in the team's colour, the one you stand at painted thick. */
@@ -193,7 +193,7 @@ export default function Lobby() {
     return {
       garage: { key: `koltuk-${team}`, team, kind: strengthOf(t.expected), sign: t.short }, label: t.short, sub: goal === 1 ? 'hedef şampiyonluk' : `hedef ilk ${goal}`, offer: { team, league },
       who: `${t.name}, koltuk boş`, say: `\u201C${CALLS[team]}\u201D`,
-      facts: `Araba 11 takım içinde ${t.expected === 11 ? 'sonuncu' : `${t.expected}. sırada`}${place ? `, şampiyonada ${place}.` : ''}. Kasada ${millions((league && seat?.money) || t.money)} var.`, button: 'Sözleşmeye bak', go: () => setPaper({ team, league }),
+      facts: `Araba 11 takım içinde ${t.expected === 11 ? 'sonuncu' : `${t.expected}. sırada`}${place ? `, şampiyonada ${place}.` : ''}. Bütçe ${millions((league && seat?.money) || t.money)}.`, button: 'Sözleşmeye bak', go: () => setPaper({ team, league }),
     };
   };
   const people = guest?.teams.filter((x) => x.manager).length ?? 0;
@@ -252,8 +252,8 @@ export default function Lobby() {
           <>
             <Animated.View key={s.garage.key} entering={FadeIn.duration(260)} style={{ pointerEvents: 'box-none' }}>
               <View style={{ pointerEvents: 'none', minHeight: l.wide ? 0 : 108, justifyContent: 'flex-end' }}>
-                {trouble && !list && part === 'new' ? <T c={C.wait} style={{ fontFamily: F.big, fontSize: 17, lineHeight: 22, marginBottom: 6 }}>Sunucuya ulaşamıyorum, denemeye devam ediyorum.</T> : null}
-                {dropped && at === 0 && !mine.length && <T c={C.wait} style={{ fontFamily: F.big, fontSize: 17, lineHeight: 22, marginBottom: 6 }}>Dört gün uğramadın, koltuğuna bot oturdu. Kariyerin duruyor.</T>}
+                {trouble && !list && part === 'new' ? <T c={C.wait} style={{ fontFamily: F.big, fontSize: 17, lineHeight: 22, marginBottom: 6 }}>Sunucuya bağlanılamadı, yeniden deneniyor.</T> : null}
+                {dropped && at === 0 && !mine.length && <T c={C.wait} style={{ fontFamily: F.big, fontSize: 17, lineHeight: 22, marginBottom: 6 }}>Dört gün girmedin, takımı bot yönetiyor. Kariyerin duruyor.</T>}
                 {s.who ? <T c={C.laneInk2} numberOfLines={1} style={{ fontFamily: F.big, fontSize: 18, lineHeight: 23, marginBottom: 2 }}>{s.who}</T> : null}
                 <T c={WHITE} {...EVEN} accessibilityRole="header" style={{ fontFamily: F.say, fontSize: low ? 22 : 26, lineHeight: low ? 25 : 29, maxWidth: 340 }}>{s.say}</T>
                 <T c={C.laneInk2} {...EVEN} style={{ marginTop: low ? 4 : 7, fontFamily: F.lean, fontSize: low ? 16.5 : 18.5, lineHeight: low ? 20 : 23.5, maxWidth: 350 }}>{s.facts}</T>
@@ -265,7 +265,7 @@ export default function Lobby() {
           </>
         ) : (
           <View style={{ gap: 16, paddingBottom: 4 }}>
-            <T c={WHITE} style={{ fontFamily: F.say, fontSize: 26, lineHeight: 30 }}>Telsizden cevap bekleniyor</T>
+            <T c={WHITE} style={{ fontFamily: F.say, fontSize: 26, lineHeight: 30 }}>Bağlanılıyor</T>
             {ways && !l.wide ? <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}>{code6}</View><View style={{ flex: 1 }}>{all}</View></View> : null}
           </View>
         )}

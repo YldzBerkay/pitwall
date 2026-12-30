@@ -37,11 +37,11 @@ export function verdict(r: JobResult): string {
   const more = r.gain! - r.expected!;
   const ratio = r.gain! / Math.max(1, r.expected!);
   const lean = r.lean ? ` ${SIDE_LABEL[r.part!][r.lean > 0 ? 1 : 0]} tarafı güçlendi.` : '';
-  if (r.trust && r.trust[1] < 60) return `${more >= 0 ? 'İyi iş' : 'İdare eder'}, ama yolda denenmedi: sağlamlığı ${r.trust[1]}. Antrenmanda dene.`;
-  if (r.approach === 'grey') return 'Kuralın kenarındayız. Üç yarış boyunca denetçiler bakabilir.';
-  if (ratio >= 1.08) return `${more} puan fazla çıktı. Kimseye söyleme.${lean}`;
-  if (ratio < 0.9) return `${-more} puan eksik. Olur böyle, sıradakine bakalım.`;
-  return `Tam hesapladığımız gibi.${lean}`;
+  if (r.trust && r.trust[1] < 60) return `${more >= 0 ? 'İyi iş' : 'İdare eder'}, ama arıza riski var. Antrenmanda dene.`;
+  if (r.approach === 'grey') return 'Riskli parça. Üç yarış boyunca denetlenebilir.';
+  if (ratio >= 1.08) return `${more} puan fazla, beklenenden iyi.${lean}`;
+  if (ratio < 0.9) return `${-more} puan eksik. Beklenenin altında.`;
+  return `Beklenen sonuç.${lean}`;
 }
 
 export function Reveal({ r, step, of, last, onNext, onAll }: { r: JobResult; step: number; of: number; last: boolean; onNext: () => void; onAll?: () => void }) {
@@ -136,7 +136,7 @@ export function Reveal({ r, step, of, last, onNext, onAll }: { r: JobResult; ste
         {open && !wide && <Animated.View entering={calm ? undefined : SlideInDown.duration(420).delay(500)} style={{ position: 'absolute', left: -34, bottom: foot + Math.max(l.bottom, 8) - 26, pointerEvents: 'none' }}><Person alive id="e1" team={v.me.key} width={150} /></Animated.View>}
 
         <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, backgroundColor: t.nav, borderTopWidth: 5, borderTopColor: '#A9B1B7', paddingLeft: l.left + 18, paddingRight: l.right + 14, height: foot + Math.max(l.bottom, 8), paddingTop: wide ? 11 : 18, flexDirection: 'row', gap: 14 }}>
-          <Animated.View key={open ? 'a' : 'b'} entering={FadeIn.duration(260).delay(open && !calm ? 1500 : 0)} style={{ flex: 1 }}><T c="#FFFFFF" {...EVEN} style={{ fontFamily: F.big, fontSize: 18.5, lineHeight: 22 }}>{open ? `${ENGINEER_NAME}: ${fresh ? 'Yeni tasarım arabada. ' : ''}${verdict(r)}` : `${ENGINEER_NAME}: İçeriden iyi sesler geliyor. Sen aç.`}</T></Animated.View>
+          <Animated.View key={open ? 'a' : 'b'} entering={FadeIn.duration(260).delay(open && !calm ? 1500 : 0)} style={{ flex: 1 }}><T c="#FFFFFF" {...EVEN} style={{ fontFamily: F.big, fontSize: 18.5, lineHeight: 22 }}>{open ? `${ENGINEER_NAME}: ${fresh ? 'Yeni tasarım arabada. ' : ''}${verdict(r)}` : `${ENGINEER_NAME}: Parça hazır.`}</T></Animated.View>
           <Tap feel="light" accessibilityLabel={label} onPress={open ? onNext : lift} style={{ height: 60, width: 148, borderRadius: 6, backgroundColor: t.tab, alignItems: 'center', justifyContent: 'center' }}><T c={t.onTab} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.say, fontSize: 23, lineHeight: 28 }}>{label}</T></Tap>
         </View>
       </View>

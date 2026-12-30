@@ -36,7 +36,7 @@ function Avatar() {
         <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
           {STARTERS.map((x) => <Tap key={x} accessibilityRole="radio" accessibilityState={{ checked: x === id }} accessibilityLabel={`Karakter ${x.slice(1)}`} onPress={() => setId(x)} style={{ width: w }}><Slot on={x === id} style={{ height: w * 0.86, overflow: 'hidden', alignItems: 'center', paddingHorizontal: 0, paddingBottom: 0, paddingTop: w * 0.06, backgroundColor: x === id ? C.card : undefined }}><Bust id={x} team={team} width={w - 6} height={w * 0.8} /></Slot></Tap>)}
         </View>
-        <Btn label="Bu ben olayım" style={{ marginTop: 26 }} onPress={() => void save()} />
+        <Btn label="Bunu seç" style={{ marginTop: 26 }} onPress={() => void save()} />
       </Page>
   );
 }

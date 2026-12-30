@@ -127,8 +127,8 @@ export default function Squad() {
         </View>
       </Band>
       <DriverSheet d={v.me.drivers.find((d) => d.id === open) ?? null} onClose={() => setOpen(null)} />
-      <Sheet open={role !== null} onClose={() => setRole(null)} title={role ? ROLE_LABEL[role] : ''} note={role ? ROLE_TEXT[role] : ''} foot={<><Btn label={staff ? 'Daha iyisini ara' : 'Pazarda ara'} onPress={() => { setRole(null); router.push({ pathname: '/pazar', params: { tab: 'staff' } }); }} />{staff ? <Btn label="Yolları ayır" kind="quiet" size="s" onPress={() => { setRole(null); void act({ do: 'fire', person: staff.id }); }} /> : null}</>}>
-        {staff ? <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}><Face id={staff.face} team={v.me.key} size={96} /><View style={{ flex: 1 }}><T v="h2">{staff.name}</T><T c={C.ink2}>{staff.age} yaşında. Yetkinliği {staff.skill}. Yarış başına {money(staff.wage)}.</T></View></View> : <T>Bu koltuk boş. Takım bu işi idare ediyor ama kazancı kaçırıyorsun.</T>}
+      <Sheet open={role !== null} onClose={() => setRole(null)} title={role ? ROLE_LABEL[role] : ''} note={role ? ROLE_TEXT[role] : ''} foot={<><Btn label={staff ? 'Daha iyisini ara' : 'Pazarda ara'} onPress={() => { setRole(null); router.push({ pathname: '/pazar', params: { tab: 'staff' } }); }} />{staff ? <Btn label="İşten çıkar" kind="quiet" size="s" onPress={() => { setRole(null); void act({ do: 'fire', person: staff.id }); }} /> : null}</>}>
+        {staff ? <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}><Face id={staff.face} team={v.me.key} size={96} /><View style={{ flex: 1 }}><T v="h2">{staff.name}</T><T c={C.ink2}>{staff.age} yaşında. Yetkinliği {staff.skill}. Yarış başına {money(staff.wage)}.</T></View></View> : <T>Bu görevde kimse yok. Personel alırsan takım güçlenir.</T>}
       </Sheet>
     </Page>
   );

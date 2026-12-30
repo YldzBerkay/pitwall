@@ -103,7 +103,7 @@ export default function Start() {
             <View style={{ position: 'absolute', left: 20, right: 20, bottom: Math.max(l.bottom - 8, 10) }}>{buttons}</View>
           </>
         )}
-        <Sheet open={ask === 'account'} onClose={() => setAsk(null)} title="Tekrar hoş geldin" note="Bağladığın e-posta ve şifreyle takımların geri gelir." foot={<Btn label={busy ? 'Açılıyor' : 'Garaja dön'} disabled={busy || !email.includes('@') || password.length < 8} onPress={() => void enter()} />}>
+        <Sheet open={ask === 'account'} onClose={() => setAsk(null)} title="Tekrar hoş geldin" note="E-posta ve şifrenle gir, takımların geri gelir." foot={<Btn label={busy ? 'Açılıyor' : 'Garaja dön'} disabled={busy || !email.includes('@') || password.length < 8} onPress={() => void enter()} />}>
           <View style={{ gap: 14 }}>
             <Field label="E-posta" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
             <Field label="Şifre" value={password} onChangeText={setPassword} secureTextEntry autoComplete="current-password" />

@@ -94,7 +94,7 @@ function Shop() {
     const top = look && (await car.current?.top());
     if (!(await act({ do: 'paint', look }))) return;
     if (look && top) useTops.getState().keep(v.me.key, look, top);
-    say('Araban boyahanede, 30 dakika sonra hazır.', 'good');
+    say('Araba boyanıyor, 30 dakika sürer.', 'good');
     if (router.canGoBack()) router.back();
     else router.replace('/garaj');
   };
@@ -102,7 +102,7 @@ function Shop() {
     <ThemeContext.Provider value={themeOf(v.me.key, same(draft, own) ? null : draft)}>
       <TryOn
         title="Boya" car={(insets) => <CarStage ref={car} look={draft} insets={insets} style={{ flex: 1 }} />}
-        foot={job ? <JobLine job={job} note="Kuruyunca garajında görünür" /> : (
+        foot={job ? <JobLine job={job} note="30 dakika sonra arabanda görünür" /> : (
           <View style={{ flexDirection: 'row', gap: 10 }}>
             {!same(draft, own) && <Tap accessibilityLabel="Takımın kendi boyası" onPress={() => setDraft(own)} style={{ height: 56, paddingHorizontal: 16, borderRadius: 6, borderWidth: 2, borderColor: C.ink, justifyContent: 'center' }}><T style={{ fontFamily: F.big, fontSize: 18, lineHeight: 22 }}>İlk hâli</T></Tap>}
             <View style={{ flex: 1 }}><PaintButton off={busy || same(draft, now)} onPress={() => void paint()} /></View>

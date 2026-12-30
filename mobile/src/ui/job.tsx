@@ -21,9 +21,9 @@ import { say } from './toast';
 export const jobTitle = (j: Pick<Job, 'kind' | 'part' | 'driverId' | 'facility' | 'target' | 'car' | 'skill' | 'session'>, v?: LeagueView): string => {
   const who = v?.me.drivers.find((d) => d.id === j.driverId)?.name.split(' ')[0];
   if (j.kind === 'part') return PART_LABEL[j.part!];
-  if (j.kind === 'future') return 'Gelecek sezonun aracı';
+  if (j.kind === 'future') return 'Gelecek sezonun arabası';
   if (j.kind === 'train') return `${who ?? 'Sürücü'}, ${SKILL_LABEL[j.skill!].toLocaleLowerCase('tr')}`;
-  if (j.kind === 'crew') return 'Pit durağı çalışması';
+  if (j.kind === 'crew') return 'Pit antrenmanı';
   if (j.kind === 'build') return FACILITY_LABEL[j.facility!];
   if (j.kind === 'spy') return `${teamInfo(j.target!).short} garajında`;
   if (j.kind === 'test') return 'Gizli test';
@@ -87,7 +87,7 @@ export function SkipSheet({ job, open, onClose }: { job: Job; open: boolean; onC
     onClose();
   };
   return (
-    <Sheet open={open && left > 0} onClose={onClose} title={jobTitle(job, v)} note={`${span(left)} kaldı. Beklemek her zaman bedava.`}>
+    <Sheet open={open && left > 0} onClose={onClose} title={jobTitle(job, v)} note={`${span(left)} kaldı. Beklemek ücretsiz.`}>
       <View style={{ gap: 12, paddingBottom: 6 }}>
         <Btn label={busy === 'ad' ? 'Açılıyor' : 'Reklam izle, 30 dk kısalt'} note={`${Math.max(0, adsLeft)} hak`} kind="quiet" icon={<Clapperboard size={20} color={adsLeft > 0 ? C.ink : C.ink3} />} disabled={!!busy || adsLeft <= 0} onPress={ad} />
         {v.config.fair ? <T v="small" c={C.ink2}>Bu ligde jetonla kısaltma kapalı.</T> : (

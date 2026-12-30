@@ -36,7 +36,7 @@ function Ceremony() {
   const act = useLeague((s) => s.act);
   const busy = useLeague((s) => s.busy);
   const s = v.past.at(-1);
-  if (!s || v.phase !== 'break') return <Page head={<Head title="Tören" close />}><View style={{ paddingHorizontal: S.edge }}><Empty title="Sezon sürüyor" text="Son bayraktan sonra kupa burada verilir." /></View></Page>;
+  if (!s || v.phase !== 'break') return <Page head={<Head title="Tören" close />}><View style={{ paddingHorizontal: S.edge }}><Empty title="Sezon sürüyor" text="Son yarıştan sonra kupa burada verilir." /></View></Page>;
   const pos = s.constructors.findIndex((x) => x.team === v.me.key) + 1;
   const row = s.constructors[pos - 1];
   const humans = s.constructors.filter((x) => x.userId || x.manager).length;
@@ -58,7 +58,7 @@ function Ceremony() {
           <Line label="Puan" value={num(row.points)} /><Line label="En iyi yarışın" value={best < 99 ? `${best}.` : '-'} last />
         </Band>
         <Band tone="sheet" title="Jeton" right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}><Coin size={20} /><T v="num">{Math.round(j.total * whole)}</T></View>}>
-          <Line label={`${pos}. sıra`} value={`+${j.place}`} note={row.expected >= 7 ? 'Zayıf takımda aynı sıra daha çok eder.' : undefined} />
+          <Line label={`${pos}. sıra`} value={`+${j.place}`} note={row.expected >= 7 ? 'Zayıf takımla ödül daha büyük.' : undefined} />
           <Line label={`Hedef, ilk ${row.goal}`} value={j.goal ? `+${j.goal}` : '0'} tone={j.goal ? 'good' : undefined} />
           {row.expected > pos && <Line label={`Beklentinin üstünde ${row.expected - pos} sıra`} value={`+${j.climb}`} tone="good" last={j.scale === 1 && whole === 1} />}
           {j.scale !== 1 && <Line label={j.scale === 0 ? 'Sezonun yarısından azında vardın' : `Ligde ${humans} kişi vardı`} value={`× ${num(j.scale, 1)}`} tone="bad" last={whole === 1} />}
@@ -72,8 +72,8 @@ function Ceremony() {
           ))}
         </Band>
         <Band tone="asphalt" title="Yeni sezon" right={v.nextSeasonAt ? `${span(v.nextSeasonAt - now)} sonra` : undefined}>
-          <T c={C.asphaltInk2} style={{ marginBottom: 14 }}>Bütçeler sıfırlanır, arabalar baştan çizilir. Sürücülerin ve tesislerinin çoğu kalır.{v.me.future ? ` Biriktirdiğin çizimler yeni aracı ${num(futureLevels(v.me.future), 1)} seviye yukarıdan başlatır.` : ''}</T>
-          <Btn label={v.me.stay ? 'Yerin ayrıldı' : 'Kalıyorum'} kind="light" disabled={busy || v.me.stay} onPress={() => void act({ do: 'stay', stay: true })} />
+          <T c={C.asphaltInk2} style={{ marginBottom: 14 }}>Bütçe ve araba sıfırlanır. Sürücülerin ve tesislerinin çoğu kalır.{v.me.future ? ` Biriktirdiğin çizimler yeni aracı ${num(futureLevels(v.me.future), 1)} seviye yukarıdan başlatır.` : ''}</T>
+          <Btn label={v.me.stay ? 'Takımın sende kaldı' : 'Kalıyorum'} kind="light" disabled={busy || v.me.stay} onPress={() => void act({ do: 'stay', stay: true })} />
           <Btn label="Sezonun hikâyesi" kind="line" style={{ marginTop: 10, borderWidth: 2, borderColor: '#FFFFFF' }} onPress={() => router.replace('/bulten')} />
         </Band>
       </Animated.View>

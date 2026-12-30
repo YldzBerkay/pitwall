@@ -296,7 +296,7 @@ export function assistantTurn(l: League, t: TeamState, at: number): void {
 
 /** What the rest of the paddock says about a bot, for the team page. */
 export const BOT_LABEL: Record<TeamState['bot'], string> = {
-  builder: 'Fabrikaya yatırır', trader: 'Pazarın kurdu', racer: 'Risk almayı sever', talent: 'Gençlere güvenir', steady: 'Acele etmez',
+  builder: 'Arabayı geliştirir', trader: 'Çok transfer yapar', racer: 'Risk alır', talent: 'Genç sürücü yetiştirir', steady: 'Risk almaz',
 };
 export const botName = (key: string): string => `${teamInfo(key).short} yönetimi`;
 export { lapWetness };

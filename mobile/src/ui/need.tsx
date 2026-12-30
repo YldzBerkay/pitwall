@@ -16,7 +16,7 @@ function Wait({ text, again }: { text: string | null; again: () => void }) {
   const t = useTheme();
   return (
     <View style={{ flex: 1, backgroundColor: t.main, justifyContent: 'center', padding: 28, gap: 16 }}>
-      <T v="h1" c={t.on}>{text ? 'Garaja ulaşamadık' : 'Garaj kapısı açılıyor'}</T>
+      <T v="h1" c={t.on}>{text ? 'Bağlantı kurulamadı' : 'Yükleniyor'}</T>
       {text ? <><T c={t.on}>{text}</T><Btn label="Yeniden dene" kind="light" onPress={again} /></> : null}
     </View>
   );

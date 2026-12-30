@@ -22,17 +22,17 @@ export function parcelTitle(r: JobResult): string {
   if (r.kind === 'train') return `${ek(r.name!.split(' ')[0], 'in')} antrenmanı bitti`;
   if (r.kind === 'crew') return 'Pit ekibi hazır';
   if (r.kind === 'build') return `${FACILITY_LABEL[r.facility!]} büyüdü`;
-  if (r.kind === 'spy') return 'Adamımız döndü';
+  if (r.kind === 'spy') return 'Casus döndü';
   if (r.kind === 'test') return 'Gizli test bitti';
   if (r.kind === 'practice') return `${r.session! + 1}. antrenman bitti`;
   if (r.kind === 'engine') return `${r.car! + 1}. araçta yeni motor`;
   if (r.kind === 'paint') return 'Boya kurudu';
   if (r.kind === 'sale') return `${r.name} satıldı`;
-  if (r.kind === 'retire') return `${r.name} kaskını astı`;
+  if (r.kind === 'retire') return `${r.name} emekli oldu`;
   return `${r.car! + 1}. araç onarıldı`;
 }
 
-const LEARNT = { setup: 'Ayar bilgisi', long: 'Lastik bilgisi', parts: 'Parça sağlamlığı' } as const;
+const LEARNT = { setup: 'Ayar bilgisi', long: 'Lastik bilgisi', parts: 'Güvenilirlik' } as const;
 /** What the laps taught, as a bar that grows from where it stood. */
 function Learnt({ r }: { r: JobResult }) {
   return (
@@ -57,7 +57,7 @@ function Inside({ r }: { r: JobResult }) {
         {d && <Face id={d.face} team={v.me.key} size={92} />}
         <View style={{ flex: 1, gap: 6 }}>
           <T v="h2">{SKILL_LABEL[r.skill!]} {r.to! > r.from! ? `${r.from} yerine ${r.to}` : r.to}</T>
-          <T c={C.ink2}>{r.to! > r.from! ? 'Çalışmanın karşılığı geldi.' : `${num(r.gain!, 2)} puan birikti. Tam puan olunca sayı artar.`}</T>
+          <T c={C.ink2}>{r.to! > r.from! ? 'Gücü arttı.' : `${num(r.gain!, 2)} puan birikti, 1 olunca güç artar.`}</T>
         </View>
       </View>
     );
@@ -67,8 +67,8 @@ function Inside({ r }: { r: JobResult }) {
   if (r.kind === 'repair') return <T c={C.ink2}>Durumu {r.from} idi, şimdi 100. Yarına hazır.</T>;
   if (r.kind === 'test') return <View style={{ gap: 6 }}><T v="hero" c={t.ink}>{PART_LABEL[r.part!]} +{r.gain}</T><T c={C.ink2}>{r.to! > r.from! ? `${r.to}. seviyeye çıktı. ` : ''}Ayar tam bulundu, bütün parçalar sağlamlaştı.</T></View>;
   if (r.kind === 'practice') return <Learnt r={r} />;
-  if (r.kind === 'engine') return <View style={{ gap: 6 }}><T v="hero" c={t.ink}>%{r.from} → %100</T><T c={C.ink2}>Yeni motor çalıştı, güç tam.</T></View>;
-  if (r.kind === 'paint') return <View style={{ gap: 14 }}><PaintChips look={lookOf(v.me.key, v.me.look)} /><T c={C.ink2}>Araban garajda, yeni renkleriyle seni bekliyor.</T></View>;
+  if (r.kind === 'engine') return <View style={{ gap: 6 }}><T v="hero" c={t.ink}>%{r.from} → %100</T><T c={C.ink2}>Motor yeni, tam güç.</T></View>;
+  if (r.kind === 'paint') return <View style={{ gap: 14 }}><PaintChips look={lookOf(v.me.key, v.me.look)} /><T c={C.ink2}>Araban yeni renklerinde.</T></View>;
   if (r.kind === 'sale') return <View style={{ gap: 6 }}><T v="hero" c={C.good}>+{money(r.paid!)}</T><T c={C.ink2}>{r.target ? `Yeni takımı ${teamInfo(r.target).name}.` : 'Başka bir seriden bir takım aldı.'} Koltuğu boşaldı.</T></View>;
   if (r.kind === 'retire') return <View style={{ gap: 6 }}><T c={C.ink2}>Son yarışını geçen sezon sürdü.</T>{r.next ? <T v="h2" c={t.ink}>Koltuğu şimdi {ek(r.next, 'in')}</T> : null}</View>;
   const s = r.spy!;
@@ -103,7 +103,7 @@ function brief(r: JobResult): string {
   if (r.kind === 'paint') return 'araban yeni renklerinde';
   if (r.kind === 'sale') return `+${money(r.paid!)}`;
   if (r.kind === 'retire') return r.next ? `yerine ${r.next}` : 'kadrodan ayrıldı';
-  return r.spy!.ok ? 'bütün sayılar açık' : 'eli boş döndü';
+  return r.spy!.ok ? 'parçaları görebilirsin' : 'eli boş döndü';
 }
 
 export function Parcels({ open, onClose }: { open: boolean; onClose: () => void }) {

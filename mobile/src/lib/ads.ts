@@ -71,5 +71,5 @@ export async function watchAd(place: Place, userId: string): Promise<AdResult> {
     if (r.ok && r.data.done) return { ok: true };
     await new Promise((x) => { setTimeout(x, 700 + i * 400); });
   }
-  return { ok: false, text: 'Ödül yolda. Birkaç dakika içinde hesabına geçer.' };
+  return { ok: false, text: 'Ödül birkaç dakika içinde hesabına geçer.' };
 }

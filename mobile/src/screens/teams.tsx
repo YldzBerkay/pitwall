@@ -77,7 +77,7 @@ export function TeamsSheet({ open, onClose, onEntered }: { open: boolean; onClos
   const away = (to: string) => { onClose(); router.push(to as never); };
   return (
     <Sheet
-      night open={open} onClose={onClose} title="Takımların" note="Her takım ayrı bir ligde yarışır."
+      night open={open} onClose={onClose} title="Takımların" note="Her takımın ayrı bir ligde."
       foot={<Tap feel="light" accessibilityLabel="Lobiye çık" onPress={() => away('/lobi')} style={{ height: 52, borderRadius: 6, borderWidth: 2, borderColor: WHITE, alignItems: 'center', justifyContent: 'center' }}><T c={WHITE} style={{ fontFamily: F.say, fontSize: 21, lineHeight: 26 }}>Lobiye çık</T></Tap>}
     >
       {home && <Bays home={home} here={here} now={now} going={going} go={go} away={away} />}
@@ -95,7 +95,7 @@ function Bays({ home, here, now, going, go, away }: { home: NonNullable<ReturnTy
         const t = teamInfo(c.team);
         const at = c.id === here;
         const waits = waitsIn(c);
-        const note = going === c.id ? 'Kapı açılıyor' : at ? 'Şu an buradasın' : waits ?? nextIn(c, now);
+        const note = going === c.id ? 'Açılıyor' : at ? 'Şu an buradasın' : waits ?? nextIn(c, now);
         return (
           <Row
             key={c.id} title={t.name} text={`${c.name} ligi, ${c.position}. sıra`} note={note} waits={!at && !!waits} label={`${t.name}, ${c.name} ligi, ${c.position}. sıra. ${note}`} onPress={() => void go(c)}

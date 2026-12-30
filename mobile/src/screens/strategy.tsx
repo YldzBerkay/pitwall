@@ -40,7 +40,7 @@ export function Strategy({ driver, car, track, tyreKnow, plan, onChange, locked 
       <View style={{ paddingHorizontal: S.edge, paddingTop: 16, borderTopWidth: 1, borderTopColor: C.line, gap: 9 }}>
         <T v="h3">Tempo</T>
         <Seg items={[{ key: 'save', label: 'Koru' }, { key: 'normal', label: 'Dengeli' }, { key: 'push', label: 'Saldır' }]} value={plan.pace} onChange={(pace) => !locked && onChange({ ...plan, pace })} />
-        <T v="small" c={C.ink2} style={{ fontSize: 14 }}>{plan.pace === 'push' ? 'Turda çeyrek saniye kazanır. Lastik çabuk biter, hata ve kaza artar.' : plan.pace === 'save' ? 'Yavaş ama lastik uzun yaşar, arıza ihtimali düşer.' : 'Lastik ile hız arasında denge.'}</T>
+        <T v="small" c={C.ink2} style={{ fontSize: 14 }}>{plan.pace === 'push' ? 'Turda 0,25 sn hızlı. Lastik çabuk biter, kaza riski artar.' : plan.pace === 'save' ? 'Yavaş. Lastik uzun dayanır, arıza riski düşer.' : 'Dengeli.'}</T>
       </View>
       <Own open={own} onClose={() => setOwn(false)} plan={plan} track={track} onSave={(p) => { onChange(p); setOwn(false); }} />
     </View>
@@ -100,7 +100,7 @@ function Own({ open, onClose, plan, track, onSave }: { open: boolean; onClose: (
       {list.length < 4 && <Btn label="Bir duruş ekle" kind="quiet" size="s" onPress={add} style={{ marginTop: 8 }} />}
       {kinds < 2 && <T v="strong" c={C.bad} style={{ marginTop: 10 }}>İki ayrı hamur seçmelisin.</T>}
       <T v="h3" style={{ marginTop: 22, marginBottom: 9 }}>Güvenlik aracı çıkarsa</T>
-      <Seg items={[{ key: 'y', label: 'Fırsatı kullan' }, { key: 'n', label: 'Plana sadık kal' }]} value={scPit ? 'y' : 'n'} onChange={(k) => setSc(k === 'y')} />
+      <Seg items={[{ key: 'y', label: 'Pite gir' }, { key: 'n', label: 'Planı değiştirme' }]} value={scPit ? 'y' : 'n'} onChange={(k) => setSc(k === 'y')} />
       <T v="h3" style={{ marginTop: 18, marginBottom: 9 }}>Yağmur başlarsa</T>
       <Seg items={[{ key: 'early', label: 'Hemen gir' }, { key: 'normal', label: 'Selin seçsin' }, { key: 'late', label: 'Bekle' }]} value={rain} onChange={setRain} />
     </Sheet>

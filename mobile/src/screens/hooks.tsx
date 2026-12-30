@@ -64,7 +64,7 @@ function Finished({ r, w, onOpen }: { r: JobResult; w: number; onOpen: () => voi
   return (
     <Tap feel="light" accessibilityLabel={`${parcelTitle(r)}, aç`} onPress={onOpen} style={{ width: w, height: RAIL_H }}>
       <Swing><Hung part={r.kind === 'part' ? r.part : undefined} word={WORD[r.kind]} w={w} /><Done style={{ position: 'absolute', left: w / 2 - 28, top: 53, transform: [{ rotate: '-7deg' }] }} /></Swing>
-      <Name>{r.kind === 'part' ? PART_LABEL[r.part!] : r.kind === 'train' ? r.name!.split(' ')[0] : r.kind === 'repair' || r.kind === 'engine' ? `${r.car! + 1}. araç` : r.kind === 'test' ? 'Gizli test' : r.kind === 'practice' ? `${r.session! + 1}. antrenman` : r.kind === 'paint' ? 'Yeni boya' : r.kind === 'sale' || r.kind === 'retire' ? r.name!.split(' ').slice(-1)[0] : r.kind === 'spy' ? 'Adamın döndü' : parcelTitle(r).replace(/ (hazır|büyüdü|bitti)$/, '')}</Name>
+      <Name>{r.kind === 'part' ? PART_LABEL[r.part!] : r.kind === 'train' ? r.name!.split(' ')[0] : r.kind === 'repair' || r.kind === 'engine' ? `${r.car! + 1}. araç` : r.kind === 'test' ? 'Gizli test' : r.kind === 'practice' ? `${r.session! + 1}. antrenman` : r.kind === 'paint' ? 'Yeni boya' : r.kind === 'sale' || r.kind === 'retire' ? r.name!.split(' ').slice(-1)[0] : r.kind === 'spy' ? 'Casus döndü' : parcelTitle(r).replace(/ (hazır|büyüdü|bitti)$/, '')}</Name>
     </Tap>
   );
 }
@@ -102,14 +102,14 @@ export function Hooks() {
   return (
     <View style={{ height: RAIL_H, backgroundColor: t.nav }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} bounces={n > 3} contentContainerStyle={{ minWidth: width }}>
-        {n === 0 && <View style={{ width, height: RAIL_H, alignItems: 'center' }}><Hook style={{ left: width / 2 - 14 }} /><View style={{ position: 'absolute', top: 51, height: 40, paddingHorizontal: 16, borderRadius: 4, borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)', justifyContent: 'center' }}><T c={WHITE} maxFontSizeMultiplier={1} style={{ fontFamily: F.say, fontSize: 18.5, lineHeight: 23 }}>Kış arası, tezgâhlar kapalı</T></View></View>}
+        {n === 0 && <View style={{ width, height: RAIL_H, alignItems: 'center' }}><Hook style={{ left: width / 2 - 14 }} /><View style={{ position: 'absolute', top: 51, height: 40, paddingHorizontal: 16, borderRadius: 4, borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)', justifyContent: 'center' }}><T c={WHITE} maxFontSizeMultiplier={1} style={{ fontFamily: F.say, fontSize: 18.5, lineHeight: 23 }}>Kış arası</T></View></View>}
         {fresh.map((r) => <Finished key={r.id} r={r} w={w} onOpen={() => useDesk.setState({ sheet: { parcels: true } })} />)}
         {bench.map((j) => <Running key={j.id} job={j} w={w} />)}
         {Array.from({ length: free }, (_, i) => (
-          <Tap key={i} accessibilityLabel="Boş tezgâh, parça yaptır" onPress={() => toBench(router, v)} style={{ width: w, height: RAIL_H }}>
+          <Tap key={i} accessibilityLabel="Mekanik boşta, parça geliştir" onPress={() => toBench(router, v)} style={{ width: w, height: RAIL_H }}>
             <Hook style={{ left: w / 2 - 14 }} />
-            <View style={{ position: 'absolute', left: w / 2 - 54, width: 108, top: 51, height: 40, borderRadius: 4, backgroundColor: WHITE, alignItems: 'center', justifyContent: 'center' }}><T c="#171D20" maxFontSizeMultiplier={1} style={{ fontFamily: F.say, fontSize: 18.5, lineHeight: 23 }}>Parça yaptır</T></View>
-            <Name>Boş tezgâh</Name>
+            <View style={{ position: 'absolute', left: w / 2 - 54, width: 108, top: 51, height: 40, borderRadius: 4, backgroundColor: WHITE, alignItems: 'center', justifyContent: 'center' }}><T c="#171D20" maxFontSizeMultiplier={1} style={{ fontFamily: F.say, fontSize: 18.5, lineHeight: 23 }}>Geliştir</T></View>
+            <Name>Mekanik boşta</Name>
           </Tap>
         ))}
         {rest.map((j) => <Running key={j.id} job={j} w={w} />)}

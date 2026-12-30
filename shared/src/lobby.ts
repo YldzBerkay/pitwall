@@ -43,17 +43,17 @@ export const strengthOf = (expected: number): Strength => (expected <= 4 ? 'stro
 
 /** What a team says to somebody it wants. One voice each; none of them could be said by another team. */
 export const CALLS: Record<string, string> = {
-  kestrel: 'Şampiyon biziz. Senden tek isteğimiz, öyle kalmamız.',
-  vespera: 'Taraftar ikinciliği alkışlamaz. Biz de alkışlamayız.',
-  rheinwerk: 'Hesap doğru, araba doğru. Eksik olan sensin.',
-  solaris: 'Bir hafta uçuyoruz, bir hafta yürüyoruz. Bunu düzelt.',
-  nordlys: 'Yağmurda herkes bizi konuşur. Güneşte de konuşsunlar.',
-  montclair: 'Şık kaybetmekten bıktık.',
-  albion: 'Para var, sabır var. Bir patron yok.',
-  kitsune: 'Gridin en genç kadrosu bizde. Gözünü korkutmuyorsa gel.',
-  erguvan: 'Kasa küçük, iddia büyük. Çay bizden.',
-  prairie: 'Daha yeni geldik. Kaybedecek bir şeyimiz yok.',
-  jaguare: 'Arabamız yarım, paramız az. Gel.',
+  kestrel: 'Son şampiyon biziz. Hedef yine şampiyonluk.',
+  vespera: 'Son şampiyonu geçebilecek bir patron arıyoruz.',
+  rheinwerk: 'Arabamız hızlı, kadromuz güçlü. Patronumuz yok.',
+  solaris: 'Araba hızlı ama her yarışta aynı sonucu alamıyoruz.',
+  nordlys: 'Virajda iyiyiz, düzlük hızımızı artırman gerekiyor.',
+  montclair: 'Orta sıradan çıkmak istiyoruz.',
+  albion: 'Bütçemiz iyi. Arabayı geliştirecek birini arıyoruz.',
+  kitsune: 'Sürücülerimiz genç. Onları geliştirmeni istiyoruz.',
+  erguvan: 'Bütçemiz küçük. Parayı doğru yere harcaman gerekecek.',
+  prairie: 'Lige yeni katıldık. İlk hedefimiz puan almak.',
+  jaguare: 'Son sıradayız. Bizi yukarı taşıyacak birini arıyoruz.',
 };
 
 export type LobbyFilter = 'fit' | 'crowd' | 'fresh';

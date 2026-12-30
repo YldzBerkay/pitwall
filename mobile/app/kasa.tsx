@@ -8,7 +8,7 @@ import { T } from '@/ui/text';
 import { needLeague } from '@/ui/need';
 
 const NAME: Record<Finance['kind'], string> = {
-  prize: 'Yarış ödülü', sponsor: 'Sponsor', objective: 'Hedef primi', wages: 'Maaş ve işletme', part: 'Parça işi', train: 'Antrenman', crew: 'Pit çalışması', build: 'İnşaat', spy: 'Casus', repair: 'Onarım', buy: 'Transfer', sell: 'Satış', signing: 'İmza', start: 'Sezon bütçesi', leader: 'Lider primi', daily: 'Günün listesi', ad: 'Reklam primi', break: 'Kış arası', rule: 'Oylanan kural', event: 'Günün kararı', engine: 'Yeni motor', fine: 'Kural dışı parça cezası', protest: 'İtiraz',
+  prize: 'Yarış ödülü', sponsor: 'Sponsor', objective: 'Hedef primi', wages: 'Maaş ve işletme', part: 'Parça', train: 'Antrenman', crew: 'Pit antrenmanı', build: 'İnşaat', spy: 'Casus', repair: 'Onarım', buy: 'Transfer', sell: 'Satış', signing: 'İmza', start: 'Sezon bütçesi', leader: 'Lider primi', daily: 'Günlük görevler', ad: 'Reklam primi', break: 'Kış arası', rule: 'Oylanan kural', event: 'Günün kararı', engine: 'Yeni motor', fine: 'Kural dışı parça cezası', protest: 'İtiraz',
 };
 const note = (f: Finance): string => {
   if (!f.note) return '';
@@ -31,7 +31,7 @@ function Money() {
   const fees = Object.values(v.me.sponsors).reduce((s, d) => s + (d?.fee ?? 0), 0);
   const rounds = [...new Set(v.me.finance.map((f) => f.round))];
   return (
-      <Page pad share={0.36} head={<Head title="Kasa" note="Sezon bitince sıfırlanır. Harca."><T c={t.on} style={{ fontFamily: F.wide, fontSize: 46, lineHeight: 50, marginTop: 6 }}>{money(v.me.money)}</T></Head>}>
+      <Page pad share={0.36} head={<Head title="Bütçe" note="Sezon bitince sıfırlanır."><T c={t.on} style={{ fontFamily: F.wide, fontSize: 46, lineHeight: 50, marginTop: 6 }}>{money(v.me.money)}</T></Head>}>
         <View style={{ flexDirection: 'row', gap: 18 }}>
           <View style={{ flex: 1 }}><T v="small" c={C.ink2}>Sponsordan, yarış başına</T><T v="num" c={C.good}>+{money(fees)}</T></View>
           <View style={{ flex: 1 }}><T v="small" c={C.ink2}>Maaşlar, yarış başına</T><T v="num" c={C.bad}>−{money(wages)}</T></View>

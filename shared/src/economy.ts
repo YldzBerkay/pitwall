@@ -26,10 +26,10 @@ const exact = (d: Pick<Driver, 'skills'>): number => SKILLS.reduce((s, k) => s +
 
 export const ROLE_LABEL: Record<StaffRole, string> = { designer: 'Tasarım şefi', engineer: 'Strateji şefi', coach: 'Sürücü koçu', chief: 'Baş mekanik' };
 export const ROLE_TEXT: Record<StaffRole, string> = {
-  designer: 'Parça işleri daha çok geliştirir.',
-  engineer: 'Antrenman daha çok öğretir, yarış kararları tutar.',
+  designer: 'Araba daha çok gelişir.',
+  engineer: 'Antrenman daha verimli, yarış kararları daha doğru.',
   coach: 'Sürücüler daha hızlı gelişir.',
-  chief: 'Daha hızlı pit durağı ve onarım.',
+  chief: 'Pit durağı ve onarım hızlanır.',
 };
 
 export function driverValue(d: Driver): number {
@@ -49,11 +49,11 @@ export const staffWage = (s: Staff): number => round2(0.03 + staffValue(s) * 0.0
 export const MAX_FACILITY = 5;
 export const FACILITY_LABEL: Record<FacilityKey, string> = { tunnel: 'Rüzgâr tüneli', factory: 'Atölye', simulator: 'Simülatör', pitHall: 'Pit garajı', marketing: 'Pazarlama' };
 export const FACILITY_TEXT: Record<FacilityKey, string> = {
-  tunnel: 'Parça işleri seviye başına %6 daha çok geliştirir.',
-  factory: 'Parça işleri seviye başına %6 daha kısa sürer. 2. seviyede sırada iki iş bekler, 4. seviyede üçüncü tezgâh açılır.',
-  simulator: 'Sürücü antrenmanı seviye başına %10 daha verimli. Antrenman seansları daha çok bilgi verir.',
-  pitHall: 'Pit ekibi daha hızlı gelişir, onarım daha kısa sürer.',
-  marketing: 'Sponsorlar seviye başına %7 daha çok öder. Her seviye araçta yeni bir reklam alanı açar.',
+  tunnel: 'Araba her seviyede %6 daha çok gelişir.',
+  factory: 'Parçalar her seviyede %6 daha çabuk biter. 2. seviyede sıra ikiye çıkar, 4. seviyede üçüncü mekanik gelir.',
+  simulator: 'Sürücüler her seviyede %10 daha hızlı gelişir.',
+  pitHall: 'Pit durağı ve onarım kısalır.',
+  marketing: 'Her seviyede bir reklam alanı açılır, sponsorlar %7 fazla öder.',
 };
 export const buildCost = (to: number): number => [0, 2.2, 3.8, 5.8, 8.4, 11.5][to] ?? 99;
 export const buildHours = (to: number): number => [0, 5, 9, 14, 20, 28][to] ?? 99;
@@ -266,7 +266,7 @@ export function pay(team: TeamState, at: number, round: number, kind: TeamState[
   if (team.finance.length > keep) team.finance.length = keep;
 }
 
-export const JOB_LABEL: Record<JobKind, string> = { part: 'Parça', future: 'Gelecek sezonun aracı', train: 'Sürücü antrenmanı', crew: 'Pit çalışması', build: 'İnşaat', spy: 'Casus', repair: 'Onarım', test: 'Gizli test', practice: 'Antrenman', engine: 'Motor değişimi', paint: 'Boya', sale: 'Satış', retire: 'Veda' };
+export const JOB_LABEL: Record<JobKind, string> = { part: 'Parça', future: 'Gelecek sezonun arabası', train: 'Sürücü antrenmanı', crew: 'Pit antrenmanı', build: 'İnşaat', spy: 'Casus', repair: 'Onarım', test: 'Gizli test', practice: 'Antrenman', engine: 'Motor değişimi', paint: 'Boya', sale: 'Satış', retire: 'Veda' };
 /** "1.234,5" - written by hand, because not every phone knows the Turkish way. */
 export function num(x: number, digits = 0): string {
   const [whole, part] = Math.abs(x).toFixed(digits).split('.');
