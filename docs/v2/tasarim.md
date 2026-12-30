@@ -60,7 +60,6 @@ Son yarıştan sonra bir gün kış arası var. **Aynı ligde ikinci sezon varsa
 ### Rakipler ve padok
 
 - **Sis.** Rakibin sayıları gizlidir; aracının evresi görünür, gerisi sözle anlatılır ("bizden biraz önde"). Casus yollarsan üç yarışlığına açılır, perde çeken takım korunur.
-- **Düello.** Her yarışta bir rakibin vardır; önde bitiren ligden para alır, kaybeden bir şey ödemez. Rakibini kendin seçip meydan okursan ödül iki katıdır. İnsan insana eşleşir, defteri yıllarca tutulur.
 - **Teklif ve takas.** Rakibin sürücüsüne para ya da kendi sürücünü önerirsin.
 - **Kural oylaması.** Sezonda üç kez, sekiz kuraldan biri. İnsanın oyu iki, botunki bir.
 - **Günün kararı.** On yedi küçük olay, her birinde iki yol.

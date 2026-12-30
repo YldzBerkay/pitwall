@@ -67,7 +67,7 @@ Altı sezonluk ölçümler, yani bir iki onluk oynar. Aynı sıra zayıf takımd
 ## 4. Kötüye kullanmaya karşı
 
 - İki arkadaş aynı sürücüyü ucuza alıp pahalıya satarak birinin kasasını dolduramaz: fiyat değerin %90-115'i, bir çift sezonda bir kez, giden sürücü geri dönmez.
-- Düello parası ligden gelir, kaybedenden değil. İtirazın ödülü para değil kariyer puanı.
+- İtirazın ödülü para değil kariyer puanı.
 - E-postayı bilen biri artık o e-postayla açılmış hesaba şifre ekleyip giremez.
 - Aynı ağdan saatte en çok 60 misafir hesabı. Adres kaydedilmez, yalnız bellekte anahtarlı iz durur.
 
@@ -85,3 +85,10 @@ Denenmeyenler: gerçek iPhone, Android, gerçek satın alma ve reklam, sunucunun
 **Yayından önce şart:** AdMob ve mağaza kimlikleri, sunucunun yayına alınması, gizlilik metninin web sayfası, şifremi unuttum (e-posta gönderimi ister), gerçek iPhone ve Android denemesi.
 
 **Sonra:** pist kiti, anlık bildirim ve dürtme, boya atölyesi, yarış tekrarı, serbest karakter düzenleme.
+
+## 7. 30 Aralık 2026 değişiklikleri
+
+- [Ekonomi](arastirma-ekonomi.md): başlangıç parası, sponsor, sonraki sezonlar, boş kalan mekanikler.
+- [16 oyuncuyla sezon denemesi ve taktiğin payı](sezon-denemesi-16.md).
+- [Sesler ve titreşim](sesler.md), [yazı dili](yazi-dili.md).
+- Motor: sürücü başına 2, 3 ya da 4 hak (10, 18, 24 yarış). Fazlası 10 sıra ceza, sonrakiler 5.

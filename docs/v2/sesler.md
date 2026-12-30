@@ -8,8 +8,8 @@ Bütün sesler ElevenLabs ile üretildi, 40 kısa dosya, toplam 1 MB (`mobile/as
 | İş başlatma | Hava tabancası ve kriko | orta |
 | Yeni motor | Motor çalışır, gaz verilir | güçlü |
 | Kalkış | Beş ışık için beş bip, sonra kalkış | her ışıkta kısa, kalkışta güçlü |
-| Yarış | Pist uğultusu, geçişlerde araba sesi, yağmurda yağmur | sıra kazanınca ve kaybedince |
-| Pit | Lastik sökme takma | dört kısa vuruş |
+| Yarış | Pist uğultusu, geçişlerde araba sesi, yağmurda yağmur | sıra kazanınca |
+| Pit | Lastik sökme takma | iki kısa, bir güçlü vuruş |
 | Telsiz | Açılış cızırtısı ve anlaşılmayan, çizgi film gibi mırıltı; yazıyı oyuncu okur | hafif |
 | Hata, kaza, bayrak | Kendi sesi | uyarı ya da başarı |
 
