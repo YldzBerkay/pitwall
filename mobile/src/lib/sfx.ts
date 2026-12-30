@@ -1,4 +1,5 @@
 import { createAudioPlayer, setAudioModeAsync, type AudioPlayer } from 'expo-audio';
+import { useSession } from '@/store/session';
 
 /**
  * Garage sound effects.
@@ -26,7 +27,6 @@ const volumes: Record<SfxName, number> = {
 
 const players: Partial<Record<SfxName, AudioPlayer>> = {};
 let audioModeReady = false;
-let muted = false;
 
 async function ensureAudioMode() {
   if (audioModeReady) return;
@@ -58,7 +58,7 @@ function playerFor(name: SfxName): AudioPlayer | undefined {
 export const sfx = {
   /** Play an effect from its start. Safe to call rapidly. */
   play(name: SfxName) {
-    if (muted) return;
+    if (!useSession.getState().settings.sound) return;
     void ensureAudioMode();
     const player = playerFor(name);
     if (!player) return;
@@ -81,14 +81,6 @@ export const sfx = {
     setTimeout(() => this.play('spark'), 260);
     setTimeout(() => this.play('partFitted'), fitAt);
     return fitAt;
-  },
-
-  setMuted(value: boolean) {
-    muted = value;
-  },
-
-  isMuted() {
-    return muted;
   },
 
   /** Release native players — call on teardown if the screen unmounts for good. */

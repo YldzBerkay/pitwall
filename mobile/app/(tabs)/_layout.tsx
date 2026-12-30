@@ -1,0 +1,65 @@
+import { useEffect } from 'react';
+import { Redirect, Tabs, useSegments } from 'expo-router';
+import { AppState, View } from 'react-native';
+import { PLACES, PlaceBar } from '@/ui/bar';
+import { useLeague } from '@/store/league';
+import { useSession } from '@/store/session';
+import { StageLayer } from '@/screens/stage-layer';
+import { C } from '@/theme';
+
+function Bar({ state, navigation }: { state: { index: number; routes: { key: string; name: string }[] }; navigation: { emit: (e: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented: boolean }; navigate: (name: string) => void } }) {
+  const live = useLeague((s) => s.view?.step === 2);
+  const here = state.routes[state.index]?.name ?? 'garaj';
+  return (
+    <PlaceBar
+      here={here} live={live}
+      onGo={(name) => {
+        const route = state.routes.find((r) => r.name === name);
+        if (!route) return;
+        const e = navigation.emit({ type: 'tabPress', target: route.key, canPreventDefault: true });
+        if (here !== name && !e.defaultPrevented) navigation.navigate(name);
+      }}
+    />
+  );
+}
+
+/** Looks again when something was due, when the app comes back, and once a minute. */
+function useFresh(): void {
+  const id = useSession((s) => s.current);
+  const view = useLeague((s) => s.view);
+  useEffect(() => { if (id) void useLeague.getState().load(id, true); }, [id]);
+  useEffect(() => {
+    if (!id || !view) return;
+    const now = Date.now() + useSession.getState().drift;
+    const r = view.rounds[view.round - 1];
+    const due = [...view.me.jobs.map((j) => j.endsAt), r.qualiAt, r.raceAt, r.endAt, ...r.practice, view.nextSeasonAt ?? 0].filter((x) => x > now);
+    const wait = Math.min(60_000, ...due.map((x) => x - now + 900));
+    const timer = setTimeout(() => void useLeague.getState().load(id, true), Math.max(1500, wait));
+    return () => clearTimeout(timer);
+  }, [id, view]);
+  useEffect(() => {
+    const sub = AppState.addEventListener('change', (s) => {
+      if (s !== 'active') return;
+      void useSession.getState().refresh();
+      const now = useSession.getState().current;
+      if (now) void useLeague.getState().load(now, true);
+    });
+    return () => sub.remove();
+  }, []);
+}
+
+export default function Layout() {
+  const view = useLeague((s) => s.view);
+  const token = useSession((s) => s.token);
+  const tab = (useSegments() as string[])[1];
+  useFresh();
+  if (!token || !view) return <Redirect href="/" />;
+  return (
+    <View style={{ flex: 1 }}>
+      <Tabs screenOptions={{ headerShown: false, sceneStyle: { backgroundColor: C.sheet } }} tabBar={(p) => <Bar {...(p as unknown as Parameters<typeof Bar>[0])} />}>
+        {PLACES.map((x) => <Tabs.Screen key={x.name} name={x.name} />)}
+      </Tabs>
+      <StageLayer tab={tab} />
+    </View>
+  );
+}

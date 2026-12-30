@@ -1,0 +1,196 @@
+import { useEffect, useState } from 'react';
+import { RefreshControl, View } from 'react-native';
+import { useRouter } from 'expo-router';
+import Animated, { useAnimatedScrollHandler } from 'react-native-reanimated';
+import Svg, { Path } from 'react-native-svg';
+import { APPROACH, FACILITIES, PART_LABEL, PRESENTERS, TASKS, money, openZones, partSlots, repairCost, repairHours } from '@pitwall/shared';
+import type { Job } from '@pitwall/shared';
+import { askForNotices } from '@/lib/notices';
+import { ENGINEER_NAME, nextMoment, nextStep } from '@/lib/next';
+import { Bust } from '@/scene/portrait';
+import { stageScroll, useStageHeight } from '@/screens/stage-layer';
+import { useLeague, useView } from '@/store/league';
+import { serverNow, useSession } from '@/store/session';
+import { C, F, S, useTheme } from '@/theme';
+import { Bar } from '@/ui/bits';
+import { SkipSheet, jobTitle } from '@/ui/job';
+import { Board, Kerb, Paint, Tag } from '@/ui/marks';
+import { Band } from '@/ui/screen';
+import { Btn, Go, Tap } from '@/ui/tap';
+import { T } from '@/ui/text';
+import { long, span, useNow } from '@/ui/time';
+
+function Now() {
+  const v = useView();
+  const now = useNow(1000);
+  const router = useRouter();
+  const act = useLeague((s) => s.act);
+  const busy = useLeague((s) => s.busy);
+  const step = nextStep(v, now);
+  const moment = nextMoment(v, now);
+  const go = () => {
+    if (step.act === 'stay') void act({ do: 'stay', stay: true });
+    else if (step.act === 'repair') void act({ do: 'repair', car: v.me.condition[0] <= v.me.condition[1] ? 0 : 1 });
+    else if (step.to) router.push(step.to as never);
+  };
+  return (
+    <Band first style={{ paddingBottom: 20 }}>
+      <View style={{ flexDirection: 'row', gap: 16, alignItems: 'flex-start' }}>
+        {moment && <Board title={moment.label} text={long(moment.at - now)} />}
+        <T style={{ flex: 1, paddingTop: 3, fontSize: 16, lineHeight: 22 }}><T style={{ fontFamily: F.bold, fontSize: 16, lineHeight: 22 }}>{ENGINEER_NAME}: </T>{step.say}</T>
+      </View>
+      <Btn label={step.label} onPress={go} disabled={busy} style={{ marginTop: 18 }} />
+    </Band>
+  );
+}
+
+const Tick = ({ size = 16, color = C.good }: { size?: number; color?: string }) => <Svg width={size} height={size} viewBox="0 0 24 24"><Path d="M4 12.5l5.2 5.2L20 6.5" fill="none" stroke={color} strokeWidth={3.4} /></Svg>;
+const DONE: Record<string, string> = { read: 'bülten', parts: 'parça işleri', train: 'antrenman', practice: 'seans', plan: 'yarış planı' };
+
+function Today() {
+  const v = useView();
+  const router = useRouter();
+  const pay = useLeague((s) => s.dailyMoney);
+  if (v.phase !== 'racing') return null;
+  const open = TASKS.filter((x) => !v.me.tasks.includes(x.key));
+  const done = TASKS.filter((x) => v.me.tasks.includes(x.key));
+  const to: Record<string, string> = { read: '/bulten', parts: '/arac', train: '/kadro', practice: '/yaris', plan: '/yaris' };
+  const words = done.map((x) => DONE[x.key]);
+  const text = words.length > 1 ? `${words.slice(0, -1).join(', ')} ve ${words[words.length - 1]}` : words[0] ?? '';
+  return (
+    <Band tone="sheet" title="Bugün" right={open.length ? `Hepsi bitince ${money(pay)}` : `${money(pay)} kazandın`}>
+      <Kerb value={done.length / TASKS.length} />
+      <View style={{ marginTop: 14, marginBottom: -12 }}>
+        {open.map((x) => (
+          <Tap key={x.key} accessibilityLabel={x.label} onPress={() => router.push(to[x.key] as never)} style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', height: 52, borderTopWidth: 1, borderTopColor: C.line }}>
+            <T v="h3">{x.label}</T>
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}>{x.key === 'parts' ? <T v="row" c={C.ink2}>{Math.min(2, v.me.started)}/2</T> : null}<Go color={C.ink2} size={18} /></View>
+          </Tap>
+        ))}
+        {done.length > 0 && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderTopWidth: 1, borderTopColor: C.line }}><Tick /><T v="small" c={C.ink2} style={{ fontSize: 14, flex: 1 }}>{text.charAt(0).toLocaleUpperCase('tr') + text.slice(1)} tamam</T></View>}
+      </View>
+    </Band>
+  );
+}
+
+function Bench({ job }: { job: Job }) {
+  const v = useView();
+  const now = useNow(1000);
+  const [open, setOpen] = useState(false);
+  const left = Math.max(0, job.endsAt - now);
+  return (
+    <>
+      <Tap accessibilityLabel={`${jobTitle(job, v)}, ${span(left)} kaldı`} onPress={() => setOpen(true)} style={{ height: 110, paddingHorizontal: 14, paddingTop: 15 }}>
+        <Paint color="#FFFFFF" />
+        <T v="h3" c="#FFFFFF" numberOfLines={1}>{jobTitle(job, v)}</T>
+        <T v="small" c={C.asphaltInk2} numberOfLines={1} style={{ marginBottom: 9 }}>{job.approach ? APPROACH[job.approach].label : 'Sürüyor'}</T>
+        <Kerb value={1 - left / Math.max(1, job.endsAt - job.startedAt)} height={10} dark />
+        <Tag text={left > 0 ? span(left) : 'bitti'} style={{ marginTop: 8 }} />
+      </Tap>
+      <SkipSheet job={job} open={open} onClose={() => setOpen(false)} />
+    </>
+  );
+}
+
+function Benches() {
+  const v = useView();
+  const router = useRouter();
+  const n = partSlots(v.me.facilities.factory);
+  const jobs = v.me.jobs.filter((j) => j.kind === 'part');
+  const rest = v.me.jobs.filter((j) => j.kind !== 'part');
+  const all = [...jobs, ...rest];
+  const free = Math.max(0, n - jobs.length);
+  return (
+    <Band tone="asphalt" title="Tezgâhlar" right={v.me.queue.length ? `Sırada ${v.me.queue.map((q) => PART_LABEL[q.part].toLocaleLowerCase('tr')).join(', ')}` : undefined}>
+      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
+        {all.map((j) => <View key={j.id} style={{ width: '46%', flexGrow: 1 }}><Bench job={j} /></View>)}
+        {Array.from({ length: free }, (_, i) => (
+          <View key={i} style={{ width: '46%', flexGrow: 1 }}>
+            <Tap accessibilityLabel="Boş tezgâh, iş koy" onPress={() => router.push('/arac')} style={{ height: 110, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
+              <Paint color="#FFFFFF" />
+              <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M12 4v16M4 12h16" stroke="#FFFFFF" strokeWidth={3} /></Svg><T v="h3" c="#FFFFFF">İş koy</T>
+            </Tap>
+          </View>
+        ))}
+      </View>
+    </Band>
+  );
+}
+
+function Condition() {
+  const v = useView();
+  const act = useLeague((s) => s.act);
+  const names = v.me.seats.map((id) => v.me.drivers.find((d) => d.id === id)?.name ?? '');
+  return (
+    <Band title="Araçların durumu">
+      <View style={{ gap: 16 }}>
+        {v.me.condition.map((c, i) => {
+          const on = v.me.jobs.some((j) => j.kind === 'repair' && j.car === i);
+          return (
+            <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
+              <View style={{ flex: 1, gap: 7 }}>
+                <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T v="h3" numberOfLines={1} style={{ flexShrink: 1 }}>{names[i]}</T><T v="row">{c}</T></View>
+                <Bar value={c} color={c < 60 ? C.bad : c < 80 ? '#B97A00' : C.good} height={8} />
+              </View>
+              {on ? <Tag text="onarımda" /> : c >= 99 ? <T v="strong" c={C.good}>Sağlam</T> : <Btn size="s" wide={false} kind="quiet" disabled={v.step === 2 || v.me.money < repairCost(c)} label="Onar" note={`${money(repairCost(c))}, ${span(repairHours(c, v.me.facilities.pitHall, v.me.staff.chief?.skill ?? 0) * 3_600_000)}`} onPress={() => void act({ do: 'repair', car: i as 0 | 1 })} />}
+            </View>
+          );
+        })}
+      </View>
+    </Band>
+  );
+}
+
+function Door({ title, note, to, first }: { title: string; note: string; to: string; first?: boolean }) {
+  const router = useRouter();
+  return (
+    <Tap accessibilityLabel={`${title}. ${note}`} onPress={() => router.push(to as never)} style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: C.line }}>
+      <View style={{ flex: 1 }}><T v="h3">{title}</T><T v="small" c={C.ink2} numberOfLines={1} style={{ fontSize: 14 }}>{note}</T></View>
+      <Go color={C.ink2} size={18} />
+    </Tap>
+  );
+}
+
+export default function Garage() {
+  const v = useView();
+  const t = useTheme();
+  const h = useStageHeight('garaj');
+  const router = useRouter();
+  const [pulling, setPulling] = useState(false);
+  const scroll = useAnimatedScrollHandler((e) => { stageScroll.value = e.contentOffset.y; });
+  const jobs = v.me.jobs.length;
+  // Once there is something to wait for, a reminder makes sense.
+  useEffect(() => {
+    if (!jobs || useSession.getState().seen.includes('notices')) return;
+    useSession.getState().mark('notices');
+    void askForNotices();
+  }, [jobs]);
+  const news = v.news.find((n) => n.kind === 'report' || n.kind === 'preview' || n.kind === 'quali' || n.kind === 'season');
+  const zones = openZones(v.me.facilities.marketing);
+  const free = zones.filter((z) => !v.me.sponsors[z]).length;
+  const build = v.me.jobs.find((j) => j.kind === 'build');
+  const by = news && news.by !== 'desk' ? PRESENTERS[news.by] : PRESENTERS.p1;
+  return (
+    <Animated.ScrollView
+      onScroll={scroll} scrollEventThrottle={16} showsVerticalScrollIndicator={false} style={{ flex: 1, backgroundColor: C.sheet }} contentContainerStyle={{ paddingTop: h, paddingBottom: 24 }}
+      refreshControl={<RefreshControl refreshing={pulling} progressViewOffset={h} onRefresh={() => { setPulling(true); void Promise.all([useSession.getState().refresh(), useLeague.getState().load(v.id, true)]).finally(() => setPulling(false)); }} />}
+    >
+      <Now />
+      <Today />
+      {v.phase === 'racing' && <Benches />}
+      {news && (
+        <Tap accessibilityLabel={`Bülteni oku: ${news.title}`} onPress={() => router.push('/bulten')} style={{ height: 150, backgroundColor: t.second, overflow: 'hidden' }}>
+          <View style={{ position: 'absolute', left: S.edge, top: 0, bottom: 0, right: 142, justifyContent: 'center' }}><T v="small" style={{ fontSize: 14 }} c={t.onSecond}>{by.name}</T><T c={t.onSecond} numberOfLines={3} style={{ fontFamily: F.wideBold, fontSize: 21, lineHeight: 26, letterSpacing: -0.2, paddingTop: 4 }}>{news.title}</T></View>
+          <Bust id={by.face} team={null} width={150} height={138} style={{ position: 'absolute', right: 2, bottom: 0 }} />
+        </Tap>
+      )}
+      {v.phase === 'racing' && <Condition />}
+      <Band tone="sheet" title="Takımın" style={{ paddingBottom: 8 }}>
+        <Door first title="Sponsorlar" note={free ? `${free} reklam alanı boş, para masada` : `${zones.length} alanın hepsi dolu`} to="/sponsor" />
+        <Door title="Tesisler" note={build ? `İnşaat ${span(build.endsAt - serverNow())} sonra biter` : `Toplam ${FACILITIES.reduce((s, f) => s + v.me.facilities[f], 0)} seviye`} to="/tesis" />
+        <Door title="Kasa" note={`${money(v.me.money)} var`} to="/kasa" />
+        <Door title="Kariyerin" note="Kupa dolabı, rütbe ve sıralama" to="/kariyer" />
+      </Band>
+    </Animated.ScrollView>
+  );
+}

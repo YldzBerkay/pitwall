@@ -1,0 +1,51 @@
+import { useEffect, useState } from 'react';
+import { AppState } from 'react-native';
+import { serverNow } from '@/store/session';
+
+/** The server's time, renewed every `ms`; rests while the app is away. */
+export function useNow(ms = 1000): number {
+  const [now, setNow] = useState(serverNow);
+  useEffect(() => {
+    let timer: ReturnType<typeof setInterval> | null = null;
+    const start = () => {
+      setNow(serverNow());
+      timer ??= setInterval(() => setNow(serverNow()), ms);
+    };
+    const stop = () => {
+      if (timer) clearInterval(timer);
+      timer = null;
+    };
+    start();
+    const sub = AppState.addEventListener('change', (s) => (s === 'active' ? start() : stop()));
+    return () => {
+      stop();
+      sub.remove();
+    };
+  }, [ms]);
+  return now;
+}
+const two = (n: number): string => String(n).padStart(2, '0');
+/** "2:41" hours and minutes above an hour, "41:07" minutes and seconds below. */
+export function clock(left: number): string {
+  const s = Math.max(0, Math.ceil(left / 1000));
+  const h = Math.floor(s / 3600);
+  return h > 0 ? `${h}:${two(Math.floor((s % 3600) / 60))}:${two(s % 60)}` : `${two(Math.floor(s / 60))}:${two(s % 60)}`;
+}
+/** "3 sa 20 dk", "45 dk", "1 gün 4 sa" */
+export function span(left: number): string {
+  const m = Math.max(1, Math.round(left / 60_000));
+  const h = Math.floor(m / 60);
+  if (h >= 24) return `${Math.floor(h / 24)} gün${h % 24 ? ` ${h % 24} sa` : ''}`;
+  return h ? `${h} sa${m % 60 ? ` ${m % 60} dk` : ''}` : `${m} dk`;
+}
+/** For the pit board: "1 sa 40 dk", and seconds only in the last hour. */
+export function long(left: number): string {
+  const s = Math.max(0, Math.ceil(left / 1000));
+  const h = Math.floor(s / 3600);
+  if (h >= 24) return `${Math.floor(h / 24)} gün ${h % 24} sa`;
+  return h > 0 ? `${h} sa ${two(Math.floor((s % 3600) / 60))} dk` : `${two(Math.floor(s / 60))}:${two(s % 60)}`;
+}
+export const hhmm = (at: number): string => {
+  const d = new Date(at);
+  return `${two(d.getHours())}.${two(d.getMinutes())}`;
+};

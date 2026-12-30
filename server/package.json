@@ -11,7 +11,8 @@
     "test": "node --env-file-if-exists=.env --import tsx scripts/run-tests.ts",
     "migrate": "npx tsx src/db/migrate.ts",
     "gen:countries": "npx tsx scripts/gen-countries.ts",
-    "gen:ip-region": "npx tsx scripts/gen-ip-region.ts"
+    "gen:ip-region": "npx tsx scripts/gen-ip-region.ts",
+    "jump": "node --env-file-if-exists=.env --import tsx scripts/jump.ts"
   },
   "dependencies": {
     "@pitwall/shared": "file:../shared",

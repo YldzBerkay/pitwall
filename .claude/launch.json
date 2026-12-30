@@ -1,11 +1,7 @@
 {
   "version": "0.0.1",
   "configurations": [
-    {
-      "name": "metro",
-      "runtimeExecutable": "sh",
-      "runtimeArgs": ["-c", "cd mobile && npx expo start --port 8081"],
-      "port": 8081
-    }
+    { "name": "sunucu", "runtimeExecutable": "sh", "runtimeArgs": ["-c", "cd server && npm run dev"], "port": 8787 },
+    { "name": "uygulama", "runtimeExecutable": "sh", "runtimeArgs": ["-c", "cd mobile && npx expo start --port 8090"], "port": 8090 }
   ]
 }

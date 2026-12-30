@@ -1,25 +1,20 @@
 const path = require('node:path');
 const { getDefaultConfig } = require('expo/metro-config');
-const { withNativeWind } = require('nativewind/metro');
 
 const projectRoot = __dirname;
 const sharedRoot = path.resolve(projectRoot, '../shared');
-
 const config = getDefaultConfig(projectRoot);
 
-// react-native-filament loads the car as a .glb — Metro needs to treat it as
-// a binary asset, same as a .png, rather than trying to parse it as source.
-config.resolver.assetExts = [...config.resolver.assetExts, 'glb'];
-
-// `@pitwall/shared` proje kökünün DIŞINDA yaşıyor. Metro varsayılan olarak
-// yalnızca projectRoot altını izler; watchFolders olmadan paketin dosyaları
-// "bulunamadı" hatası verir. nodeModulesPaths ikisini de listeler ki paketin
-// kendi bağımlılıkları (yok, ama ileride olursa) da çözülebilsin.
+// The game itself lives beside the app; Metro has to be told to look there.
 config.watchFolders = [sharedRoot];
-config.resolver.nodeModulesPaths = [
-  path.resolve(projectRoot, 'node_modules'),
-  path.resolve(sharedRoot, 'node_modules'),
-];
+config.resolver.nodeModulesPaths = [path.resolve(projectRoot, 'node_modules')];
 config.resolver.unstable_enableSymlinks = true;
+// The 3D pages travel with the app as plain files.
+config.resolver.assetExts = [...config.resolver.assetExts, 'html', 'bin'];
 
-module.exports = withNativeWind(config, { input: './global.css' });
+// Ads and store purchases exist only on phones; in the browser they are an empty box.
+const PHONE_ONLY = ['react-native-google-mobile-ads', 'react-native-iap', 'react-native-webview'];
+config.resolver.resolveRequest = (context, name, platform) =>
+  platform === 'web' && PHONE_ONLY.includes(name) ? { type: 'empty' } : context.resolveRequest(context, name, platform);
+
+module.exports = config;

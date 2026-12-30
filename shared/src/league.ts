@@ -95,7 +95,7 @@ export const setupQuality = (plan: TeamPlan, round: Round): number => clamp(1 - 
 
 const defaultDriverPlan = (l: League, t: TeamState, d: Driver): DriverPlan => {
   const track = trackOf(roundNow(l).track);
-  return { stints: threeIdeas(track, axesOf(t.car), d, 0.3)[0].stints, pace: 'normal', scPit: true, rain: 'normal' };
+  return { stints: threeIdeas(track, axesOf(t.car), d, t.knowledge.tyre / 100)[0].stints, pace: 'normal', scPit: true, rain: 'normal' };
 };
 export function freshPlan(l: League, t: TeamState): TeamPlan {
   const [a, b] = seatDrivers(t);
@@ -366,6 +366,8 @@ export function practise(l: League, t: TeamState, session: 0 | 1 | 2, program: '
   }
   k.bands = bandsOf(roundNow(l), k.setup);
   if (!t.plan.hand) for (const s of SETUP) t.plan.setup[s] = midOf(k.bands[s]);
+  // What was learnt about the tyres also moves the plan nobody has touched yet.
+  if (!t.plan.own) t.plan.drivers = freshPlan(l, t).drivers;
 }
 
 // ── Weekend ────────────────────────────────────────────────────────────────

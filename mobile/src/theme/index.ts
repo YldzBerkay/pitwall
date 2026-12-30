@@ -1,0 +1,65 @@
+/**
+ * The look of the game (docs/v2/tasarim.md, section 8): the team's colour is
+ * the world, the work lies on a light sheet, and road paint is the only
+ * ornament.
+ */
+import { createContext, useContext } from 'react';
+import { teamInfo } from '@pitwall/shared';
+import type { Compound } from '@pitwall/shared';
+import { alpha, blend, contrast, readable } from './color';
+
+export const C = {
+  sheet: '#F3F3F0', card: '#FFFFFF', line: '#DBDBD5', faint: '#E9E9E4', ink: '#17181A', ink2: '#5E6064', ink3: '#7C7E83',
+  good: '#0E7444', bad: '#C8321F', jeton: '#F2B22E', wet: '#2D78D6', board: '#111214', plate: '#212226', boardInk: '#FFD21F',
+  asphalt: '#2C2D31', asphaltInk2: '#C9CBD0', paint: '#B9BAB4',
+  night: '#0E0F12', night2: '#17191D', night3: '#2A2C32', nightInk: '#F4F4F1', nightInk2: '#A9ADB5',
+} as const;
+export const TYRE: Record<Compound, { c: string; on: string; letter: string }> = {
+  soft: { c: '#E5342B', on: '#FFFFFF', letter: 'Y' }, medium: { c: '#F0B400', on: '#17181A', letter: 'O' }, hard: { c: '#E4E6E8', on: '#17181A', letter: 'S' }, inter: { c: '#25A55A', on: '#FFFFFF', letter: 'G' }, wet: { c: '#2D78D6', on: '#FFFFFF', letter: 'I' },
+};
+export const F = { wide: 'Archivo-WideBlack', wideBold: 'Archivo-WideBold', text: 'Archivo-TextRegular', medium: 'Archivo-TextMedium', bold: 'Archivo-TextBold', tight: 'Archivo-TightMedium', tightBold: 'Archivo-TightBold' } as const;
+export const S = { edge: 16, gap: 12, r: 6 } as const;
+
+export interface TeamTheme {
+  key: string | null;
+  /** The world: scene and header. */
+  main: string;
+  on: string;
+  onSoft: string;
+  second: string;
+  onSecond: string;
+  accent: string;
+  deep: string;
+  /** The team's colour as text or button on the light sheet. */
+  ink: string;
+  /** A breath of the team on the sheet. */
+  tint: string;
+  /** The lighter stripe of the team's kerb. */
+  pale: string;
+  /** Paint on the team's wall: a shade lighter than the wall. */
+  mural: string;
+  /** The team's floor. */
+  floor: string;
+  /** The main button: the team's colour, or the other way round for teams too light to stand on paper. */
+  btn: string;
+  onBtn: string;
+}
+const make = (key: string | null, main: string, second: string, accent: string, on: string): TeamTheme => {
+  const ink = readable(main, C.card, 5.6);
+  const pale = contrast(main, C.sheet) < 3;
+  return { key, main, on, onSoft: alpha(on, 0.82), second, onSecond: contrast(second, C.ink) > 4.5 ? C.ink : '#FFFFFF', accent, deep: blend(main, '#0B0B0D', 0.55), floor: blend(main, '#0B0B0D', pale ? 0.2 : 0.34), btn: pale ? on : main, onBtn: pale ? (contrast(main, on) > 9 ? '#FFFFFF' : main) : on, ink, tint: blend(C.card, main, 0.12), pale: pale ? on : blend(ink, '#FFFFFF', 0.66), mural: blend(main, '#FFFFFF', 0.2) };
+};
+const BRAND = make(null, '#7E1226', '#F3D9C9', '#FFD23F', '#FFFFFF');
+const cache = new Map<string, TeamTheme>();
+export function themeOf(team: string | null): TeamTheme {
+  if (!team) return BRAND;
+  let t = cache.get(team);
+  if (!t) {
+    const i = teamInfo(team);
+    t = make(team, i.primary, i.secondary, i.accent, i.on);
+    cache.set(team, t);
+  }
+  return t;
+}
+export const ThemeContext = createContext<TeamTheme>(BRAND);
+export const useTheme = (): TeamTheme => useContext(ThemeContext);

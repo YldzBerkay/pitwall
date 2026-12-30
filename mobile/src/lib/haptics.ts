@@ -1,15 +1,15 @@
+import { Platform } from 'react-native';
 import * as Haptics from 'expo-haptics';
+import { useSession } from '@/store/session';
 
-/**
- * Thin wrapper around expo-haptics so screens don't import the module
- * directly and so every important action gives satisfying feedback.
- */
+const go = (fn: () => Promise<void>) => () => {
+  if (Platform.OS === 'web' || !useSession.getState().settings.haptics) return;
+  void fn().catch(() => undefined);
+};
 export const haptic = {
-  light: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light),
-  medium: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium),
-  heavy: () => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy),
-  select: () => Haptics.selectionAsync(),
-  success: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success),
-  warning: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning),
-  error: () => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error),
+  light: go(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light)),
+  heavy: go(() => Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy)),
+  select: go(() => Haptics.selectionAsync()),
+  success: go(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success)),
+  warning: go(() => Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning)),
 };

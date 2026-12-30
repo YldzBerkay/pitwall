@@ -1,0 +1,51 @@
+/**
+ * For trying the game out without waiting a day: moves the clock of ONE local
+ * league, by shifting every time in it into the past.
+ *
+ *   npm run jump -- yaris            the newest league, 20 seconds before the lights go out
+ *   npm run jump -- siralama ABC123  that league, just before qualifying
+ *   npm run jump -- seans | bitis | sezon | 90   (next practice, the flag, the last race, or minutes)
+ *
+ * Refuses to touch a database that is not on this machine.
+ */
+import { roundNow } from '@pitwall/shared';
+import type { League } from '@pitwall/shared';
+import { closePool, isLocalConnection, query } from '../src/db/pool.ts';
+import { withLeague } from '../src/league/store.ts';
+
+if (!isLocalConnection(process.env.DATABASE_URL ?? '')) {
+  console.error('Bu betik yalnız yerel veritabanında çalışır.');
+  process.exit(1);
+}
+const [what = 'yaris', code] = process.argv.slice(2);
+const { rows } = await query<{ id: string; code: string; name: string }>(`select id, code, name from leagues where phase <> 'closed' and ($1::text is null or code = $1) order by created_at desc limit 1`, [code?.toUpperCase() ?? null]);
+const row = rows[0];
+if (!row) {
+  console.error('Lig bulunamadı.');
+  process.exit(1);
+}
+
+/** Every timestamp of the document, `by` milliseconds earlier. */
+const shift = (x: unknown, by: number): unknown =>
+  typeof x === 'number' ? (x > 1.6e12 && x < 3e12 ? x - by : x) : Array.isArray(x) ? x.map((y) => shift(y, by)) : x && typeof x === 'object' ? Object.fromEntries(Object.entries(x).map(([k, v]) => [k, shift(v, by)])) : x;
+const move = async (by: number) => {
+  if (by <= 0) return;
+  const { rows: s } = await query<{ state: League }>('select state from leagues where id = $1', [row.id]);
+  await query('update leagues set state = $2, due_at = now(), version = version + 1 where id = $1', [row.id, JSON.stringify(shift(s[0].state, by))]);
+  await withLeague(row.id, Date.now(), () => undefined);
+};
+const state = async () => (await query<{ state: League }>('select state from leagues where id = $1', [row.id])).rows[0].state;
+
+if (what === 'sezon') {
+  for (let l = await state(); l.phase === 'racing' && l.now < l.rounds.length - 1; l = await state()) await move(roundNow(l).endAt - Date.now() + 1000);
+} else {
+  const l = await state();
+  const r = roundNow(l);
+  const now = Date.now();
+  const goal = l.phase === 'break' ? l.nextSeasonAt! : what === 'yaris' ? r.raceAt - 5_000 : what === 'siralama' ? r.qualiAt - 15_000 : what === 'seans' ? (r.practice.find((p) => p > now) ?? r.qualiAt) + 1000 : what === 'bitis' ? r.endAt + 1000 : now + Number(what) * 60_000;
+  if (!Number.isFinite(goal)) throw new Error(`Ne demek istedin: ${what}?`);
+  await move(goal - now);
+}
+const l = await state();
+console.log(`${row.name} (${row.code}): ${l.season}. sezon, ${roundNow(l).n}. yarış, ${l.phase === 'break' ? 'kış arası' : ['hazırlık', 'sıralama bitti', 'yarış'][l.step]}`);
+await closePool();
