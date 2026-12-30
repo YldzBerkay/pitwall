@@ -16,6 +16,18 @@ Reklam, satın alma ve 3B sahne yerel modül ister, bu yüzden Expo Go yetmez. S
 npx expo run:ios --port 8090
 ```
 
+Gerçek iPhone'a yayın sürümü kurmak (telefon kabloyla bağlı ve kilidi açık, sunucu aynı ağdaki bu bilgisayarda):
+
+```bash
+cd ios && EXPO_PUBLIC_API=http://$(scutil --get LocalHostName).local:8787 xcodebuild -workspace PitWall.xcworkspace -scheme PitWall -configuration Release -sdk iphoneos -destination 'generic/platform=iOS' -derivedDataPath build DEVELOPMENT_TEAM=<takım> build
+```
+
+```bash
+xcrun devicectl device install app --device <telefon> ios/build/Build/Products/Release-iphoneos/PitWall.app
+```
+
+`plugins/with-scene.js` Xcode 27 ile derlenen uygulamanın telefonda açılabilmesi için şart; Expo 58'e geçince silinir. Simülatör eski iOS'ta bu hatayı göstermez.
+
 Sunucu adresi: `EXPO_PUBLIC_API` verilmişse o, yoksa Metro'nun çalıştığı bilgisayarın 8787 numaralı kapısı.
 
 ## Nerede ne var

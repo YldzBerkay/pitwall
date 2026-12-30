@@ -35,6 +35,7 @@
       "name": "Pit Wall"
     },
     "plugins": [
+      "./plugins/with-scene",
       "expo-router",
       "expo-font",
       "expo-asset",
