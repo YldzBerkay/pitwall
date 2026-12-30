@@ -721,7 +721,7 @@ function newSeason(l: League, at: number): void {
   table.forEach((t, i) => {
     // New rules every year: the car starts over, a part of what was learnt stays.
     // The board remembers where the team came from: one good year does not make it a favourite.
-    t.goal = seasonGoal(Math.max(i + 1, Math.round((i + 1) * 0.55 + t.expected * 0.45)));
+    t.goal = seasonGoal(Math.max(i + 1, Math.round((i + 1) * 0.4 + t.expected * 0.6)));
     t.expected = i + 1;
     const mean = PARTS.reduce((s, p) => s + t.car[p].level, 0) / PARTS.length;
     // The champion starts ahead, but not a season ahead: who thought about the new car stands beside it.

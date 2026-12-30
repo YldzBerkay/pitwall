@@ -176,3 +176,10 @@ export function carAt(level: number, tilt: Partial<Record<PartKey, number>>): Ca
   }
   return car;
 }
+
+/** What a step on this part brings on the coming circuits, for the work it takes. Near circuits count more. */
+export function partWorth(car: Car, part: PartKey, tracks: readonly Track[]): number {
+  const gain = tracks.reduce((s, t, i) => s + partGain(part, t) / (1 + i * 0.2), 0);
+  const { level } = car[part];
+  return (gain + (AXIS_PARTS.reliability[part] ?? 0) * 1.4) / (need(level) * (0.4 + level * 0.05));
+}

@@ -27,8 +27,8 @@ const WHITE = '#FFFFFF';
 const WORD: Partial<Record<Job['kind'], string>> = { train: 'SÜRÜCÜ', crew: 'PİT EKİBİ', build: 'İNŞAAT', spy: 'CASUS', repair: 'ONARIM', future: 'ÇİZİM', test: 'PİSTTE', practice: 'PİSTTE', engine: 'MOTOR', paint: 'BOYA', sale: 'SATIŞ' };
 
 /** To the car page, on a part that can be worked on right away. */
-export function toBench(router: ReturnType<typeof useRouter>, me: LeagueView['me']) {
-  const part = benchPart(me);
+export function toBench(router: ReturnType<typeof useRouter>, v: LeagueView) {
+  const part = benchPart(v);
   if (part) useStage.getState().show({ focus: part });
   router.push('/arac');
 }
@@ -106,7 +106,7 @@ export function Hooks() {
         {fresh.map((r) => <Finished key={r.id} r={r} w={w} onOpen={() => useDesk.setState({ sheet: { parcels: true } })} />)}
         {bench.map((j) => <Running key={j.id} job={j} w={w} />)}
         {Array.from({ length: free }, (_, i) => (
-          <Tap key={i} accessibilityLabel="Boş tezgâh, parça yaptır" onPress={() => toBench(router, v.me)} style={{ width: w, height: RAIL_H }}>
+          <Tap key={i} accessibilityLabel="Boş tezgâh, parça yaptır" onPress={() => toBench(router, v)} style={{ width: w, height: RAIL_H }}>
             <Hook style={{ left: w / 2 - 14 }} />
             <View style={{ position: 'absolute', left: w / 2 - 54, width: 108, top: 51, height: 40, borderRadius: 4, backgroundColor: WHITE, alignItems: 'center', justifyContent: 'center' }}><T c="#171D20" maxFontSizeMultiplier={1} style={{ fontFamily: F.say, fontSize: 18.5, lineHeight: 23 }}>Parça yaptır</T></View>
             <Name>Boş tezgâh</Name>

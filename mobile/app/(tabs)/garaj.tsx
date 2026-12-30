@@ -54,7 +54,7 @@ function Today() {
     const session = v.rounds[v.round - 1].practice.findIndex((p, i) => at >= p && !drivenOr(v.me, i as 0 | 1 | 2));
     if (key === 'plan') useDesk.setState({ sheet: { plan: true } });
     else if (key === 'practice' && session >= 0) useDesk.setState({ sheet: { session: session as 0 | 1 | 2 } });
-    else if (key === 'parts') toBench(router, v.me);
+    else if (key === 'parts') toBench(router, v);
     else router.push(to[key] as never);
   };
   const words = done.map((x) => DONE[x.key]);

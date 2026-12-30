@@ -1,7 +1,7 @@
 /** What the engineer would tell the player to do now: one thing, the most useful one. Whatever it proposes must be possible. */
-import { MAX_LEVEL, PART_LABEL, trustOf } from './car';
+import { MAX_LEVEL, PART_LABEL, partWorth, trustOf } from './car';
 import { MAX_DRIVERS } from './act';
-import { ENGINE_COST, wantsEngine, FACILITY_LABEL, HOUR, MAX_FACILITY, ROLE_LABEL, buildCost, crewCost, money, overall, partCost, partSlots, repairCost, trainCost } from './economy';
+import { ENGINE_COST, wantsEngine, FACILITY_LABEL, HOUR, MAX_FACILITY, ROLE_LABEL, buildCost, crewCost, money, overall, partCost, partSlots, queueSize, repairCost, trainCost } from './economy';
 import { seatDrivers } from './league';
 import { ENGINEER, lastName } from './people';
 import { ZONE, openZones } from './sponsors';
@@ -24,6 +24,8 @@ export interface Step {
   car?: 0 | 1;
   /** The part the car page should open on. */
   part?: PartKey;
+  /** The benches are full: the part waits for the next free one. */
+  queue?: true;
   /** What it opens on the spot, in the garage. */
   open?: { plan: true } | { session: 0 | 1 | 2 } | { parcels: true };
 }
@@ -31,12 +33,16 @@ const low = (s: string) => s.toLocaleLowerCase('tr');
 /** What pays back soonest comes first. */
 const BUILD_ORDER: readonly FacilityKey[] = ['marketing', 'tunnel', 'factory', 'simulator', 'pitHall'];
 
-/** The part an empty bench is best filled with: the cheapest one that is not being worked on. */
 /** Has this session been driven, or are the cars out for it right now? */
 export const drivenOr = (me: Pick<LeagueView['me'], 'knowledge' | 'jobs'>, session: 0 | 1 | 2): boolean => me.knowledge.runs.some((r) => r.session === session) || me.jobs.some((j) => j.kind === 'practice' && j.session === session);
 
-export function benchPart(me: LeagueView['me']): PartKey | null {
+/** The part an empty bench is best filled with: the one the coming circuits thank most for, among those the till can pay. */
+export function benchPart(v: Pick<LeagueView, 'me' | 'rounds' | 'round'>): PartKey | null {
+  const { me } = v;
+  const next = v.rounds.slice(v.round - 1, v.round + 4).map((r) => trackOf(r.track));
   const open = PARTS.filter((p) => me.car[p].level < MAX_LEVEL && !me.jobs.some((j) => j.part === p) && !me.queue.some((q) => q.part === p));
+  const paid = open.filter((p) => me.money >= partCost(me.car[p].level, 'normal'));
+  if (paid.length) return paid.sort((a, b) => partWorth(me.car, b, next) - partWorth(me.car, a, next))[0];
   return open.sort((a, b) => partCost(me.car[a].level, 'normal') - partCost(me.car[b].level, 'normal'))[0] ?? null;
 }
 
@@ -72,13 +78,15 @@ export function nextStep(v: LeagueView, now: number): Step {
     const best = Math.max(...me.offers.filter((o) => o.zone === zone).map((o) => o.fee));
     return { say: `${ZONE[zone].label} boş duruyor. Her yarış ${money(best)} getirebilir.`, brief: `${ZONE[zone].label} boş: her yarış ${money(best)}.`, label: 'Reklam al', to: '/sponsor' };
   }
-  const next = benchPart(me);
+  const next = benchPart(v);
   if (free > 0 && next) {
     if (me.money >= partCost(me.car[next].level, 'normal')) return { say: free > 1 ? 'Tezgâhlar boş duruyor. Boş tezgâh, rakibe hediyedir.' : 'Bir tezgâh boş. Oraya da bir iş koyalım.', brief: free > 1 ? 'Tezgâhlar boş, iş koyalım.' : 'Bir tezgâh boş, iş koyalım.', label: 'Parça işi başlat', to: '/arac', part: next };
   }
   const tiredEngine = me.engines.findIndex((h, i) => wantsEngine(h, me.spares[i], v.rounds.length, v.rounds.length - v.round + 1) && me.money >= ENGINE_COST && !me.jobs.some((j) => j.kind === 'engine' && j.car === i));
   if (tiredEngine >= 0) return { say: `${tiredEngine + 1}. aracın motoru yorgun: %${Math.round(me.engines[tiredEngine])}. Rafta yenisi var.`, brief: `${tiredEngine + 1}. motor yorgun, rafta yenisi var.`, label: 'Motorlara bak', to: '/arac' };
   if (!me.plan.own) return { say: `${track.country} için ilk fikirlerim hazır. Bir göz at.`, brief: `${track.country} için planım hazır.`, label: 'Yarış planına bak', open: { plan: true } };
+  // A bench that ends its work at night stands still until somebody looks in again.
+  if (free <= 0 && next && me.queue.length < queueSize(me.facilities.factory) && me.money >= partCost(me.car[next].level, 'safe')) return { say: 'Tezgâhlar dolu. Sıraya bir iş daha koy, biri boşalınca kendimiz başlarız.', brief: 'Sıraya da iş koy, gece boş geçmesin.', label: 'Sıraya iş koy', part: next, queue: true };
   const weak = Math.min(...seatDrivers(me).map(overall));
   const find = me.drivers.length < MAX_DRIVERS ? v.market.filter((m) => m.person.kind === 'driver' && m.seller !== me.key && now - m.at < 6 * HOUR && m.price <= me.money - 4 && overall(m.person) >= weak + 3).sort((a, b) => overall(b.person as Driver) - overall(a.person as Driver))[0] : undefined;
   if (find) return { say: `Pazara ${find.person.name} geldi. Zayıf koltuğumuzdan ${overall(find.person as Driver) - weak} güçlü, ${money(find.price)} istiyor.`, brief: `Pazarda ${lastName(find.person.name)}: koltuğuna +${overall(find.person as Driver) - weak}.`, label: 'Pazara bak', to: `/pazar?kim=${find.id}` };

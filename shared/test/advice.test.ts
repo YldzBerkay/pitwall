@@ -30,7 +30,7 @@ it('ana düğme çıkmaza girmez: her önerdiği hamle kabul edilir ve gün sonu
           else if (s.open && 'session' in s.open) cmd = { do: 'practice', session: s.open.session, program: 'setup' };
           else if (s.open && 'parcels' in s.open) cmd = { do: 'seen', ids: v.me.results.filter((x) => !x.seen).map((x) => x.id) };
           else if (s.open) cmd = { do: 'plan', quali: v.me.plan.quali, drivers: v.me.plan.drivers };
-          else if (s.part) cmd = { do: 'part', part: s.part, approach: 'normal', lean: 0 };
+          else if (s.part) cmd = { do: s.queue ? 'queue' : 'part', part: s.part, approach: 'normal', lean: 0 };
           if (!cmd) break; // the rest only shows something
           const res = act(l, 'erguvan', cmd, at);
           assert.ok(res.ok, `${s.label}: ${JSON.stringify(res)}`);

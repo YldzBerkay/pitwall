@@ -43,7 +43,7 @@ export function MainButton() {
     else if (step.act === 'crew') void act({ do: 'crew' });
     else if (step.act === 'repair') void act({ do: 'repair', car: step.car ?? 0 });
     else if (step.open) useDesk.setState({ sheet: step.open });
-    else if (step.part) toBench(router, v.me);
+    else if (step.part) toBench(router, v);
     else if (step.to) router.push(step.to as never);
   };
   return <Tap feel="light" accessibilityLabel={step.label} disabled={busy} onPress={go} style={{ height: BTN, borderRadius: 6, backgroundColor: t.tab, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 }}><T c={t.onTab} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.say, fontSize: 28, lineHeight: 34 }}>{step.label}</T></Tap>;
