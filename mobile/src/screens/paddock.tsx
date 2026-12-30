@@ -11,6 +11,7 @@ import { Bust, Face } from '@/scene/portrait';
 import { useLeague, useView } from '@/store/league';
 import { serverNow } from '@/store/session';
 import { C, F, S, themeOf, useTheme } from '@/theme';
+import { contrast } from '@/theme/color';
 import { Seg, TeamMark } from '@/ui/bits';
 import { useBleed, useColumn } from '@/ui/layout';
 import { Paint } from '@/ui/marks';
@@ -40,14 +41,17 @@ export function ChoiceCard() {
   const by = askerOf(v.me);
   const done = c.pick !== null;
   const narrow = width < 330;
+  // White answers need a ground they can be seen on; some teams' second colour is white itself.
+  const pale = contrast(t.second, C.card) < 1.5;
+  const [ground, ink] = pale ? [t.nav, '#FFFFFF'] : [t.second, t.onSecond];
   return (
-    <View style={{ backgroundColor: t.second, paddingTop: 14, paddingBottom: 18, ...edges, overflow: 'hidden' }}>
+    <View style={{ backgroundColor: ground, paddingTop: 14, paddingBottom: 18, ...edges, overflow: 'hidden' }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 12 }}>
         <Bust alive id={by.face} team={by.role === WHO.p1 ? null : v.me.key} width={104} height={108} style={{ marginLeft: -8, marginBottom: -2 }} />
         <View style={{ flex: 1, paddingBottom: 12 }}>
-          <T c={t.onSecond} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 21 }}><T c={t.onSecond} style={{ fontFamily: F.big, fontSize: 17 }}>{by.name}</T>, {by.role}</T>
-          <T c={t.onSecond} accessibilityRole="header" {...EVEN} style={{ fontFamily: F.say, fontSize: 24, lineHeight: 27, paddingTop: 2 }}>{done ? answerText(c, name) : fill(q.title)}</T>
-          {!done && <T c={t.onSecond} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 20.5, paddingTop: 3 }}>{fill(q.text)}</T>}
+          <T c={ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 21 }}><T c={ink} style={{ fontFamily: F.big, fontSize: 17 }}>{by.name}</T>, {by.role}</T>
+          <T c={ink} accessibilityRole="header" {...EVEN} style={{ fontFamily: F.say, fontSize: 24, lineHeight: 27, paddingTop: 2 }}>{done ? answerText(c, name) : fill(q.title)}</T>
+          {!done && <T c={ink} style={{ fontFamily: F.lean, fontSize: 17, lineHeight: 20.5, paddingTop: 3 }}>{fill(q.text)}</T>}
         </View>
       </View>
       {!done && (

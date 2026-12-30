@@ -102,6 +102,7 @@ export function Hooks() {
   return (
     <View style={{ height: RAIL_H, backgroundColor: t.nav }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} bounces={n > 3} contentContainerStyle={{ minWidth: width }}>
+        {n === 0 && <View style={{ width, height: RAIL_H, alignItems: 'center' }}><Hook style={{ left: width / 2 - 14 }} /><View style={{ position: 'absolute', top: 51, height: 40, paddingHorizontal: 16, borderRadius: 4, borderWidth: 2, borderColor: 'rgba(255,255,255,0.5)', justifyContent: 'center' }}><T c={WHITE} maxFontSizeMultiplier={1} style={{ fontFamily: F.say, fontSize: 18.5, lineHeight: 23 }}>Kış arası, tezgâhlar kapalı</T></View></View>}
         {fresh.map((r) => <Finished key={r.id} r={r} w={w} onOpen={() => useDesk.setState({ sheet: { parcels: true } })} />)}
         {bench.map((j) => <Running key={j.id} job={j} w={w} />)}
         {Array.from({ length: free }, (_, i) => (

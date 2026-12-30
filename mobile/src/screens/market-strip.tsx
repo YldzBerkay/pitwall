@@ -21,7 +21,8 @@ export const lift = (v: LeagueView, m: OnSale): number => (m.person.kind === 'dr
 export const worthALook = (v: LeagueView, now: number): boolean => v.phase === 'racing' && v.me.drivers.length < MAX_DRIVERS && v.market.some((m) => m.seller !== v.me.key && m.person.kind === 'driver' && (m.star || isNew(m, now)) && lift(v, m) >= 2 && m.price <= v.me.money);
 
 export function Mark({ m, now }: { m: OnSale; now: number }) {
-  const [text, bg] = m.star ? ['YALNIZ BUGÜN', C.jeton] : isNew(m, now) ? ['YENİ', C.wait] : [null, ''];
+  const racing = useView().phase === 'racing';
+  const [text, bg] = !racing ? [null, ''] : m.star ? ['YALNIZ BUGÜN', C.jeton] : isNew(m, now) ? ['YENİ', C.wait] : [null, ''];
   return text ? <View style={{ backgroundColor: bg, borderRadius: 3, paddingHorizontal: 6, alignSelf: 'flex-start' }}><T c={C.lane} maxFontSizeMultiplier={1.05} style={{ fontFamily: F.say, fontSize: 14.5, lineHeight: 19 }}>{text}</T></View> : null;
 }
 

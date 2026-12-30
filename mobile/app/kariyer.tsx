@@ -49,7 +49,7 @@ function Career() {
           {c?.cabinet.length ? c.cabinet.map((x, i) => (
             <View key={i} style={{ flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 66, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
               <TeamMark team={x.team} size={34} />
-              <View style={{ flex: 1 }}><T v="h3">{x.pos === 1 ? 'Şampiyon' : `${x.pos}. sıra`}, {teamInfo(x.team).short}</T><T v="small" c={C.ink2} numberOfLines={1}>{x.league}, {x.season}. sezon. {x.pos <= x.goal ? 'Hedefi tuttu' : `Hedef ${x.goal}. idi`}</T></View>
+              <View style={{ flex: 1 }}><T v="h3">{x.pos === 1 ? 'Şampiyon' : `${x.pos}. sıra`}, {teamInfo(x.team).short}</T><T v="small" c={C.ink2} numberOfLines={1}>{x.league}, {x.season}. sezon. {x.pos <= x.goal ? 'Hedefi tuttu' : `Hedef ilk ${x.goal} idi`}</T></View>
               <View style={{ flexDirection: 'row', gap: 5, alignItems: 'center' }}><Coin size={16} /><T v="row">{x.jeton}</T></View>
             </View>
           )) : <T c={C.ink2}>Bitirdiğin her sezon burada durur. İlki için sezon sonunu bekle.</T>}
