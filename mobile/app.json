@@ -15,7 +15,8 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.yberkayarda.pit-wall",
       "infoPlist": {
-        "ITSAppUsesNonExemptEncryption": false
+        "ITSAppUsesNonExemptEncryption": false,
+        "NSLocalNetworkUsageDescription": "Denemede oyun sunucusu aynı ağdaki bilgisayardadır."
       }
     },
     "android": {
