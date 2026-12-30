@@ -59,7 +59,7 @@ function Lane({ stops, at, onGo, width }: { stops: Stop[]; at: number; onGo: (i:
         const c = s.garage.team ? onNight(s.garage.team, C.lane) : '#8C979C';
         return (
           <Tap key={s.garage.key} accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${s.label}, ${s.sub}`} onPress={() => onGo(i)} style={{ width: cell, height: 74 }}>
-            <View style={{ height: 19 }}><T c={C.laneInk3} numberOfLines={1} style={{ position: 'absolute', left: 0, top: 0, width: 130, fontFamily: F.lean, fontSize: 15.5, lineHeight: 18 }}>{caption(i)}</T></View>
+            <View style={{ height: 19 }}><T c={C.laneInk3} style={{ position: 'absolute', left: 0, top: 0, width: 130, fontFamily: F.lean, fontSize: 15.5, lineHeight: 18 }}>{caption(i)}</T></View>
             <View style={{ height: 11, justifyContent: 'center', marginRight: 4 }}><View style={{ height: on ? 8 : 3, backgroundColor: c }} /></View>
             <T c={on ? WHITE : C.laneInk3} numberOfLines={1} style={{ fontFamily: F.big, fontSize: 18.5, lineHeight: 23 }}>{s.label}</T>
             <T c={s.waits ? C.wait : on ? WHITE : C.laneInk3} numberOfLines={1} style={{ fontFamily: F.lean, fontSize: 15.5, lineHeight: 18 }}>{s.sub}</T>
