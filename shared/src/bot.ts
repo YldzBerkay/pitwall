@@ -12,7 +12,7 @@ import {
 } from './economy';
 import { act, MAX_DRIVERS } from './act';
 import { botSuspects } from './scrutiny';
-import { roundNow, seatDrivers, standingOf } from './league';
+import { roundNow, seatDrivers, standingOf, standings } from './league';
 import { clamp, gauss, mix, rng, round2 } from './rng';
 import type { Rand } from './rng';
 import { lapWetness, strategies } from './race';
@@ -27,6 +27,17 @@ const WAKE_SKILL = 0.125;
 const NIGHT = 0.015;
 
 const roundsLeft = (l: League): number => l.rounds.length - l.now;
+
+/** Some years go well and some do not: the same team is not the same rival every season. */
+export const seasonForm = (l: Pick<League, 'seed' | 'season'>, t: Pick<TeamState, 'key'>): number => 0.68 + rng(mix(l.seed, 'form', l.season, t.key))() * 0.72;
+/** Whoever can still catch the leader works like it. */
+function heat(l: League, t: TeamState): number {
+  if (l.now < 4) return 1;
+  const table = standings(l);
+  const top = table[0].points;
+  const place = table.indexOf(t);
+  return place > 0 && place <= 4 && top - t.points <= 14 + roundsLeft(l) * 14 ? 1.4 : 1;
+}
 
 /** What one more level of a part is worth over the next races; near races count more. */
 function partWorth(l: League, part: PartKey): number {
@@ -62,7 +73,7 @@ function thinksAhead(l: League, t: TeamState, r: Rand): boolean {
   return r() < (lost ? 0.3 : t.bot === 'steady' || t.bot === 'builder' ? 0.14 : 0.07);
 }
 
-function parts(l: League, t: TeamState, r: Rand, at: number): void {
+function parts(l: League, t: TeamState, r: Rand, at: number, late: boolean): void {
   const slots = partSlots(t.facilities.factory);
   if (thinksAhead(l, t, r) && t.money > 3) act(l, t.key, { do: 'future', approach: r() < 0.5 ? 'safe' : 'normal' }, at);
   for (let guard = 0; guard < slots; guard++) {
@@ -77,7 +88,7 @@ function parts(l: League, t: TeamState, r: Rand, at: number): void {
     if (!scored[0]) return;
     const reserve = roundsLeft(l) > 3 ? 1.6 : 0.3;
     const { p } = scored[0];
-    const approach: Approach = t.bot === 'racer' && behind > 0 ? (r() < 0.6 ? 'bold' : 'normal') : t.bot === 'steady' || behind < -1 ? (r() < 0.5 ? 'safe' : 'normal') : r() < 0.2 ? 'bold' : r() < 0.25 ? 'safe' : 'normal';
+    const approach: Approach = late && r() < 0.35 + t.botSkill * 0.5 ? 'safe' : t.bot === 'racer' && behind > 0 ? (r() < 0.6 ? 'bold' : 'normal') : t.bot === 'steady' || behind < -1 ? (r() < 0.5 ? 'safe' : 'normal') : r() < 0.2 ? 'bold' : r() < 0.25 ? 'safe' : 'normal';
     if (t.money - partCost(t.car[p].level, approach) < reserve) return;
     // The gambler steps on the line now and then when the goal slips away.
     const way: Approach = t.bot === 'racer' && behind > 0 && !t.grey.length && r() < 0.15 ? 'grey' : approach;
@@ -238,15 +249,17 @@ export function botTurn(l: League, t: TeamState, at: number): void {
   const r = rng(mix(l.seed, 'bot', t.key, Math.floor(at / HOUR)));
   const hour = (Math.floor((at + l.config.utcOffset * 60_000) / HOUR) % 24 + 24) % 24;
   const round = roundNow(l);
+  // Before bed the long jobs go on the benches, as any careful boss would do.
+  const late = hour >= 20;
   const soon = l.step === 0 && round.qualiAt - at < 2.6 * HOUR;
   // Big teams have more people at work.
-  const awake = hour >= 8 ? (WAKE + WAKE_SKILL * t.botSkill) * (1.5 - t.expected * 0.055) : NIGHT;
+  const awake = hour >= 8 ? (WAKE + WAKE_SKILL * t.botSkill) * (1.5 - t.expected * 0.055) * seasonForm(l, t) * heat(l, t) : NIGHT;
   if (!soon && r() > awake) return;
   if (t.choice && t.choice.pick === null && t.choice.round === l.now + 1) act(l, t.key, { do: 'choose', pick: r() < 0.5 ? 0 : 1 }, at);
   repairs(l, t, at);
   engines(l, t, at);
   sponsors(l, t, r, at);
-  parts(l, t, r, at);
+  parts(l, t, r, at, late);
   people(l, t, r, at);
   build(l, t, r, at);
   if (r() < 0.45) market(l, t, r, at);

@@ -12,6 +12,7 @@ import type { ActResult } from './act';
 import { driverValue, driverWage, overall, pay } from './economy';
 import { newsOf } from './news';
 import { gauss, mix, rng, round2 } from './rng';
+import type { Rand } from './rng';
 import { fixSeats, roundNow, standings, teamList } from './league';
 import { RULES } from './types';
 import type { Bid, Driver, Duel, League, RuleKey, TeamKey, TeamState } from './types';
@@ -22,7 +23,7 @@ const yes: ActResult = { ok: true };
 
 // ── The wire ───────────────────────────────────────────────────────────────
 
-export type LineGroup = 'selam' | 'meydan' | 'tebrik' | 'yaris';
+export type LineGroup = 'selam' | 'meydan' | 'tebrik' | 'yaris' | 'rakip';
 /** `{to}` is the team spoken to. Ready-made on purpose: nobody has to watch over a children's league. */
 export const LINES: readonly { key: string; group: LineGroup; text: string }[] = [
   { key: 'gunaydin', group: 'selam', text: 'Günaydın padok. Bugün hızlıyız.' },
@@ -45,6 +46,12 @@ export const LINES: readonly { key: string; group: LineGroup; text: string }[] =
   { key: 'yagmur', group: 'yaris', text: 'Yağmur geliyor, inanın bana.' },
   { key: 'hakem', group: 'yaris', text: 'Hakemler bunu görmedi mi?' },
   { key: 'son', group: 'yaris', text: 'Son turlar. Nefes almak yok.' },
+  // What a player's own rival says, each kind of boss in their own way: ahead of them, behind them, and on the morning of a race.
+  { key: 'on_racer', group: 'rakip', text: '{to}, farları yak da yetiş.' }, { key: 'arka_racer', group: 'rakip', text: '{to}, bugün senin. Yarın bakarız.' }, { key: 'sabah_racer', group: 'rakip', text: '{to}, bu akşam yanından geçerken selam veririm.' },
+  { key: 'on_trader', group: 'rakip', text: '{to}, sürücünü satarsan ilk beni ara.' }, { key: 'arka_trader', group: 'rakip', text: '{to}, o sürücüyü kaça aldın sen?' }, { key: 'sabah_trader', group: 'rakip', text: '{to}, pazarda aynı isme bakıyoruz galiba.' },
+  { key: 'on_builder', group: 'rakip', text: '{to}, biz bunu tünelde çizmiştik.' }, { key: 'arka_builder', group: 'rakip', text: '{to}, tabanında ne var, merak ettim.' }, { key: 'sabah_builder', group: 'rakip', text: '{to}, yeni parçamız yolda. Haberin olsun.' },
+  { key: 'on_talent', group: 'rakip', text: '{to}, seni geçen çocuk daha yirmi yaşında.' }, { key: 'arka_talent', group: 'rakip', text: '{to}, bizim çocuk senden ders aldı.' }, { key: 'sabah_talent', group: 'rakip', text: '{to}, genç sürücüm senden korkmuyor.' },
+  { key: 'on_steady', group: 'rakip', text: '{to}, acele eden çok durur.' }, { key: 'arka_steady', group: 'rakip', text: '{to}, güzel yarıştı. Not aldık.' }, { key: 'sabah_steady', group: 'rakip', text: '{to}, sezon uzun. Akşama görüşürüz.' },
 ];
 export const lineText = (key: string, to?: string): string => (LINES.find((x) => x.key === key)?.text ?? '').replace('{to}', to ?? 'Padok');
 export const SAY_PER_ROUND = 12;
@@ -317,9 +324,28 @@ export function paddockTick(l: League, at: number): void {
       answerBid(l, t, b.id, botLikes(t, find(t, b.person)!, b.price, g), at);
     }
     if (r() < 0.25) botVote(l, t);
+    needle(l, t, r, at);
     if (r() < 0.012) say(l, t, ['gunaydin', 'hafta', 'isik', 'paket', 'cay'][Math.floor(r() * 5)], undefined, at);
   }
 }
+/** Every player has one rival for the season: the bot that was expected nearest to them. */
+export function rivalOf(l: Pick<League, 'teams' | 'seed' | 'season'>, me: TeamKey): TeamKey | null {
+  const mine = l.teams[me];
+  const bots = Object.values(l.teams).filter((t) => !t.userId && t.key !== me);
+  const far = (t: TeamState) => Math.abs(t.expected - mine.expected) + (mix(l.seed, 'rival', l.season, me, t.key) % 100) / 150;
+  return bots.sort((a, b) => far(a) - far(b))[0]?.key ?? null;
+}
+/** The rival has a word in the morning, and now and then asks for a duel. */
+function needle(l: League, t: TeamState, r: Rand, at: number): void {
+  const hour = (((Math.floor((at + l.config.utcOffset * 60_000) / HOUR) % 24) + 24) % 24);
+  if (l.step !== 0 || hour < 9 || hour > 12) return;
+  for (const p of Object.values(l.teams)) {
+    if (!p.userId || rivalOf(l, p.key) !== t.key) continue;
+    if (r() < 0.14) say(l, t, `sabah_${t.bot}`, p.key, at);
+    if (r() < 0.09 && !duelOf(l, p.key) && !l.duels.some((d) => d.b === p.key && d.state === 'asked')) askDuel(l, t, p.key);
+  }
+}
+
 /** Before the ballot closes every bot has voted. */
 export const allBotsVote = (l: League): void => { for (const t of teamList(l)) if (!t.userId) botVote(l, t); };
 /** After a race: the winner's neighbour is polite, the loser of a duel is not always. */
@@ -327,6 +353,13 @@ export function chatter(l: League, winner: TeamKey, at: number): void {
   const r = rng(mix(l.seed, 'chatter', l.season, l.now));
   const bots = teamList(l).filter((t) => !t.userId && t.key !== winner);
   if (bots.length && r() < 0.7) say(l, bots[Math.floor(r() * bots.length)], r() < 0.7 ? 'tebrik' : 'plan', winner, at);
+  // The rival never lets a race pass without a word.
+  for (const p of teamList(l)) {
+    const foe = p.userId ? rivalOf(l, p.key) : null;
+    if (!foe || r() < 0.25) continue;
+    const best = (t: TeamState) => Math.min(...(t.history[t.history.length - 1]?.pos ?? [99, 99]));
+    say(l, l.teams[foe], `${best(l.teams[foe]) < best(p) ? 'on' : 'arka'}_${l.teams[foe].bot}`, p.key, at + 2);
+  }
   const w = l.teams[winner];
   if (!w.userId && r() < 0.4) say(l, w, 'hafta', undefined, at + 1);
 }

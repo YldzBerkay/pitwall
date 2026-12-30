@@ -4,7 +4,7 @@ import { Image, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeIn } from 'react-native-reanimated';
 import { Check } from 'lucide-react-native';
-import { BID_HOURS, DUEL_ASKED, DUEL_PRIZE, LINES, RULE_TEXT, SAY_PER_ROUND, WHO, answerText, askerOf, signsOf, driverValue, h2hOf, lineText, money, overall, questionOf, ruleSpan, teamInfo } from '@pitwall/shared';
+import { BOSSES, BID_HOURS, DUEL_ASKED, DUEL_PRIZE, LINES, RULE_TEXT, SAY_PER_ROUND, WHO, answerText, askerOf, signsOf, driverValue, h2hOf, lineText, money, overall, questionOf, ruleSpan, teamInfo } from '@pitwall/shared';
 import type { Bid, Driver, DuelResult, LineGroup, Wire } from '@pitwall/shared';
 import { CAR_TOP } from '@/scene/assets';
 import { Bust, Face } from '@/scene/portrait';
@@ -82,7 +82,7 @@ function Versus({ a, b, note }: { a: string; b: string; note: string }) {
     <View style={{ flex: 1, alignItems: flip ? 'flex-end' : 'flex-start' }}>
       {CAR_TOP[k] && <Image source={CAR_TOP[k]} resizeMode="contain" style={{ width: w, height: w * 0.44, transform: [{ scaleX: flip ? -1 : 1 }] }} />}
       <T c="#FFFFFF" numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 15, lineHeight: 20, marginTop: 4 }}>{short(k)}</T>
-      <T c={C.asphaltInk2} numberOfLines={1} style={{ fontFamily: F.tight, fontSize: 14.5, lineHeight: 17 }}>{v.teams.find((q) => q.key === k)?.manager ?? 'Bot'}</T>
+      <T c={C.asphaltInk2} numberOfLines={1} style={{ fontFamily: F.tight, fontSize: 14.5, lineHeight: 17 }}>{v.teams.find((q) => q.key === k)?.manager ?? BOSSES[k].name}</T>
     </View>
   );
   return (
@@ -137,7 +137,7 @@ export function DuelCard({ quiet }: { /** only when there is something to answer
             return (
               <Tap key={k} disabled={busy || taken(k)} accessibilityLabel={`${teamInfo(k).name}${x.manager ? `, ${x.manager}` : ''}`} onPress={() => { setPick(false); void act({ do: 'duel', target: k }).then((ok) => ok && say(`${short(k)} haberi aldı.`, 'good')); }} style={{ flexDirection: 'row', alignItems: 'center', gap: 12, minHeight: 62, paddingHorizontal: S.edge, borderTopWidth: 1, borderTopColor: C.line, opacity: taken(k) ? 0.45 : 1 }}>
                 {CAR_TOP[k] && <Image source={CAR_TOP[k]} resizeMode="contain" style={{ width: 84, height: 37 }} />}
-                <View style={{ flex: 1 }}><T v="h3">{short(k)}</T><T v="small" c={C.ink2}>{x.manager ?? 'Bot'}, {v.table.indexOf(k) + 1}. sırada{taken(k) ? ', sözü var' : ''}</T></View>
+                <View style={{ flex: 1 }}><T v="h3">{short(k)}</T><T v="small" c={C.ink2}>{x.manager ?? BOSSES[k].name}, {v.table.indexOf(k) + 1}. sırada{taken(k) ? ', sözü var' : ''}</T></View>
                 {a + b > 0 && <T v="row">{a}-{b}</T>}
               </Tap>
             );
@@ -277,15 +277,15 @@ export function WireRow({ w, dark }: { w: Wire; dark?: boolean }) {
   const m = v.now - w.at;
   return (
     <Animated.View entering={FadeIn.duration(180)} style={{ flexDirection: me ? 'row-reverse' : 'row', alignItems: 'flex-end', gap: 9, paddingVertical: 5 }}>
-      <TeamMark team={w.from} size={26} />
+      {boss || !BOSSES[w.from] ? <TeamMark team={w.from} size={26} /> : <Face id={BOSSES[w.from].face} team={w.from} size={40} />}
       <View style={{ maxWidth: '78%', backgroundColor: me ? t.main : dark ? '#FFFFFF1F' : C.sheet, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}>
         <T c={me ? t.on : dark ? C.nightInk : C.ink} style={{ fontSize: 15, lineHeight: 20 }}>{lineText(w.key, w.to ? short(w.to) : undefined)}</T>
-        <T c={me ? t.on : dark ? C.nightInk2 : C.ink2} style={{ fontFamily: F.tight, fontSize: 14, lineHeight: 16 }}>{boss ? `${boss}, ${short(w.from)}` : short(w.from)}{m > 60_000 ? `, ${span(m)} önce` : ''}</T>
+        <T c={me ? t.on : dark ? C.nightInk2 : C.ink2} style={{ fontFamily: F.tight, fontSize: 14, lineHeight: 16 }}>{`${boss ?? BOSSES[w.from]?.name ?? ''}, ${short(w.from)}`}{m > 60_000 ? `, ${span(m)} önce` : ''}</T>
       </View>
     </Animated.View>
   );
 }
-const GROUP: Record<LineGroup, string> = { selam: 'Selam', meydan: 'Meydan oku', tebrik: 'Kutla', yaris: 'Yarış' };
+const GROUP: Record<LineGroup, string> = { selam: 'Selam', meydan: 'Meydan oku', tebrik: 'Kutla', yaris: 'Yarış', rakip: 'Rakibin' };
 /** Ready-made lines, so nobody has to be protected from anybody. */
 export function SaySheet({ open, onClose, to, race }: { open: boolean; onClose: () => void; to?: string; race?: boolean }) {
   const v = useView();

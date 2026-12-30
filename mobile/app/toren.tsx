@@ -2,7 +2,7 @@
 import { Image, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Animated, { FadeInDown, ZoomIn } from 'react-native-reanimated';
-import { futureLevels, num, seasonJeton, teamInfo } from '@pitwall/shared';
+import { BOSSES, futureLevels, num, seasonJeton, teamInfo } from '@pitwall/shared';
 import { CAR_TOP } from '@/scene/assets';
 import { useLeague, useView } from '@/store/league';
 import { C, F, S, ThemeContext, themeOf, useTheme } from '@/theme';
@@ -23,7 +23,7 @@ function Champion({ team, boss, points }: { team: string; boss: string | null; p
       <T c={t.on} style={{ fontFamily: F.medium, fontSize: 16 }}>Şampiyon</T>
       <Animated.View entering={ZoomIn.duration(420)}><T center c={t.on} style={{ fontFamily: F.wide, fontSize: 45.5, lineHeight: 53}}>{teamInfo(team).short}</T></Animated.View>
       {CAR_TOP[team] && <Image source={CAR_TOP[team]} resizeMode="contain" style={{ width: w, height: w * 0.45, marginVertical: 10 }} />}
-      <T c={t.on} v="strong">{boss ?? 'Bot yönetimi'}, {num(points)} puan</T>
+      <T c={t.on} v="strong">{boss ?? `${BOSSES[team].name}, bot`}, {num(points)} puan</T>
     </View>
   );
 }
@@ -68,7 +68,7 @@ function Ceremony() {
         <Band title="Puan durumu" flush>
           {s.constructors.map((x, i) => (
             <View key={x.team} style={{ flexDirection: 'row', alignItems: 'center', gap: 11, height: 38, paddingHorizontal: S.edge, backgroundColor: x.team === v.me.key ? t.main : 'transparent' }}>
-              <T v="row" c={x.team === v.me.key ? t.on : C.ink} style={{ width: 24, textAlign: 'right' }}>{i + 1}</T><TeamMark team={x.team} size={20} /><T v="row" c={x.team === v.me.key ? t.on : C.ink} style={{ flex: 1 }}>{teamInfo(x.team).short}</T><T v="cell" c={x.team === v.me.key ? t.on : C.ink2}>{x.manager ?? 'Bot'}</T><T v="row" c={x.team === v.me.key ? t.on : C.ink} style={{ width: 44, textAlign: 'right' }}>{x.points}</T>
+              <T v="row" c={x.team === v.me.key ? t.on : C.ink} style={{ width: 24, textAlign: 'right' }}>{i + 1}</T><TeamMark team={x.team} size={20} /><T v="row" c={x.team === v.me.key ? t.on : C.ink} style={{ flex: 1 }}>{teamInfo(x.team).short}</T><T v="cell" c={x.team === v.me.key ? t.on : C.ink2}>{x.manager ?? BOSSES[x.team].name}</T><T v="row" c={x.team === v.me.key ? t.on : C.ink} style={{ width: 44, textAlign: 'right' }}>{x.points}</T>
             </View>
           ))}
         </Band>

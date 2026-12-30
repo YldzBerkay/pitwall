@@ -8,7 +8,7 @@ import { money, overall } from './economy';
 import { lapTime } from './commentary';
 import { standings, roundNow, seatDrivers } from './league';
 import { COMPOUND_LABEL } from './race';
-import { lastName } from './people';
+import { BOSSES, lastName } from './people';
 import { mix, rng, pick } from './rng';
 import { teamInfo } from './teams';
 import { KIND_LABEL, trackOf } from './tracks';
@@ -22,7 +22,7 @@ function add(l: League, n: Omit<News, 'id' | 'round'>): void {
   if (l.news.length > KEEP) l.news.length = KEEP;
 }
 const T = (key: TeamKey) => teamInfo(key).short;
-const who = (t: TeamState): string => t.manager ?? `${T(t.key)} yönetimi`;
+const who = (t: TeamState): string => t.manager ?? BOSSES[t.key]?.name ?? `${T(t.key)} yönetimi`;
 const R = (l: League, ...x: (string | number)[]) => rng(mix(l.seed, 'news', l.season, l.now, ...x));
 const drivers = (names: string[]) => names;
 

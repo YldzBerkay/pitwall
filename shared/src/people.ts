@@ -104,6 +104,13 @@ export const PRESENTERS = {
 } as const;
 export const ENGINEER = p('e1', 'Selin Duru', 'TUR', 'f', 32);
 
+/** Who runs a team that no player has taken: the one who stands at its door in the lobby. */
+export const BOSSES: Record<string, { name: string; face: string }> = {
+  kestrel: { name: 'Audrey Fairclough', face: 's01' }, vespera: { name: 'Corrado Bellandi', face: 's09' }, rheinwerk: { name: 'Ilse Brandner', face: 's12' }, solaris: { name: 'Iker Zubiria', face: 's15' },
+  nordlys: { name: 'Eirik Haugland', face: 's02' }, montclair: { name: 'Solange Verdier', face: 's18' }, albion: { name: 'Desmond Thorley', face: 's04' }, kitsune: { name: 'Naya Mori', face: 's14' },
+  erguvan: { name: 'Aylin Saraç', face: 's05' }, prairie: { name: 'June Hollister', face: 's16' }, jaguare: { name: 'Caio Mendonça', face: 's19' },
+};
+
 /** What stands beside a name, so that nobody has to guess who is speaking. */
 export const WHO: Record<string, string> = { p1: 'spiker', p2: 'yorumcu', e1: 'yarış mühendisin' };
 

@@ -7,7 +7,7 @@ import { useEffect, useMemo, useState } from 'react';
 import { Image, View } from 'react-native';
 import Animated, { useAnimatedStyle, useSharedValue, withDelay, withTiming } from 'react-native-reanimated';
 import type { LeagueView, OpenTeam } from '@pitwall/shared';
-import { teamInfo } from '@pitwall/shared';
+import { BOSSES, teamInfo } from '@pitwall/shared';
 import { CAR_TOP } from '@/scene/assets';
 import { Face } from '@/scene/portrait';
 import { useView } from '@/store/league';
@@ -82,7 +82,7 @@ export function TeamLanes({ onOpen }: { onOpen: (key: string) => void }) {
               <Move from={b?.place ?? 0} to={i + 1} c={me ? t.on : undefined} />
               <View style={{ width: l.wide ? 104 : 100 }}>
                 <T c={ink} numberOfLines={1} style={{ fontFamily: me ? F.bold : F.medium, fontSize: me ? 16.5 : 15, lineHeight: 19 }}>{teamInfo(key).short}</T>
-                {(!l.wide || h >= 36 || me) && <T c={me ? t.on : C.ink2} numberOfLines={1} style={{ fontFamily: x.manager ? F.tightBold : F.tight, fontSize: 12.5, lineHeight: 15 }}>{x.manager ?? 'Bot'}</T>}
+                {(!l.wide || h >= 36 || me) && <T c={me ? t.on : C.ink2} numberOfLines={1} style={{ fontFamily: x.manager ? F.tightBold : F.tight, fontSize: 12.5, lineHeight: 15 }}>{x.manager ?? BOSSES[key].name}</T>}
               </View>
               <Lane team={key} from={(b?.points ?? 0) / topWas} to={x.points / top} height={me ? mineH : h} me={me} />
               {l.wide && width > 430 && <T tab right c={me ? t.on : C.ink2} style={{ width: 44, fontFamily: F.tight, fontSize: 16 }}>{ahead ? `−${ahead}` : ''}</T>}
