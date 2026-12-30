@@ -4,8 +4,8 @@
 create table if not exists users (
   id             uuid        primary key default gen_random_uuid(),
   created_at     timestamptz not null default now(),
-  gold           integer     not null default 0,
-  rank_points    integer     not null default 0,
+  jeton           integer     not null default 0,
+  xp    integer     not null default 0,
   country_code   char(2),
   region         text,
   nickname_base  text        not null,
@@ -15,7 +15,7 @@ create table if not exists users (
   constraint users_region_check check (
     region is null or region in ('EU','NA','LATAM','MENA','APAC','SEA','OCE')
   ),
-  constraint users_gold_check check (gold >= 0),
+  constraint users_jeton_check check (jeton >= 0),
   -- Yalnızca rakam. Genişlik uygulamada zorlanır (varsayılan 4, dolunca artar);
   -- şema testlerin daralttığı genişlikleri de kabul edebilmek için serbesttir.
   constraint users_tag_check check (nickname_tag ~ '^[0-9]+$')
@@ -34,7 +34,7 @@ create table if not exists auth_identities (
 
   primary key (provider, provider_uid),
   constraint auth_provider_check check (
-    provider in ('google','apple','facebook','password')
+    provider in ('google','apple','facebook','password','guest')
   ),
   -- Şifre özeti yalnızca password sağlayıcısında olur, orada da zorunludur.
   constraint auth_password_hash_check check (

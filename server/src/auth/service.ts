@@ -9,6 +9,7 @@
  * it. When a provider gives no email, the sign-in creates a separate
  * account instead of guessing.
  */
+import { createHash } from 'node:crypto';
 import {
   verifySocialToken,
   isSocialProvider,
@@ -281,6 +282,21 @@ export async function registerWithPassword(
   }
   const token = await signSession(user.id);
   return { user, token, isNew: true };
+}
+
+/**
+ * A player who only wants to look: the phone makes a long random secret and
+ * keeps it. We store its hash as the identity, so the same phone finds the same
+ * account and nobody can guess another one. An address can be added later.
+ */
+export async function authenticateGuest(input: OnboardingFields & { secret: string }): Promise<AuthResult> {
+  if (!/^[A-Za-z0-9_-]{32,128}$/.test(input.secret)) throw new AuthError('invalid_token');
+  const uid = createHash('sha256').update(input.secret).digest('hex');
+  const known = await findUserByProviderUid('guest', uid);
+  if (known) return { user: known, token: await signSession(known.id), isNew: false };
+  const onboarding = validateOnboarding(input);
+  const user = await createUserWithIdentity({ provider: 'guest', providerUid: uid, emailHash: null, base: onboarding.base, countryCode: onboarding.countryCode, region: onboarding.region });
+  return { user, token: await signSession(user.id), isNew: true };
 }
 
 export async function loginWithPassword(input: LoginWithPasswordInput): Promise<AuthResult> {

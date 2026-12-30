@@ -2,19 +2,19 @@
  * Store purchase receipt verification (Apple App Store + Google Play).
  *
  * This is the other faucet, alongside AdMob SSV (`./ssv.ts`): the client
- * says "I bought the 500-gold pack", and this module is what stands between
- * that claim and a gold grant. Two rules exist to make that claim
+ * says "I bought the 550-jeton pack", and this module is what stands between
+ * that claim and a jeton grant. Two rules exist to make that claim
  * unforgeable:
  *
- * 1. The GOLD AMOUNT comes from `goldPacks` (`@pitwall/shared/economy`),
+ * 1. The JETON AMOUNT comes from `PACKS` (`@pitwall/shared/economy`),
  *    never from the request or from anything the store's response says
  *    about value. A response can tell us a product id was genuinely
  *    purchased; it does not get to tell us what that product is worth.
- * 2. An SKU that isn't in `goldPacks` grants nothing, no matter how
- *    genuine the store says the purchase is. `goldPacks` is a whitelist,
+ * 2. An SKU that isn't in `PACKS` grants nothing, no matter how
+ *    genuine the store says the purchase is. `PACKS` is a whitelist,
  *    not a hint.
  *
- * Crediting gold (and deduplicating by transaction id) is out of scope —
+ * Crediting jeton (and deduplicating by transaction id) is out of scope —
  * see `./repo.ts`'s `grantGold`, source `'iap'`. This module only answers
  * "is this receipt real, and if so, for what and how much."
  *
@@ -38,7 +38,7 @@
  *   sandbox testers get silently rejected. (`21008` is the mirror case —
  *   a production receipt sent to sandbox — but this server only calls
  *   production first, so it isn't needed here.)
- * - Consumable products (gold packs are consumables, not subscriptions)
+ * - Consumable products (jeton packs are consumables, not subscriptions)
  *   show up under `receipt.in_app`, each entry carrying `product_id` and
  *   `transaction_id`. That's where the SKU and transaction id come from —
  *   never from the caller's `sku` argument, which is accepted only as an
@@ -60,11 +60,11 @@
  * - `orderId` is the transaction id. `productId` is the caller-supplied
  *   `sku` here (Google's API takes it as a path parameter, so unlike
  *   Apple there's no independent product id to read back out of the
- *   response) — it's still resolved against `goldPacks` below like every
+ *   response) — it's still resolved against `PACKS` below like every
  *   other SKU, so a caller cannot claim a product id that was never sold.
  */
 import { createSign } from 'node:crypto';
-import { goldPacks } from '@pitwall/shared/economy';
+import { PACKS } from '@pitwall/shared/economy';
 
 const APPLE_VERIFY_URL = 'https://buy.itunes.apple.com/verifyReceipt';
 const APPLE_SANDBOX_VERIFY_URL = 'https://sandbox.itunes.apple.com/verifyReceipt';
@@ -94,13 +94,13 @@ export interface VerifyReceiptInput {
   /**
    * Optional hint, required in practice for Google (the API needs a
    * product id in the URL). Never trusted on its own — always resolved
-   * against `goldPacks` before anything is granted.
+   * against `PACKS` before anything is granted.
    */
   sku?: string;
 }
 
 export type VerifyReceiptResult =
-  | { ok: true; sku: string; transactionId: string; gold: number }
+  | { ok: true; sku: string; transactionId: string; jeton: number }
   | { ok: false; reason: string };
 
 function logInfraFailure(platform: ReceiptPlatform, reason: string, err?: unknown): void {
@@ -111,14 +111,14 @@ function logInfraFailure(platform: ReceiptPlatform, reason: string, err?: unknow
   // the logs; a receipt or shared secret must never appear in a log line
   // since both are bearer credentials.
   const errorType = err instanceof Error ? err.name : err === undefined ? undefined : typeof err;
-  console.error('[gold/receipts] infra failure', { platform, reason, errorType });
+  console.error('[store/receipts] infra failure', { platform, reason, errorType });
 }
 
-/** Resolves an SKU against the catalogue. Unknown SKU => no result, no gold. */
-function resolveGold(sku: string | undefined): number | null {
+/** Resolves an SKU against the catalogue. Unknown SKU => no result, no jeton. */
+function resolveJeton(sku: string | undefined): number | null {
   if (!sku) return null;
-  const pack = goldPacks.find((p) => p.sku === sku);
-  return pack ? pack.gold : null;
+  const pack = PACKS.find((p) => p.sku === sku);
+  return pack ? pack.jeton : null;
 }
 
 function timeoutSignal(): AbortSignal {
@@ -213,16 +213,16 @@ async function verifyAppleReceipt(receipt: string): Promise<VerifyReceiptResult>
     return { ok: false, reason: 'missing_purchase_info' };
   }
 
-  const gold = resolveGold(sku);
-  if (gold === null) {
+  const jeton = resolveJeton(sku);
+  if (jeton === null) {
     // Rule 2: an SKU we never sold grants nothing, even with a genuine,
     // successfully verified receipt behind it.
     return { ok: false, reason: 'unknown_sku' };
   }
 
-  // Rule 1: the gold amount is ALWAYS read from the catalogue lookup
+  // Rule 1: the jeton amount is ALWAYS read from the catalogue lookup
   // above, never from any field on `entry` or `attempt.body`.
-  return { ok: true, sku, transactionId, gold };
+  return { ok: true, sku, transactionId, jeton };
 }
 
 // ---------------------------------------------------------------------------
@@ -327,8 +327,8 @@ async function verifyGooglePurchase(purchaseToken: string, sku: string | undefin
   // Rule 2 applies before we even call the store: an SKU we never sold is
   // rejected outright, so a bad/unknown product id never needs a network
   // round trip (and never leaks whether it "looks" like a real purchase).
-  const gold = resolveGold(sku);
-  if (gold === null || !sku) {
+  const jeton = resolveJeton(sku);
+  if (jeton === null || !sku) {
     return { ok: false, reason: 'unknown_sku' };
   }
 
@@ -375,9 +375,9 @@ async function verifyGooglePurchase(purchaseToken: string, sku: string | undefin
     return { ok: false, reason: 'missing_order_id' };
   }
 
-  // Rule 1: `gold` was already resolved from the catalogue above, before
+  // Rule 1: `jeton` was already resolved from the catalogue above, before
   // the store was even called — nothing from `body` overrides it.
-  return { ok: true, sku, transactionId, gold };
+  return { ok: true, sku, transactionId, jeton };
 }
 
 // ---------------------------------------------------------------------------
@@ -386,9 +386,9 @@ async function verifyGooglePurchase(purchaseToken: string, sku: string | undefin
 
 /**
  * Verifies a store purchase receipt/token and, on success, returns the
- * catalogue SKU, the store's transaction id, and the gold amount as
- * defined by `goldPacks` — never as claimed by the request or the store
- * response. Never throws. Crediting gold is the caller's job (see
+ * catalogue SKU, the store's transaction id, and the jeton amount as
+ * defined by `PACKS` — never as claimed by the request or the store
+ * response. Never throws. Crediting jeton is the caller's job (see
  * `./repo.ts`); this function only decides whether, and for what, that's
  * warranted.
  */

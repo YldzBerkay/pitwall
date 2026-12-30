@@ -1,14 +1,14 @@
 import { describe, it, before, after, beforeEach } from 'node:test';
 import assert from 'node:assert/strict';
 import { generateKeyPairSync } from 'node:crypto';
-import { verifyReceipt } from '../src/gold/receipts.ts';
+import { verifyReceipt } from '../src/store/receipts.ts';
 
 const ORIGINAL_ENV = { ...process.env };
 const ORIGINAL_FETCH = globalThis.fetch;
 
-// Catalogue SKUs (must match shared/src/economy.ts's goldPacks).
-const PADDOCK_SKU = 'com.yberkayarda.pitwall.gold15';
-const PADDOCK_GOLD = 180;
+// Catalogue SKUs (must match shared/src/economy.ts's PACKS).
+const PADDOCK_SKU = 'com.yberkayarda.pitwall.jeton550';
+const PADDOCK_JETON = 550;
 const UNKNOWN_SKU = 'com.attacker.free.gold';
 
 type FetchCall = { url: string; init?: RequestInit };
@@ -70,7 +70,7 @@ describe('gold receipt verification', () => {
       if (result.ok) {
         assert.equal(result.sku, PADDOCK_SKU);
         assert.equal(result.transactionId, 'txn-apple-1');
-        assert.equal(result.gold, PADDOCK_GOLD);
+        assert.equal(result.jeton, PADDOCK_JETON);
       }
       assert.equal(calls.length, 1);
       assert.match(calls[0].url, /buy\.itunes\.apple\.com/);
@@ -105,7 +105,7 @@ describe('gold receipt verification', () => {
       assert.equal(result.ok, true);
       if (result.ok) {
         assert.equal(result.transactionId, 'txn-sandbox-1');
-        assert.equal(result.gold, PADDOCK_GOLD);
+        assert.equal(result.jeton, PADDOCK_JETON);
       }
       assert.equal(calls.length, 2);
       assert.match(calls[0].url, /buy\.itunes\.apple\.com/);
@@ -158,7 +158,7 @@ describe('gold receipt verification', () => {
       if (result.ok) {
         assert.equal(result.sku, PADDOCK_SKU);
         assert.equal(result.transactionId, 'GPA.txn-google-1');
-        assert.equal(result.gold, PADDOCK_GOLD);
+        assert.equal(result.jeton, PADDOCK_JETON);
       }
     });
 
@@ -198,7 +198,7 @@ describe('gold receipt verification', () => {
       const result = await verifyReceipt({ platform: 'apple', receipt: 'r' });
       assert.equal(result.ok, false);
       // No gold amount is ever surfaced for an unknown SKU.
-      assert.equal((result as { gold?: number }).gold, undefined);
+      assert.equal((result as { jeton?: number }).jeton, undefined);
     });
 
     it('ignores a store-claimed gold amount larger than the catalogue price', async () => {
@@ -215,7 +215,7 @@ describe('gold receipt verification', () => {
                 product_id: PADDOCK_SKU,
                 transaction_id: 'txn-inflated',
                 quantity: '1',
-                gold: 999999,
+                jeton: 999999,
                 reward_amount: 999999,
               },
             ],
@@ -226,7 +226,7 @@ describe('gold receipt verification', () => {
       const result = await verifyReceipt({ platform: 'apple', receipt: 'r' });
       assert.equal(result.ok, true);
       if (result.ok) {
-        assert.equal(result.gold, PADDOCK_GOLD);
+        assert.equal(result.jeton, PADDOCK_JETON);
       }
     });
   });

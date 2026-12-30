@@ -1,29 +1,26 @@
 {
   "name": "pit-wall-server",
-  "version": "0.1.0",
+  "version": "0.2.0",
   "private": true,
   "type": "module",
-  "description": "Pit Wall league server: runs the shared race engine on a fixed clock and broadcasts every lap.",
+  "description": "Pit Wall sunucusu: hesaplar, ligler, cüzdan. Oyunun kendisi @pitwall/shared içindedir.",
   "scripts": {
-    "dev": "RACE_IN_SECONDS=20 CHECKIN_SECONDS=15 npx tsx watch src/index.ts",
-    "start": "npx tsx src/index.ts",
+    "dev": "node --env-file-if-exists=.env --import tsx --watch src/index.ts",
+    "start": "node --env-file-if-exists=.env --import tsx src/index.ts",
     "typecheck": "tsc --noEmit -p .",
-    "test": "node --import tsx --test --test-concurrency=1 \"test/**/*.test.ts\"",
+    "test": "node --env-file-if-exists=.env --import tsx scripts/run-tests.ts",
     "migrate": "npx tsx src/db/migrate.ts",
-    "sim:matchmaking": "npx tsx scripts/matchmaking-sim.ts",
     "gen:countries": "npx tsx scripts/gen-countries.ts",
     "gen:ip-region": "npx tsx scripts/gen-ip-region.ts"
   },
   "dependencies": {
     "@pitwall/shared": "file:../shared",
     "jose": "^5.10.0",
-    "pg": "^8.23.0",
-    "ws": "^8.18.0"
+    "pg": "^8.23.0"
   },
   "devDependencies": {
     "@types/node": "^24.0.0",
     "@types/pg": "^8.23.1",
-    "@types/ws": "^8.5.12",
     "cldr-core": "^46.1.0",
     "cldr-localenames-full": "^46.1.0",
     "tsx": "^4.19.0",

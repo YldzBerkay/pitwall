@@ -211,7 +211,8 @@ export function pay(team: TeamState, at: number, round: number, kind: TeamState[
   if (!amount) return;
   team.money = round2(team.money + amount);
   team.finance.unshift({ at, round, kind, amount: round2(amount), ...(note ? { note } : {}) });
-  if (team.finance.length > 60) team.finance.length = 60;
+  const keep = team.userId ? 60 : 6;
+  if (team.finance.length > keep) team.finance.length = keep;
 }
 
 export const JOB_LABEL: Record<JobKind, string> = { part: 'Parça', train: 'Sürücü antrenmanı', crew: 'Pit çalışması', build: 'İnşaat', spy: 'Casus', repair: 'Onarım' };

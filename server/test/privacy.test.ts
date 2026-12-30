@@ -177,8 +177,8 @@ describe('privacy contract: the public profile shape carries no email', () => {
     const fakeUser = {
       id: 'user-1',
       createdAt: new Date('2026-01-01T00:00:00.000Z'),
-      gold: 100,
-      rankPoints: 50,
+      jeton: 100,
+      xp: 50,
       countryCode: 'TR',
       region: 'EU',
       nicknameBase: 'Rakip',

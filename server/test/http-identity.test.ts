@@ -155,8 +155,8 @@ describe('identity http', () => {
       const { status, body } = await json('/me', { headers: { authorization: `Bearer ${reg.body.token}` } });
       assert.equal(status, 200);
       assert.match(body.nickname, /^DriftKing#[0-9]{4}$/);
-      assert.equal(body.gold, 0);
-      assert.equal(body.rankPoints, 0);
+      assert.equal(body.jeton, 60);
+      assert.equal(body.xp, 0);
     });
   });
 

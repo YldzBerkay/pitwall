@@ -1,0 +1,107 @@
+/** Wallet, shop, ads and the account's own page. */
+import { ADS_PER_DAY, JETON_ADS_PER_DAY, LEAGUE_ADS, LEAGUE_PRICE, MAX_SLOTS, PACKS, SLOT_PRICE, rankOf } from '@pitwall/shared';
+import { loadUser } from '../auth/userRepo.ts';
+import { query, withTransaction } from '../db/pool.ts';
+import type { RouteResult, Router } from '../http/router.ts';
+import { publicProfile } from '../identity/routes.ts';
+import { cardsFor, signedIn } from '../league/routes.ts';
+import { leagueAds } from '../league/service.ts';
+import { PLACEMENTS, adCounts, rewardAd, startAd } from './ads.ts';
+import type { Placement } from './ads.ts';
+import { verifyReceipt as realVerifyReceipt } from './receipts.ts';
+import type { VerifyReceiptInput, VerifyReceiptResult } from './receipts.ts';
+import { verifySsvCallback as realVerifySsv } from './ssv.ts';
+import type { SsvVerifyResult } from './ssv.ts';
+import { moveJeton } from './wallet.ts';
+
+export interface StoreDeps {
+  verifySsv?: (raw: string) => Promise<SsvVerifyResult>;
+  verifyReceipt?: (input: VerifyReceiptInput) => Promise<VerifyReceiptResult>;
+}
+const err = (status: number, error: string, text?: string): RouteResult => ({ status, body: { error, ...(text ? { text } : {}) } });
+const str = (x: unknown): string => (typeof x === 'string' ? x : '');
+const trustClient = (): boolean => process.env.ADS_TRUST_CLIENT === '1';
+
+export function registerStoreRoutes(router: Router, deps: StoreDeps = {}): void {
+  const verifySsv = deps.verifySsv ?? realVerifySsv;
+  const verifyReceipt = deps.verifyReceipt ?? realVerifyReceipt;
+
+  /** The first thing the app asks after signing in. */
+  router.get('/home', signedIn(async (_ctx, user) => {
+    const now = Date.now();
+    const leagues = await cardsFor(user.id, now);
+    const fresh = (await loadUser(user.id))!; // the leagues may just have paid something out
+    const ads = await adCounts(user.id);
+    const ticket = await withTransaction((c) => leagueAds(c, user.id, now));
+    const { rows } = await query<{ avatar: unknown; slots: number }>('select avatar, slots from users where id = $1', [user.id]);
+    const { rows: c } = await query<{ streak: number; streak_day: string | null }>(`select streak, to_char(streak_day, 'YYYY-MM-DD') as streak_day from careers where user_id = $1`, [user.id]);
+    return {
+      status: 200,
+      body: {
+        now, profile: publicProfile(fresh), avatar: rows[0].avatar, slots: rows[0].slots, maxSlots: MAX_SLOTS, leagues, rank: rankOf(fresh.xp), streak: c[0] ?? { streak: 0, streak_day: null },
+        ads: { left: Math.max(0, ADS_PER_DAY - ads.all), jetonLeft: Math.max(0, Math.min(JETON_ADS_PER_DAY - ads.jeton, ADS_PER_DAY - ads.all)), ticket: ticket.length, ticketOf: LEAGUE_ADS },
+        prices: { league: LEAGUE_PRICE, slot: SLOT_PRICE, packs: PACKS },
+      },
+    };
+  }));
+
+  router.get('/career', signedIn(async (_ctx, user) => {
+    const { rows } = await query('select races, wins, podiums, poles, fastest, points, targets, seasons, titles, streak, best_streak, cabinet from careers where user_id = $1', [user.id]);
+    const { rows: ledger } = await query(`select amount, reason, created_at from wallet_ledger where user_id = $1 order by id desc limit 30`, [user.id]);
+    const { rows: top } = await query<{ nickname_base: string; xp: number; country_code: string | null; titles: number }>('select u.nickname_base, u.xp, u.country_code, coalesce(c.titles, 0) as titles from users u left join careers c on c.user_id = u.id order by u.xp desc, u.created_at limit 20');
+    const { rows: place } = await query<{ n: number }>('select count(*)::int + 1 as n from users where xp > $1', [user.xp]);
+    return { status: 200, body: { career: rows[0] ?? null, ledger, top: top.map((t) => ({ name: t.nickname_base, xp: t.xp, country: t.country_code, titles: t.titles })), place: place[0].n } };
+  }));
+
+  router.post('/me/avatar', signedIn(async (ctx, user) => {
+    const a = ctx.body.avatar;
+    if (!a || typeof a !== 'object' || Array.isArray(a) || JSON.stringify(a).length > 1500) return err(400, 'invalid');
+    await query('update users set avatar = $2 where id = $1', [user.id, JSON.stringify(a)]);
+    return { status: 200, body: { avatar: a } };
+  }));
+
+  router.post('/wallet/slot', signedIn(async (_ctx, user) => withTransaction(async (client): Promise<RouteResult> => {
+    const { rows } = await client.query<{ slots: number }>('select slots from users where id = $1 for update', [user.id]);
+    if (rows[0].slots >= MAX_SLOTS) return err(409, 'max', 'En fazla dört takım yönetebilirsin.');
+    const paid = await moveJeton(client, user.id, -SLOT_PRICE, 'slot', `${user.id}:${rows[0].slots + 1}`);
+    if (!paid.ok) return err(409, 'poor', 'Jetonun yetmiyor.');
+    await client.query('update users set slots = slots + 1 where id = $1', [user.id]);
+    return { status: 200, body: { slots: rows[0].slots + 1, jeton: paid.jeton } };
+  })));
+
+  router.post('/wallet/purchase', signedIn(async (ctx, user) => {
+    const platform = ctx.body.platform;
+    const receipt = ctx.body.receipt;
+    if ((platform !== 'apple' && platform !== 'google') || typeof receipt !== 'string') return err(400, 'invalid');
+    const res = await verifyReceipt({ platform, receipt, sku: typeof ctx.body.sku === 'string' ? ctx.body.sku : undefined });
+    if (!res.ok) return err(400, 'rejected', 'Mağaza bu alımı doğrulamadı.');
+    // A receipt that was already paid answers with the same balance: stores and phones repeat themselves.
+    const paid = await withTransaction((client) => moveJeton(client, user.id, res.jeton, 'iap', `${platform}:${res.transactionId}`));
+    return { status: 200, body: { jeton: paid.ok ? paid.jeton : (await loadUser(user.id))!.jeton } };
+  }));
+
+  router.post('/ads/start', signedIn(async (ctx, user) => {
+    const placement = str(ctx.body.placement) as Placement;
+    if (!PLACEMENTS.includes(placement)) return err(400, 'invalid');
+    const res = await startAd(user.id, placement, str(ctx.body.league) || null, str(ctx.body.job) || null, Date.now());
+    if ('error' in res) return err(409, res.error, res.error === 'ad_limit' ? 'Bugünkü reklam hakkın doldu.' : 'Bunun için reklam izlenemiyor.');
+    return { status: 200, body: res };
+  }));
+
+  /** The app asks whether the reward has arrived; in local work it may also bring the news itself. */
+  router.post('/ads/claim', signedIn(async (ctx, user) => {
+    const id = str(ctx.body.id);
+    if (!/^[0-9a-f-]{36}$/i.test(id)) return err(400, 'invalid');
+    if (trustClient()) await rewardAd(id, user.id, `client:${id}`, Date.now());
+    const { rows } = await query<{ done: boolean }>('select done_at is not null as done from ad_views where id = $1 and user_id = $2', [id, user.id]);
+    return { status: 200, body: { done: rows[0]?.done === true } };
+  }));
+
+  // Google repeats a callback until it hears 200, so a known or useless one is answered 200 as well. Only a bad signature is refused.
+  router.get('/ads/ssv', async (ctx) => {
+    const res = await verifySsv(ctx.url.search);
+    if (!res.ok) return err(400, 'rejected');
+    if (res.customData && /^[0-9a-f-]{36}$/i.test(res.userId)) await rewardAd(res.customData, res.userId, res.transactionId, Date.now());
+    return { status: 200, body: {} };
+  });
+}

@@ -343,6 +343,7 @@ function finishJob(l: League, t: TeamState, job: Job): void {
     } else if (target.userId || r() < 0.4) newsOf.spy(l, t, target, job.endsAt);
   }
   if (job.kind === 'part') nextInQueue(l, t, job.endsAt);
+  if (!t.userId) return; // nobody will ever open it
   t.results.unshift(res);
   t.results = t.results.filter((x, i) => i < 24 || !x.seen).slice(0, 40);
 }

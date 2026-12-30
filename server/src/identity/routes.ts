@@ -22,8 +22,8 @@ export function publicProfile(user: User): {
   nicknameTag: string;
   country: string | null;
   region: string | null;
-  gold: number;
-  rankPoints: number;
+  jeton: number;
+  xp: number;
   createdAt: string;
 } {
   return {
@@ -33,8 +33,8 @@ export function publicProfile(user: User): {
     nicknameTag: user.nicknameTag,
     country: user.countryCode,
     region: user.region,
-    gold: user.gold,
-    rankPoints: user.rankPoints,
+    jeton: user.jeton,
+    xp: user.xp,
     createdAt: user.createdAt.toISOString(),
   };
 }

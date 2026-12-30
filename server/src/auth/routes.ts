@@ -10,6 +10,7 @@
 import type { Router, RequestContext, RouteResult } from '../http/router.ts';
 import { publicProfile } from '../identity/routes.ts';
 import {
+  authenticateGuest,
   authenticateSocial,
   registerWithPassword,
   loginWithPassword,
@@ -89,7 +90,17 @@ async function handlePasswordLogin(ctx: RequestContext): Promise<RouteResult> {
   }
 }
 
+async function handleGuest(ctx: RequestContext): Promise<RouteResult> {
+  try {
+    return authResultToBody(await authenticateGuest({ secret: str(ctx.body.secret), nicknameBase: optStr(ctx.body.nicknameBase), countryCode: optStr(ctx.body.countryCode), region: optStr(ctx.body.region) }));
+  } catch (err) {
+    if (err instanceof AuthError) return { status: statusForAuthError(err), body: { error: err.code } };
+    throw err;
+  }
+}
+
 export function registerAuthRoutes(router: Router): void {
+  router.post('/auth/guest', handleGuest);
   router.post('/auth/social', handleSocial);
   router.post('/auth/password/register', handlePasswordRegister);
   router.post('/auth/password/login', handlePasswordLogin);

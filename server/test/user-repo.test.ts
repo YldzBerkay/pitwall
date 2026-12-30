@@ -23,8 +23,8 @@ describe('userRepo', () => {
     });
     assert.equal(user.nicknameBase, 'TurboKral');
     assert.match(user.nicknameTag, /^[0-9]{4}$/);
-    assert.equal(user.gold, 0);
-    assert.equal(user.rankPoints, 0);
+    assert.equal(user.jeton, 60);
+    assert.equal(user.xp, 0);
     assert.equal(user.countryCode, null);
     assert.equal(user.region, null);
   });

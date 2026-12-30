@@ -1,4 +1,5 @@
 import type { ServerResponse } from 'node:http';
+import { gzipSync } from 'node:zlib';
 
 export const CORS_HEADERS = {
   'access-control-allow-origin': '*',
@@ -24,12 +25,15 @@ export function sendJson(res: ServerResponse, status: number, body: unknown): vo
     payload = JSON.stringify({ error: 'internal_error' });
     status = 500;
   }
+  // A league is about 70 KB of text and 13 KB packed; phones on the move notice.
+  const packed = payload.length > 2000 && /\bgzip\b/.test(String(res.req?.headers['accept-encoding'] ?? '')) ? gzipSync(payload) : null;
   res.writeHead(status, {
     'content-type': 'application/json',
-    'content-length': Buffer.byteLength(payload),
+    'content-length': packed ? packed.length : Buffer.byteLength(payload),
+    ...(packed ? { 'content-encoding': 'gzip' } : {}),
     ...CORS_HEADERS,
   });
-  res.end(payload);
+  res.end(packed ?? payload);
 }
 
 export function sendError(res: ServerResponse, status: number, code: string): void {

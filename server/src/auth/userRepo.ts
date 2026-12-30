@@ -8,18 +8,20 @@
  * plaintext passwords are NEVER handled here — only hashes come in, and
  * only hashes go out.
  */
+import { START_JETON } from '@pitwall/shared/economy';
+import { moveJeton } from '../store/wallet.ts';
 import type { PoolClient } from 'pg';
 import { query, withTransaction } from '../db/pool.ts';
 import { allocateNickname } from '../identity/nicknameRepo.ts';
 import { isRegion, type Region } from '../identity/region.ts';
 
-export type Provider = 'google' | 'apple' | 'facebook' | 'password';
+export type Provider = 'google' | 'apple' | 'facebook' | 'password' | 'guest';
 
 export interface User {
   id: string;
   createdAt: Date;
-  gold: number;
-  rankPoints: number;
+  jeton: number;
+  xp: number;
   countryCode: string | null;
   region: Region | null;
   nicknameBase: string;
@@ -45,8 +47,8 @@ export interface CreateUserInput extends IdentityInput {
 interface UserRow {
   id: string;
   created_at: Date;
-  gold: number;
-  rank_points: number;
+  jeton: number;
+  xp: number;
   country_code: string | null;
   region: string | null;
   nickname_base: string;
@@ -57,8 +59,8 @@ function mapUser(row: UserRow): User {
   return {
     id: row.id,
     createdAt: row.created_at,
-    gold: row.gold,
-    rankPoints: row.rank_points,
+    jeton: row.jeton,
+    xp: row.xp,
     countryCode: row.country_code,
     // The DB CHECK constraint already limits this column to the known
     // buckets or null, so `isRegion` here is just a type-narrowing guard,
@@ -71,7 +73,7 @@ function mapUser(row: UserRow): User {
 }
 
 const SELECT_USER_SQL = `
-  select id, created_at, gold, rank_points, country_code, region, nickname_base, nickname_tag
+  select id, created_at, jeton, xp, country_code, region, nickname_base, nickname_tag
   from users
   where id = $1
 `;
@@ -128,6 +130,9 @@ export async function createUserWithIdentity(input: CreateUserInput): Promise<Us
       });
     }
 
+    // Every account begins with a few Jeton, so nobody meets an empty purse first.
+    await moveJeton(client, userId, START_JETON, 'welcome', userId);
+
     const user = await selectUser(userId, client);
     /* c8 ignore next 3 -- the row we just inserted in this same transaction */
     if (!user) {
@@ -166,7 +171,7 @@ export async function findUserByProviderUid(
 ): Promise<User | null> {
   const res = await query<UserRow>(
     `
-      select u.id, u.created_at, u.gold, u.rank_points, u.country_code, u.region,
+      select u.id, u.created_at, u.jeton, u.xp, u.country_code, u.region,
              u.nickname_base, u.nickname_tag
       from auth_identities a
       join users u on u.id = a.user_id
@@ -196,7 +201,7 @@ export async function findUserByProviderUid(
 export async function findUserByEmailHash(emailHash: string): Promise<User | null> {
   const res = await query<UserRow>(
     `
-      select u.id, u.created_at, u.gold, u.rank_points, u.country_code, u.region,
+      select u.id, u.created_at, u.jeton, u.xp, u.country_code, u.region,
              u.nickname_base, u.nickname_tag
       from auth_identities a
       join users u on u.id = a.user_id

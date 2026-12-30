@@ -9,7 +9,7 @@
  *     &timestamp=...&transaction_id=...&user_id=...&signature=...&key_id=...
  *
  * The client can never be trusted to say "I watched an ad" — it would be
- * trivial to replay or forge that claim — so every gold grant from ads must
+ * trivial to replay or forge that claim — so every reward from ads must
  * flow through `verifySsvCallback` first. This module is the cryptography
  * and parsing only; wiring it to an HTTP route and to `grantGold` is a
  * later task.
@@ -64,7 +64,7 @@ interface KeysResponse {
 }
 
 export type SsvVerifyResult =
-  | { ok: true; transactionId: string; userId: string; rewardAmount: number }
+  | { ok: true; transactionId: string; userId: string; rewardAmount: number; customData: string | null }
   | { ok: false; reason: string };
 
 let keysUrl = DEFAULT_KEYS_URL;
@@ -86,7 +86,7 @@ function logInfraFailure(reason: string, err: unknown): void {
   // user id — a signed callback is a bearer credential, and this line must
   // stay safe to ship to any log aggregator.
   const errorType = err instanceof Error ? err.name : typeof err;
-  console.error('[gold/ssv] key fetch failed', { provider: 'admob', reason, errorType });
+  console.error('[store/ssv] key fetch failed', { provider: 'admob', reason, errorType });
 }
 
 async function fetchKeys(): Promise<Map<string, KeyObject> | null> {
@@ -151,7 +151,7 @@ function decodeSignature(raw: string): Buffer | null {
 
 /**
  * Verifies a raw AdMob SSV callback query string and, on success, returns
- * the fields the gold ledger needs. Never throws: every failure path
+ * the fields the ad ledger needs. Never throws: every failure path
  * (malformed input, unknown key, bad signature, missing fields) is
  * reported as `{ok: false, reason}` so a flood of garbage requests can
  * never crash or spam the process — and, per the log-hygiene requirement,
@@ -248,7 +248,7 @@ export async function verifySsvCallback(rawQueryString: string): Promise<SsvVeri
       return { ok: false, reason: 'invalid_signature' };
     }
 
-    return { ok: true, transactionId, userId, rewardAmount };
+    return { ok: true, transactionId, userId, rewardAmount, customData: fields.get('custom_data') ?? null };
   } catch {
     // Belt and suspenders: this function must never throw, no matter what
     // garbage is thrown at it.
