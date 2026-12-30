@@ -1,13 +1,14 @@
 import { useState } from 'react';
 import { Pressable, Switch, View } from 'react-native';
-import { useRouter } from 'expo-router';
+import { useLocalSearchParams, useRouter } from 'expo-router';
 import { teamInfo } from '@pitwall/shared';
 import { post } from '@/api/client';
 import { useLeague } from '@/store/league';
 import { useSession } from '@/store/session';
 import { C, useTheme } from '@/theme';
 import { Head, Page, Part } from '@/ui/screen';
-import { Seg } from '@/ui/bits';
+import { Seg, TeamMark } from '@/ui/bits';
+import { TeamsSheet } from '@/screens/teams';
 import { Sheet } from '@/ui/sheet';
 import { Btn, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
@@ -27,7 +28,11 @@ function Settings() {
   const t = useTheme();
   const router = useRouter();
   const { settings, set, home, signOut } = useSession();
-  const view = useLeague((s) => s.view);
+  // Opened from the lobby one stands outside every team, so there is no team to speak of.
+  const lobby = useLocalSearchParams<{ yer?: string }>().yer === 'lobi';
+  const now = useLeague((s) => s.view);
+  const view = lobby ? null : now;
+  const [teams, setTeams] = useState(false);
   const [ask, setAsk] = useState<'leave' | 'out' | 'link' | 'delete' | null>(null);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -71,27 +76,47 @@ function Settings() {
   return (
     <View style={{ flex: 1 }}>
       <Page pad share={0.28} head={<Head title="Ayarlar" />}>
-        {ROWS.map((r, i) => (
-          <Pressable key={r.key} accessible={false} onPress={() => set({ [r.key]: !settings[r.key] })} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
-            <View style={{ flex: 1 }}><T v="h3">{r.label}</T><T v="small" c={C.ink2}>{r.note}</T></View>
-            <Switch style={{ alignSelf: 'center' }} accessibilityLabel={r.label} value={settings[r.key]} onValueChange={(x) => set({ [r.key]: x })} trackColor={{ true: t.ink, false: '#CFCFC9' }} thumbColor="#FFFFFF" {...({ activeThumbColor: '#FFFFFF' } as object)} ios_backgroundColor="#CFCFC9" />
-          </Pressable>
-        ))}
-        <Part title="Ekran yönü"><Seg items={[{ key: 'auto', label: 'Telefonla döner' }, { key: 'tall', label: 'Dikey' }, { key: 'wide', label: 'Yatay' }]} value={settings.turn} onChange={(turn) => set({ turn })} /></Part>
-        <Part title="Hesabın">
-          <T>{home?.profile.nickname}</T>
-          <T v="small" c={C.ink2} style={{ marginTop: 2 }}>{home?.linked ? 'E-postana bağlı. Yeni telefonda "Hesabım var" ile girersin.' : 'Bu hesap yalnız bu telefonda. Uygulamayı silersen takımın kaybolur.'}</T>
-          {!home?.linked && <Btn label="E-postama bağla" kind="quiet" size="s" onPress={() => setAsk('link')} style={{ marginTop: 12 }} />}
+        {view && (
+          <Part first title="Bu takım">
+            <View style={{ flexDirection: 'row', alignItems: 'center', gap: 13 }}>
+              <TeamMark team={view.me.key} size={44} />
+              <View style={{ flex: 1 }}><T v="h3">{teamInfo(view.me.key).name}</T><T v="small" c={C.ink2}>{view.config.name} ligi, {view.table.indexOf(view.me.key) + 1}. sıra</T></View>
+            </View>
+            <View style={{ flexDirection: 'row', gap: 10, marginTop: 14 }}>
+              <View style={{ flex: 1 }}><Btn label="Takım değiştir" kind="quiet" size="s" onPress={() => setTeams(true)} /></View>
+              <View style={{ flex: 1 }}><Btn label="Takımı bırak" kind="quiet" size="s" onPress={() => setAsk('leave')} /></View>
+            </View>
+          </Part>
+        )}
+        <Part first={!view} title="Oyun">
+          {ROWS.map((r, i) => (
+            <Pressable key={r.key} accessible={false} onPress={() => set({ [r.key]: !settings[r.key] })} style={{ flexDirection: 'row', alignItems: 'center', gap: 14, minHeight: 64, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
+              <View style={{ flex: 1 }}><T v="h3">{r.label}</T><T v="small" c={C.ink2}>{r.note}</T></View>
+              <Switch style={{ alignSelf: 'center' }} accessibilityLabel={r.label} value={settings[r.key]} onValueChange={(x) => set({ [r.key]: x })} trackColor={{ true: t.ink, false: '#CFCFC9' }} thumbColor="#FFFFFF" {...({ activeThumbColor: '#FFFFFF' } as object)} ios_backgroundColor="#CFCFC9" />
+            </Pressable>
+          ))}
+          <T v="h3" style={{ marginTop: 14, marginBottom: 9 }}>Ekran yönü</T>
+          <Seg items={[{ key: 'auto', label: 'Telefonla döner' }, { key: 'tall', label: 'Dikey' }, { key: 'wide', label: 'Yatay' }]} value={settings.turn} onChange={(turn) => set({ turn })} />
         </Part>
-        <View style={{ marginTop: 30, gap: 10 }}>
-          {view && <Btn label={`${teamInfo(view.me.key).short} takımını bırak`} kind="quiet" onPress={() => setAsk('leave')} />}
-          <Btn label="Oturumu kapat" kind="quiet" onPress={() => setAsk('out')} />
-          <Btn label="Nasıl oynanır" kind="quiet" onPress={() => router.push('/nasil')} />
-          <Btn label="Gizlilik" kind="quiet" onPress={() => router.push('/gizlilik')} />
-          <Tap accessibilityLabel="Hesabımı sil" onPress={() => { setWord(''); setAsk('delete'); }} style={{ minHeight: 48, justifyContent: 'center', alignItems: 'center' }}><T v="strong" c={C.bad}>Hesabımı sil</T></Tap>
-        </View>
-        <T v="small" c={C.ink2} style={{ marginTop: 30 }}>Pit Wall bağımsız bir oyundur. Buradaki takımlar, sürücüler, markalar ve pistler kurgudur; hiçbir yarış serisiyle bağı yoktur.</T>
+        <Part title="Hesabın">
+          <T v="h3">{home?.profile.nickname}</T>
+          <T v="small" c={C.ink2} style={{ marginTop: 2 }}>{home?.linked ? 'E-postana bağlı. Yeni telefonda "Hesabım var" ile girersin.' : 'Bu hesap yalnız bu telefonda. Uygulamayı silersen takımın kaybolur.'}</T>
+          <View style={{ marginTop: 14, gap: 10 }}>
+            {!home?.linked && <Btn label="E-postama bağla" kind="quiet" size="s" onPress={() => setAsk('link')} />}
+            <Btn label="Kariyerin" kind="quiet" size="s" onPress={() => router.push('/kariyer')} />
+            <Btn label="Oturumu kapat" kind="quiet" size="s" onPress={() => setAsk('out')} />
+          </View>
+        </Part>
+        <Part title="Yardım">
+          <View style={{ gap: 10 }}>
+            <Btn label="Nasıl oynanır" kind="quiet" size="s" onPress={() => router.push('/nasil')} />
+            <Btn label="Gizlilik" kind="quiet" size="s" onPress={() => router.push('/gizlilik')} />
+          </View>
+          <Tap accessibilityLabel="Hesabımı sil" onPress={() => { setWord(''); setAsk('delete'); }} style={{ minHeight: 48, marginTop: 6, justifyContent: 'center', alignItems: 'center' }}><T v="strong" c={C.bad}>Hesabımı sil</T></Tap>
+        </Part>
+        <T v="small" c={C.ink2} style={{ marginTop: 24 }}>Pit Wall bağımsız bir oyundur. Buradaki takımlar, sürücüler, markalar ve pistler kurgudur; hiçbir yarış serisiyle bağı yoktur.</T>
       </Page>
+      <TeamsSheet open={teams} onClose={() => setTeams(false)} onEntered={() => { if (router.canDismiss()) router.dismissAll(); router.replace('/garaj'); }} />
       <Sheet open={ask === 'leave' || ask === 'out'} onClose={() => setAsk(null)} title={ask === 'leave' ? 'Takımı bırakıyor musun?' : 'Oturumu kapat'} foot={<Btn label={ask === 'leave' ? 'Evet, bırak' : 'Kapat'} kind="bad" onPress={ask === 'leave' ? () => void leave() : out} />}>
         <T>{ask === 'leave' ? 'Takım bir bota geçer, bu sezonun jeton ödülünü kaybedersin. Geri alınamaz.' : home?.linked ? 'E-postan ve şifrenle yeniden girebilirsin.' : 'Bu telefondaki misafir hesabına aynı telefonla yeniden girebilirsin.'}</T>
       </Sheet>

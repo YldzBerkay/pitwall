@@ -2,7 +2,7 @@ import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
-import { FACILITIES, PRESENTERS, TASKS, lastName, money, openZones, repairCost, repairHours } from '@pitwall/shared';
+import { FACILITIES, PRESENTERS, TASKS, drivenOr, lastName, money, openZones, repairCost, repairHours } from '@pitwall/shared';
 import { askForNotices } from '@/lib/notices';
 import { Bust } from '@/scene/portrait';
 import { Ballot, ChoiceCard, DuelCard, Offers } from '@/screens/paddock';
@@ -22,7 +22,7 @@ import { Kerb, Tag } from '@/ui/marks';
 import { Band } from '@/ui/screen';
 import { Btn, Go, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
-import { useColumn, useLayout } from '@/ui/layout';
+import { useBleed, useColumn, useLayout } from '@/ui/layout';
 import { span } from '@/ui/time';
 
 function Desk() {
@@ -50,7 +50,7 @@ function Today() {
   const to: Record<string, string> = { choice: '/garaj', read: '/bulten', parts: '/arac', train: '/kadro', practice: '/yaris', plan: '/yaris' };
   const tap = (key: string) => {
     const at = serverNow();
-    const session = v.rounds[v.round - 1].practice.findIndex((p, i) => at >= p && !v.me.knowledge.runs.some((r) => r.session === i));
+    const session = v.rounds[v.round - 1].practice.findIndex((p, i) => at >= p && !drivenOr(v.me, i as 0 | 1 | 2));
     if (key === 'plan') useDesk.setState({ sheet: { plan: true } });
     else if (key === 'practice' && session >= 0) useDesk.setState({ sheet: { session: session as 0 | 1 | 2 } });
     else if (key === 'parts') toBench(router, v.me);
@@ -101,12 +101,13 @@ function Condition() {
   );
 }
 
-function Door({ title, note, to, first }: { title: string; note: string; to: string; first?: boolean }) {
+function Door({ title, note, to, go, first, night }: { title: string; note: string; to?: string; go?: () => void; first?: boolean; night?: boolean }) {
   const router = useRouter();
+  const [ink, ink2, line] = night ? ['#FFFFFF', C.laneInk2, 'rgba(255,255,255,0.16)'] : [C.ink, C.ink2, C.line];
   return (
-    <Tap accessibilityLabel={`${title}. ${note}`} onPress={() => router.push(to as never)} style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: C.line }}>
-      <View style={{ flex: 1 }}><T v="h3">{title}</T><T v="small" c={C.ink2} numberOfLines={1} style={{ fontSize: 14 }}>{note}</T></View>
-      <Go color={C.ink2} size={18} />
+    <Tap accessibilityLabel={`${title}. ${note}`} onPress={() => (go ? go() : router.push(to as never))} style={{ minHeight: 64, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: first ? 0 : 1, borderTopColor: line }}>
+      <View style={{ flex: 1 }}><T v="h3" c={ink}>{title}</T><T v="small" c={ink2} numberOfLines={1} style={{ fontSize: 14 }}>{note}</T></View>
+      <Go color={ink2} size={18} />
     </Tap>
   );
 }
@@ -128,6 +129,10 @@ export default function Garage() {
   const zones = openZones(v.me.facilities.marketing);
   const free = zones.filter((z) => !v.me.sponsors[z]).length;
   const build = v.me.jobs.find((j) => j.kind === 'build');
+  const home = useSession((s) => s.home);
+  const teams = home?.leagues.length ?? 1;
+  const empty = Math.max(0, (home?.slots ?? teams) - teams);
+  const night = useBleed(S.edge);
   const by = news && news.by !== 'desk' ? PRESENTERS[news.by] : PRESENTERS.p1;
   return (
     <StagePage tab="garaj" pulling={pulling} onPull={() => { setPulling(true); void Promise.all([useSession.getState().refresh(), useLeague.getState().load(v.id, true)]).finally(() => setPulling(false)); }}>
@@ -151,9 +156,13 @@ export default function Garage() {
         <Door first title="Sponsorlar" note={free ? `${free} reklam alanı boş, para masada` : `${zones.length} alanın hepsi dolu`} to="/sponsor" />
         <Door title="Tesisler" note={build ? `İnşaat ${span(build.endsAt - serverNow())} sonra biter` : `Toplam ${FACILITIES.reduce((s, f) => s + v.me.facilities[f], 0)} seviye`} to="/tesis" />
         <Door title="Kasa" note={`${money(v.me.money)} var`} to="/kasa" />
-        <Door title="Nasıl oynanır" note="Sekiz kart ve bir dakikalık deneme yarışı" to="/nasil" />
-        <Door title="Kariyerin" note="Kupa dolabı, rütbe ve sıralama" to="/kariyer" />
       </Band>
+      <View style={{ backgroundColor: C.lane, ...night, paddingTop: 22, paddingBottom: 10 }}>
+        <T v="h2" c="#FFFFFF" accessibilityRole="header" style={{ marginBottom: 8 }}>Sen</T>
+        <Door night first title="Takımların" note={`${teams} takım${empty ? `, ${empty} boş garaj` : ''}. Geç ya da yenisini al`} go={() => useDesk.setState({ teams: true })} />
+        <Door night title="Kariyerin" note="Kupa dolabı, rütbe ve sıralama" to="/kariyer" />
+        <Door night title="Nasıl oynanır" note="Sekiz kart ve bir dakikalık deneme yarışı" to="/nasil" />
+      </View>
     </StagePage>
   );
 }

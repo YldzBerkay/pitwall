@@ -43,7 +43,6 @@ export function StageLayer({ tab }: { tab: string | undefined }) {
   useEffect(() => {
     if (here) useStage.getState().show({ scene: tab === 'garaj' ? 'garage' : 'studio', ...(tab === 'garaj' ? { focus: null } : {}) });
     useStage.getState().show({ live: here && focused });
-    stageScroll.value = 0;
   }, [here, tab, focused]);
   const round = v.rounds[v.round - 1];
   const hour = new Date(serverNow()).getHours();
@@ -53,7 +52,7 @@ export function StageLayer({ tab }: { tab: string | undefined }) {
   const no = v.me.drivers.find((d) => d.id === v.me.seats[0])?.no ?? 1;
   return (
     <Animated.View style={[{ position: 'absolute', top: 0, left: box.left, width: box.width, height: h, overflow: 'hidden', pointerEvents: here ? 'box-none' : 'none' }, !here && { opacity: 0, top: -4000 }, move]}>
-      <Stage team={v.me.key} car={v.me.car} sponsors={v.me.sponsors} no={no} level={garageLevel(v.me.facilities)} night={hour >= 19 || hour < 7} wet={round.rainChance > 0.55 && v.step > 0} left={{ id: starterOf(look) }} right={{ id: 'e1', clip: mood }} wall="" insets={tab === 'garaj' ? { top: room.top, bottom: room.bottom, left: 0, right: 0 } : undefined} touch={tab === 'arac'} style={StyleSheet.absoluteFill} />
+      <Stage team={v.me.key} car={v.me.car} paint={v.me.look} sponsors={v.me.sponsors} no={no} level={garageLevel(v.me.facilities)} night={hour >= 19 || hour < 7} wet={round.rainChance > 0.55 && v.step > 0} left={{ id: starterOf(look) }} right={{ id: 'e1', clip: mood }} wall="" insets={tab === 'garaj' ? { top: room.top, bottom: room.bottom, left: 0, right: 0 } : undefined} touch={tab === 'arac'} style={StyleSheet.absoluteFill} />
       <View style={[StyleSheet.absoluteFill, { pointerEvents: 'box-none' }]}><ColumnContext.Provider value={{ side: 'head', width: box.width }}>{tab === 'garaj' ? <GarageOverlay height={h} /> : tab === 'arac' ? <CarOverlay height={h} /> : null}</ColumnContext.Provider></View>
     </Animated.View>
   );

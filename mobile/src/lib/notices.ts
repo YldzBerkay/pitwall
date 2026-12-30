@@ -33,7 +33,7 @@ export async function askForNotices(): Promise<boolean> {
 }
 
 const words = (j: Job): string =>
-  j.kind === 'part' ? `${PART_LABEL[j.part!]} hazır, gel tak.` : j.kind === 'build' ? `${FACILITY_LABEL[j.facility!]} inşaatı bitti.` : j.kind === 'spy' ? 'Adamımız döndü. Anlatacakları var.' : j.kind === 'crew' ? 'Pit ekibi çalışmayı bitirdi.' : 'Antrenman bitti.';
+  j.kind === 'part' ? `${PART_LABEL[j.part!]} hazır, gel tak.` : j.kind === 'build' ? `${FACILITY_LABEL[j.facility!]} inşaatı bitti.` : j.kind === 'spy' ? 'Adamımız döndü. Anlatacakları var.' : j.kind === 'crew' ? 'Pit ekibi çalışmayı bitirdi.' : j.kind === 'test' ? 'Gizli test bitti, araba döndü.' : j.kind === 'practice' ? 'Araçlar pistten döndü, veriler hazır.' : j.kind === 'engine' ? 'Yeni motor takıldı.' : j.kind === 'paint' ? 'Boya kurudu, araban hazır.' : 'Antrenman bitti.';
 
 let last = '';
 export async function planNotices(v: LeagueView): Promise<void> {

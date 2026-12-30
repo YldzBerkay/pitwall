@@ -1,10 +1,12 @@
 import { useEffect } from 'react';
-import { Redirect, Tabs, useSegments } from 'expo-router';
+import { Redirect, Tabs, useRouter, useSegments } from 'expo-router';
 import { AppState, View } from 'react-native';
 import { PLACES, PlaceBar } from '@/ui/bar';
 import { useLeague } from '@/store/league';
 import { useSession } from '@/store/session';
+import { useDesk } from '@/screens/desk-store';
 import { StageLayer } from '@/screens/stage-layer';
+import { TeamsSheet } from '@/screens/teams';
 import { C } from '@/theme';
 import { useLayout } from '@/ui/layout';
 import { TopCap } from '@/ui/screen';
@@ -55,6 +57,8 @@ export default function Layout() {
   const token = useSession((s) => s.token);
   const tab = (useSegments() as string[])[1];
   const { wide } = useLayout();
+  const router = useRouter();
+  const teams = useDesk((s) => s.teams);
   useFresh();
   if (!token || !view) return <Redirect href="/" />;
   return (
@@ -64,6 +68,7 @@ export default function Layout() {
       </Tabs>
       <StageLayer tab={tab} />
       {!wide && <TopCap split={tab === 'kadro'} />}
+      <TeamsSheet open={teams} onClose={() => useDesk.setState({ teams: false })} onEntered={() => router.navigate('/garaj')} />
     </View>
   );
 }

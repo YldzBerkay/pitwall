@@ -2,7 +2,6 @@
 import { View } from 'react-native';
 import { PARTS, PART_LABEL } from '@pitwall/shared';
 import type { Program } from '@pitwall/shared';
-import { ENGINEER_NAME } from '@/lib/next';
 import { useLeague, useView } from '@/store/league';
 import { C, S } from '@/theme';
 import { Sheet } from '@/ui/sheet';
@@ -24,7 +23,7 @@ export function PracticeSheet({ session, onClose }: { session: 0 | 1 | 2 | null;
       <Sheet open={session !== null} onClose={onClose} title={`${(session ?? 0) + 1}. antrenman`} note="Ne için sürelim? Her seansta bir program.">
         <View style={{ marginHorizontal: -S.edge }}>
           {PROGRAM.map((p) => (
-            <Tap key={p.key} feel="light" accessibilityLabel={`${p.label}. ${p.text}`} onPress={() => { const s = session!; onClose(); void act({ do: 'practice', session: s, program: p.key }).then((ok) => ok && say(`Araçlar döndü, veriler ${ENGINEER_NAME}'de.`, 'good')); }} style={{ paddingHorizontal: S.edge, paddingVertical: 15, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: C.line }}>
+            <Tap key={p.key} feel="light" accessibilityLabel={`${p.label}. ${p.text}`} onPress={() => { const s = session!; onClose(); void act({ do: 'practice', session: s, program: p.key }).then((ok) => ok && say('Araçlar pistte.', 'good')); }} style={{ paddingHorizontal: S.edge, paddingVertical: 15, flexDirection: 'row', alignItems: 'center', gap: 12, borderTopWidth: 1, borderTopColor: C.line }}>
               <View style={{ flex: 1, gap: 2 }}><T v="h2">{p.label}</T><T c={C.ink2}>{p.text}{p.key === 'parts' ? ` Bugün: ${PART_LABEL[busy].toLocaleLowerCase('tr')}.` : ''}</T></View><Go color={C.ink} />
             </Tap>
           ))}

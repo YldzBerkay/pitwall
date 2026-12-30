@@ -3,9 +3,13 @@
  * follows the real field: about two and a half percent of a lap from the
  * first to the last car when the season begins.
  */
-import type { BotStyle, FacilityKey, PartKey, TeamKey } from './types';
+import type { BotStyle, FacilityKey, Look, PartKey, TeamKey } from './types';
 
 export type Livery = 'sweep' | 'split' | 'stripe' | 'block' | 'fade' | 'chevron';
+/** Every way the page can cut the colours, and what a player calls it. */
+export const PATTERNS = { sweep: 'Kavis', split: 'Bölünmüş', stripe: 'Şerit', block: 'Blok', fade: 'Nokta', chevron: 'Ok', wave: 'Dalga', dazzle: 'Kırık' } as const;
+/** The paints on the shelf: strong ones first, then the quiet ones. */
+export const PAINTS = ['#E5202B', '#8E1524', '#F2551C', '#F5A300', '#FFD23F', '#D7F05B', '#7BC043', '#0E6B45', '#0FA3A3', '#5AA9E6', '#0B5FD9', '#1C2B6B', '#6A35C9', '#8C2F7B', '#F06AA8', '#F5C6DD', '#FFFFFF', '#F0E3C8', '#B9BEC2', '#5C6468', '#16181A'] as const;
 
 export interface TeamInfo {
   key: TeamKey;
@@ -64,3 +68,13 @@ export const teamInfo = (key: TeamKey): TeamInfo => {
 /** How hard the job is, for the choice of team. */
 export const difficulty = (expected: number): 'Kolay' | 'Orta' | 'Zor' | 'Çok zor' =>
   expected <= 3 ? 'Kolay' : expected <= 6 ? 'Orta' : expected <= 9 ? 'Zor' : 'Çok zor';
+
+/** The team's own paint. */
+export const ownLook = (key: TeamKey): Look => { const t = teamInfo(key); return { primary: t.primary, secondary: t.secondary, accent: t.accent, pattern: t.livery }; };
+export const lookOf = (key: TeamKey, look?: Look | null): Look => look ?? ownLook(key);
+/** Only what the shelf holds, or the team's own colours; two different ones on the body, or the pattern would vanish. */
+export function validLook(key: TeamKey, x: Look): boolean {
+  const own = ownLook(key);
+  const known = (c: unknown): boolean => typeof c === 'string' && ((PAINTS as readonly string[]).includes(c) || [own.primary, own.secondary, own.accent].includes(c));
+  return !!x && known(x.primary) && known(x.secondary) && known(x.accent) && x.primary !== x.secondary && Object.hasOwn(PATTERNS, x.pattern);
+}

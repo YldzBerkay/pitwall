@@ -8,7 +8,7 @@
  */
 import { MAX_LEVEL, TRUST_PROGRAM, TRUST_RACE, addXp, axesOf, carAt, carRating, phaseOf, prove, pull, shake, signShare, trackScore, trustOf } from './car';
 import {
-  AD_SKIP_MS, DAY, HOUR, RACE_AD_SHARE, TARGET_BONUS, TESTS_PER_SEASON, crewGain, driverWage, overall, partYield, pay, prizeOf, racePointsXp, raceTarget, seasonGoal, seasonJeton, seasonXp,
+  AD_SKIP_MS, DAY, HOUR, RACE_AD_SHARE, TARGET_BONUS, TESTS_PER_SEASON, TEST_XP, crewGain, driverWage, overall, partYield, pay, prizeOf, racePointsXp, raceTarget, seasonGoal, seasonJeton, seasonXp,
   GREY_RACES, INTEL_RACES, SPY_CHANCE, APPROACH, SPREAD, UPKEEP, VEIL_CHANCE, engineCount, engineLoss, engineWear, futureLevels, futureShield, startMoney, trainGain, valueOfPerson,
 } from './economy';
 import { nextInQueue } from './act';
@@ -306,7 +306,7 @@ export const yieldOf = (l: League, t: TeamState, part: PartKey | null): number =
 /** How far the tunnel table reaches under the rule in force. */
 export const spreadOf = (l: Pick<League, 'rule' | 'now'>): number => (ruleOn(l, 'catchUp') ? SPREAD.catchUp : ruleOn(l, 'equal') ? SPREAD.equal : 1);
 
-function finishJob(l: League, t: TeamState, job: Job): void {
+export function finishJob(l: League, t: TeamState, job: Job): void {
   t.jobs = t.jobs.filter((j) => j.id !== job.id);
   const r = rng(mix(l.seed, 'job', t.key, job.id));
   const res: JobResult = { id: job.id, kind: job.kind, at: job.endsAt, seen: t.userId === null };
@@ -353,6 +353,29 @@ function finishJob(l: League, t: TeamState, job: Job): void {
     const from = t.condition[job.car!];
     t.condition[job.car!] = 100;
     Object.assign(res, { car: job.car, from, to: 100 });
+  } else if (job.kind === 'test') {
+    const k = t.knowledge;
+    const part = job.part!;
+    const from = t.car[part].level;
+    k.setup = 100;
+    k.tyre = Math.min(100, k.tyre + 40);
+    k.bands = bandsOf(roundNow(l), 100);
+    if (!t.plan.hand) for (const s of SETUP) t.plan.setup[s] = midOf(k.bands[s]);
+    addXp(t.car, part, TEST_XP);
+    prove(t.car, 30);
+    Object.assign(res, { part, gain: TEST_XP, from, to: t.car[part].level });
+  } else if (job.kind === 'practice') {
+    const k = t.knowledge;
+    const key = job.program === 'long' ? 'tyre' : 'setup';
+    const from = job.program === 'parts' ? trustOf(t.car) : k[key];
+    practise(l, t, job.session!, job.program!, true);
+    Object.assign(res, { session: job.session, program: job.program, from: Math.round(from), to: Math.round(job.program === 'parts' ? trustOf(t.car) : k[key]) });
+  } else if (job.kind === 'engine') {
+    const from = Math.round(t.engines[job.car!]);
+    t.engines[job.car!] = 100;
+    Object.assign(res, { car: job.car, from, to: 100 });
+  } else if (job.kind === 'paint') {
+    t.look = job.look ?? null;
   } else if (job.kind === 'spy') {
     const target = l.teams[job.target!];
     const veiled = target.veil >= roundNow(l).n;
@@ -614,6 +637,8 @@ export function leave(l: League, t: TeamState, at: number, why: 'absent' | 'left
   t.manager = null;
   t.stay = false;
   t.queue = [];
+  t.look = null;
+  t.jobs = t.jobs.filter((j) => j.kind !== 'paint');
   l.bids = l.bids.filter((b) => b.from !== t.key);
 }
 
@@ -691,6 +716,7 @@ function newSeason(l: League, at: number): void {
     t.future = 0;
     t.car = carAt(level, tilt);
     t.condition = [100, 100];
+    for (const j of t.jobs) if (j.kind === 'paint') t.look = j.look ?? null;
     t.jobs = [];
     t.queue = [];
     t.results = [];

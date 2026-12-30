@@ -85,7 +85,7 @@ function Live() {
   const spoken = useRef(0);
   const frame = frames.at(-1);
   const track = trackOf(live?.track ?? v.rounds[v.round - 1].track);
-  const t = themeOf(v.me.key);
+  const t = themeOf(v.me.key, v.me.look);
   const start = live?.startAt ?? v.race?.startAt ?? 0;
   const waiting = now < start;
   const flag = live?.rows ? { text: 'Damalı bayrak', c: '#F4F4F1' } : FLAG[frame?.flag ?? 'green'];

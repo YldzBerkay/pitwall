@@ -7,6 +7,7 @@ import { Kerb } from '@/ui/marks';
 import { Band } from '@/ui/screen';
 import { Btn } from '@/ui/tap';
 import { T } from '@/ui/text';
+import { span } from '@/ui/time';
 import { say } from '@/ui/toast';
 
 export function Engines({ tone = 'white' }: { tone?: 'white' | 'sheet' }) {
@@ -26,6 +27,7 @@ export function Engines({ tone = 'white' }: { tone?: 'white' | 'sheet' }) {
           const h = me.engines[i];
           const lost = engineLoss(h);
           const spare = me.spares[i];
+          const fitting = me.jobs.find((j) => j.kind === 'engine' && j.car === i);
           return (
             <View key={i} style={{ gap: 8 }}>
               <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}>
@@ -41,7 +43,7 @@ export function Engines({ tone = 'white' }: { tone?: 'white' | 'sheet' }) {
                   </View>
                   <T v="small" c={lost > 0.4 ? C.bad : C.ink2} style={{ fontSize: 14 }}>{me.drop[i] ? `Yarına ${me.drop[i]} sıra geriden başlar` : lost > 0.4 ? `Düzlükte ${num(lost, 1)} puan eksik, arıza riski artıyor` : h > 70 ? 'Tam güç veriyor' : 'Yorulmaya başladı'}</T>
                 </View>
-                <Btn size="s" wide={false} kind="quiet" label="Yenisini tak" note={money(ENGINE_COST)} disabled={busy || v.step !== 0 || v.phase !== 'racing' || h >= 95 || me.money < ENGINE_COST} onPress={() => void act({ do: 'engine', car: i }).then((ok) => ok && say(spare > 0 ? 'Yeni motor çalıştı. Sesi güzel.' : `Hak doldu: ${names[i]} ${ENGINE_DROP} sıra geriden başlayacak.`, spare > 0 ? 'good' : 'bad'))} />
+                <Btn size="s" wide={false} kind="quiet" label={fitting ? 'Takılıyor' : 'Yenisini tak'} note={fitting ? span(fitting.endsAt - v.now) : money(ENGINE_COST)} disabled={busy || !!fitting || v.step !== 0 || v.phase !== 'racing' || h >= 95 || me.money < ENGINE_COST} onPress={() => void act({ do: 'engine', car: i }).then((ok) => ok && say(spare > 0 ? 'Usta motoru takıyor, yarım saat sürer.' : `Hak doldu: ${names[i]} ${ENGINE_DROP} sıra geriden başlayacak.`, spare > 0 ? 'good' : 'bad'))} />
               </View>
             </View>
           );

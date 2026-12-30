@@ -1,6 +1,8 @@
 /** Over the studio: the name of the part, the way to it, and the six parts in one row. */
+import { useEffect } from 'react';
 import { View } from 'react-native';
-import Svg, { Circle, Path } from 'react-native-svg';
+import { useRouter } from 'expo-router';
+import { PaintRoller } from 'lucide-react-native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { PARTS, PART_LABEL, money } from '@pitwall/shared';
 import type { PartKey } from '@pitwall/shared';
@@ -23,13 +25,17 @@ export function CarOverlay({ height }: { height: number }) {
   const t = useTheme();
   const top = Math.max(useSafeAreaInsets().top, 6);
   const width = useColumn();
-  const { focus, show, anchors, aero } = useStage();
+  const { focus, show, aero } = useStage();
+  const router = useRouter();
   const part = focus ?? 'floor';
   const i = PARTS.indexOf(part);
   const w = width / PARTS.length;
-  const spot = anchors?.parts?.[part];
-  const x0 = w * (i + 0.5);
-  const rowTop = height - ROW;
+  // The white line from the label to the part is drawn by the page itself, so that its end stays on the part while the car turns.
+  const [x, y, up] = [(i + 0.5) / PARTS.length, (height - ROW) / height, (height - ROW - 20) / height];
+  useEffect(() => {
+    show({ pointer: { part, x, y, up } });
+    return () => show({ pointer: null });
+  }, [show, part, x, y, up]);
   return (
     <View style={{ flex: 1, pointerEvents: 'box-none' }}>
       <View style={{ position: 'absolute', left: S.edge, right: 100, top: top + 4, pointerEvents: 'none' }}>
@@ -38,9 +44,9 @@ export function CarOverlay({ height }: { height: number }) {
       </View>
       <View style={{ position: 'absolute', right: S.edge, top: top + 4, alignItems: 'flex-end', gap: 2, pointerEvents: 'box-none' }}>
         <T tab c={t.on} style={{ fontFamily: F.tightBold, fontSize: 22.5, lineHeight: 44 }}>{money(v.me.money)}</T>
+        <Tap accessibilityLabel="Arabanı boya" onPress={() => router.push('/boya')} style={{ height: 40, paddingHorizontal: 11, borderRadius: 4, backgroundColor: t.tab, flexDirection: 'row', alignItems: 'center', gap: 7, marginBottom: 6 }}><PaintRoller size={18} color={t.onTab} strokeWidth={2.4} /><T c={t.onTab} style={{ fontFamily: F.big, fontSize: 18, lineHeight: 22 }}>Boya</T></Tap>
         {part === 'rearWing' || part === 'frontWing' ? <Tap accessibilityLabel={aero === 'corner' ? 'Kanadı yatır' : 'Kanadı kaldır'} onPress={() => show({ aero: aero === 'corner' ? 'straight' : 'corner' })} style={{ minHeight: 40, paddingHorizontal: 12, borderRadius: 4, backgroundColor: '#FFFFFF', justifyContent: 'center' }}><T v="small">{aero === 'corner' ? 'Kanadı yatır' : 'Kanadı kaldır'}</T></Tap> : null}
       </View>
-      {spot && <Svg width={width} height={height} style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none' }}><Path d={`M${x0} ${rowTop}V${rowTop - 20}L${spot.x * width} ${spot.y * height}`} fill="none" stroke="#FFFFFF" strokeWidth={2.5} /><Circle cx={spot.x * width} cy={spot.y * height} r={5} fill="#FFFFFF" /></Svg>}
       <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: ROW, backgroundColor: t.deep, flexDirection: 'row' }} accessibilityRole="tablist">
         {PARTS.map((p) => {
           const on = p === part;

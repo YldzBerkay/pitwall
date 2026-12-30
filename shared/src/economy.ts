@@ -156,6 +156,12 @@ export const repairHours = (condition: number, pitHall: number, chief: number): 
 
 export const TEST_COST = 1.4;
 export const TESTS_PER_SEASON = 3;
+/** Nothing on the road or in the garage is done at once. */
+export const TEST_HOURS = 2;
+export const TEST_XP = 70;
+export const PRACTICE_HOURS = 1 / 6;
+export const ENGINE_HOURS = 0.5;
+export const PAINT_HOURS = 0.5;
 
 /** A normal stop by this crew, seconds. */
 export const stopTime = (crew: number): number => round2(3.35 - crew * 0.0125 + 0.17);
@@ -256,7 +262,7 @@ export function pay(team: TeamState, at: number, round: number, kind: TeamState[
   if (team.finance.length > keep) team.finance.length = keep;
 }
 
-export const JOB_LABEL: Record<JobKind, string> = { part: 'Parça', future: 'Gelecek sezonun aracı', train: 'Sürücü antrenmanı', crew: 'Pit çalışması', build: 'İnşaat', spy: 'Casus', repair: 'Onarım' };
+export const JOB_LABEL: Record<JobKind, string> = { part: 'Parça', future: 'Gelecek sezonun aracı', train: 'Sürücü antrenmanı', crew: 'Pit çalışması', build: 'İnşaat', spy: 'Casus', repair: 'Onarım', test: 'Gizli test', practice: 'Antrenman', engine: 'Motor değişimi', paint: 'Boya' };
 /** "1.234,5" - written by hand, because not every phone knows the Turkish way. */
 export function num(x: number, digits = 0): string {
   const [whole, part] = Math.abs(x).toFixed(digits).split('.');

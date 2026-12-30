@@ -5,6 +5,7 @@ import { PATTERNS } from './materials.js';
 import { clamp } from './kit.js';
 import { SCENES } from './scenes.js';
 import { Folk } from './folk.js';
+import { Pointer } from './pointer.js';
 import CAR from 'pitwall:car';
 
 const RATIO = 2.5, PIXELS = 1.6e6;      // en cok nokta yogunlugu ve toplam piksel
@@ -14,13 +15,13 @@ class Stage {
     const cv = this.canvas = document.getElementById('c'), q = new URLSearchParams(location.search || ''), cfg = window.PITWALL_STAGE || {}; this.transparent = cfg.transparent ?? q.get('bg') === 'transparent';
     const r = this.renderer = new THREE.WebGLRenderer({ canvas: cv, antialias: true, alpha: true, powerPreference: 'high-performance', stencil: false }); r.toneMapping = THREE.NeutralToneMapping; r.shadowMap.enabled = true; r.shadowMap.type = THREE.PCFShadowMap; r.shadowMap.autoUpdate = false; r.setClearColor(0, 0); r.info.autoReset = false; r.debug.checkShaderErrors = !!window.__PW_DEBUG;      // hata sorgusu GPU'yu bekletir; yalniz denemede acik
    
-    this.scenes = {}; this.name = null; this.paused = false; this.hidden = document.hidden; this.awake = 2; this.last = 0; this.queue = []; this.q = this._saved(); this.slow = { n: 0, sum: 0 }; this.frames = 0; this.folk = new Folk(this); this._listen(); this._input();
+    this.scenes = {}; this.name = null; this.paused = false; this.hidden = document.hidden; this.awake = 2; this.last = 0; this.queue = []; this.q = this._saved(); this.slow = { n: 0, sum: 0 }; this.frames = 0; this.folk = new Folk(this); this.line = new Pointer(this); this._listen(); this._input();
   }
   _saved() { try { const [q, t] = (localStorage.getItem('pw-q') || '').split('|').map(Number); return q && Date.now() - t < 2592e5 ? clamp(q, .55, 1) : 1; } catch { return 1; } }      // 3 gun gecerli
   post(m) { const s = JSON.stringify(m); try { window.ReactNativeWebView?.postMessage(s); } catch {} try { if (window.parent && window.parent !== window) window.parent.postMessage(s, '*'); } catch {} if (this.onpost) this.onpost(m); }
   async start() {
     const T = performance.now(); try { this.car = await loadCar(CAR, this.renderer); } catch (e) { this.post({ type: 'error', message: String(e && e.message || e) }); throw e; }
-    this.resize(); new ResizeObserver(() => this.resize()).observe(document.documentElement); const first = (window.PITWALL_STAGE || {}).scene || 'garage'; this.setScene({ ...(window.PITWALL_STAGE || {}), scene: first }); if (this.cur.loading) await this.cur.loading;
+    this.resize(); new ResizeObserver(() => this.resize()).observe(this.canvas); const first = (window.PITWALL_STAGE || {}).scene || 'garage'; this.setScene({ ...(window.PITWALL_STAGE || {}), scene: first }); if (this.cur.loading) await this.cur.loading;
     // 'ready' oncesi shader'lar arka planda derlenir; ilk kare hazir olunca haber verilir
     try { await Promise.race([this.renderer.compileAsync(this.cur.scene, this.cur.cam), new Promise((r) => setTimeout(r, 12000))]); } catch {} this.step(0); this.cur.render(); this.t0 = Math.round(performance.now() - T);
     const q = this.queue; this.queue = null; q.forEach((m) => this.handle(m)); this._frame = this._frame.bind(this); requestAnimationFrame(this._frame); this.post({ type: 'ready', patterns: PATTERNS, parts: PARTS, scenes: Object.keys(SCENES), ms: this.t0 });
@@ -39,7 +40,8 @@ class Stage {
       if (far < 8 && !multi && e.type === 'pointerup' && S().tap?.(X(e), Y(e))) return; if (far < 8 && !multi && e.type === 'pointerup') { if (tap && e.timeStamp - tap.t < 320 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 40) { tap = null; S().home?.(); return; } tap = { t: e.timeStamp, x: e.clientX, y: e.clientY }; this.post({ type: 'tap', scene: this.name, x: e.clientX / this.w, y: e.clientY / this.h }); }
     }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('wheel', (e) => { e.preventDefault(); S().wheel?.(X(e), Y(e), Math.exp(-e.deltaY * .0016)); }, { passive: false });
   }
-  resize() { const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight); if (w === this.w && h === this.h && this.dpr === devicePixelRatio) return; this.w = w; this.h = h; this.dpr = devicePixelRatio; this._ratio(); this.cur?.resize(w, h); this.wake(); }
+  // olcu tuvalin kendisinden: telefonda innerHeight sayfadan sonra yenilenebiliyor, resim o arada basik kaliyordu
+  resize() { const w = Math.max(1, this.canvas.clientWidth || innerWidth), h = Math.max(1, this.canvas.clientHeight || innerHeight); if (w === this.w && h === this.h && this.dpr === devicePixelRatio) return; this.w = w; this.h = h; this.dpr = devicePixelRatio; this._ratio(); this.cur?.resize(w, h); this.wake(); }
   _ratio() { const p = Math.min(devicePixelRatio || 1, RATIO, Math.sqrt(PIXELS / (this.w * this.h))) * this.q; this.renderer.setPixelRatio(p); this.renderer.setSize(this.w, this.h, false); }
   // Kareler yavassa cozunurluk bir basamak iner; hep hareket bitince, goz onunde degil. Hizlanma olmadiysa
   // sebep ekran degildir (dusuk guc modu, mesgul cihaz): eski netlige doner ve bir daha denemez.
@@ -57,6 +59,7 @@ class Stage {
     const S = this.cur; switch (m.type) {
       case 'scene': if (m.transparent !== undefined) this.transparent = !!m.transparent; this.setScene(m); break;
       case 'car': if (S.car_) { S.car_(m); break; } this.car.apply(m); S.recolor?.(); S.dirtyShadow = true; this.wake(3); break;
+      case 'pointer': this.line.set(m); this.wake(); break;       // etiketten parcaya cizgi: {part, x, y, up} ekran payi; x yoksa cizgi kalkar
       case 'focus': this.focus = m.part || null; S.setFocus?.(this.focus); break;       // studyo disinda akilda tutulur
       case 'fit': { if (!PARTS.includes(m.part)) break; const ph = clamp(m.phase | 0, 1, 5); if (S.fit) S.fit(m.part, ph); else { this.car.setPart(m.part, ph); S.dirtyShadow = true; this.wake(3); this.post({ type: 'fitted', part: m.part, phase: ph }); } break; }
       case 'people': this.crowd = { ...this.crowd, ...m }; if (S.people) { S.people(m); S.crowd = this.crowd; } break;       // garaj disindayken akilda tutulur
@@ -78,11 +81,11 @@ class Stage {
     if (S.update(dt)) live = true; if (c.bones() && !S.endless) S.dirtyShadow = true; const q = S.debugCam; if (q) { const k = S.cam; k.position.set(...q.pos); k.up.set(...(q.up || [0, 1, 0])); if (q.fov) k.fov = q.fov; k.updateProjectionMatrix(); k.lookAt(...q.target); k.updateMatrixWorld(); } return live;
   }
   _frame(t) {
-    requestAnimationFrame(this._frame); if (this.hidden || this.lost) { this.last = 0; return; }
-    if (this.paused) { this.last = 0; if (this.still) { this.still = false; for (let i = 0; i < 40 && this.step(.2) && !this.cur.endless; i++); this.cur.render(); this.frames++; this.sendAnchors(); } return; }
+    requestAnimationFrame(this._frame); if (this.hidden || this.lost) { this.last = 0; return; } if (this.canvas.clientWidth !== this.w || this.canvas.clientHeight !== this.h) this.resize();
+    if (this.paused) { this.last = 0; if (this.still) { this.still = false; for (let i = 0; i < 40 && this.step(.2) && !this.cur.endless; i++); this.cur.render(); this.frames++; this.line.draw(9); this.sendAnchors(); } return; }
     const idle = this.awake <= 0 && !this.touches.size; if (idle && !this.cur.alive) { this.last = 0; if (this.meter) this._report(); return; } if (idle && this.last && t - this.last < 27) return;       // yalniz insanlar kipirdiyorsa 30 kare yeter
     const raw = this.last ? t - this.last : 0, dt = raw ? Math.min(.05, raw / 1000) : 1 / 60; this.last = t; if (!idle) this._pace(raw);
-    if (this.lower && (this.cur.endless ? !this.cur.busy : this.awake === 1)) this._lower(); const a = performance.now(), info = this.renderer.info; info.reset(); const live = this.step(dt); this.cur.render(); this.frames++; const was = this.awake; this.awake = live || this.touches.size ? 2 : Math.max(0, was - 1); const g = this.meter; if (g) { g.n++; g.js += performance.now() - a; g.calls = info.render.calls; g.tris = info.render.triangles; this._report(); } if (this.awake <= 0 && (was > 0 || !this.lastA)) this.sendAnchors();
+    if (this.lower && (this.cur.endless ? !this.cur.busy : this.awake === 1)) this._lower(); const a = performance.now(), info = this.renderer.info; info.reset(); const live = this.step(dt); this.cur.render(); this.frames++; if (this.line.draw(dt)) this.wake(); const was = this.awake; this.awake = live || this.touches.size ? 2 : Math.max(0, was - 1); const g = this.meter; if (g) { g.n++; g.js += performance.now() - a; g.calls = info.render.calls; g.tris = info.render.triangles; this._report(); } if (this.awake <= 0 && (was > 0 || !this.lastA)) this.sendAnchors();
   }
   // {type:'perf', on:true}: saniyede bir gercek kare hizi ve maliyet
   _report() { const g = this.meter, n = performance.now(); if (n - g.t < 1000) return; const f = g.n * 1000 / (n - g.t); this.post({ type: 'perf', scene: this.name, fps: +f.toFixed(1), js: +(g.js / Math.max(1, g.n)).toFixed(2), calls: g.calls, tris: g.tris, q: +(this.renderer.getPixelRatio()).toFixed(2) }); g.t = n; g.n = 0; g.js = 0; }

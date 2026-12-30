@@ -2,13 +2,11 @@
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
-import { SlidersHorizontal } from 'lucide-react-native';
+import { ChevronsUpDown } from 'lucide-react-native';
 import { money, teamInfo } from '@pitwall/shared';
 import { ENGINEER_NAME, nextMoment, nextStep } from '@/lib/next';
 import { useLeague, useView } from '@/store/league';
-import { useSession } from '@/store/session';
-import { F, S, useTheme } from '@/theme';
-import { Coin } from '@/ui/bits';
+import { C, F, S, useTheme } from '@/theme';
 import { BOARD_BODY, HangingBoard, pieces } from '@/ui/board';
 import { useColumn } from '@/ui/layout';
 import { Tap } from '@/ui/tap';
@@ -16,6 +14,8 @@ import { T } from '@/ui/text';
 import { useNow } from '@/ui/time';
 import { useDesk } from './desk-store';
 import { toBench } from './hooks';
+import { useWaitingElsewhere } from './teams';
+import { You, figure } from './you';
 
 const BTN = 60;
 const LOW = 430;
@@ -54,25 +54,28 @@ export function GarageOverlay({ height }: { height: number }) {
   const top = Math.max(useSafeAreaInsets().top, 6);
   const width = useColumn();
   const now = useNow(1000);
-  const home = useSession((s) => s.home);
+  const elsewhere = useWaitingElsewhere(v.id);
   const step = nextStep(v, now);
   const moment = nextMoment(v, now);
   const room = garageRoom(width, height, top);
   const goal = v.me.goal === 1 ? 'hedef şampiyonluk' : `sezon hedefi ilk ${v.me.goal}`;
   const time = moment ? pieces(moment.at - now) : [];
-  const figure = { fontFamily: F.say, fontSize: 21.5, lineHeight: 26, color: t.on };
   return (
     <View style={{ flex: 1, pointerEvents: 'box-none' }}>
-      <View style={{ position: 'absolute', top: top + 2, left: S.edge + 2, right: 4, flexDirection: 'row', alignItems: 'center', pointerEvents: 'box-none' }}>
-        <View style={{ flex: 1 }}>
-          <Tap accessibilityLabel={`${teamInfo(v.me.key).name}, ${v.config.name}. Takımlarını aç`} onPress={() => router.push('/lobi')} style={{ minHeight: 46, justifyContent: 'center' }}>
-            <T c={t.on} numberOfLines={1} style={{ fontFamily: F.say, fontSize: 22, lineHeight: 24 }}>{teamInfo(v.me.key).name}</T>
-            <T c={t.on} numberOfLines={1} style={{ fontFamily: F.lean, fontSize: 16, lineHeight: 19 }}>{v.config.name} ligi, {v.table.indexOf(v.me.key) + 1}. sıra</T>
+      {/* The team's colour is inside the game: whose garage this is, and its money. The night plate is the player: the same in every league. */}
+      <View style={{ position: 'absolute', top: top + 2, left: S.edge - 4, right: 0, flexDirection: 'row', alignItems: 'center', gap: 4, pointerEvents: 'box-none' }}>
+        <View style={{ flex: 1, alignItems: 'flex-start', pointerEvents: 'box-none' }}>
+          <Tap accessibilityLabel={`${teamInfo(v.me.key).name}, ${v.config.name} ligi. Takım değiştir${elsewhere ? `, ${elsewhere} takımında bekleyen iş var` : ''}`} onPress={() => useDesk.setState({ teams: true })} style={{ height: 46, borderRadius: 6, backgroundColor: t.nav, paddingLeft: 11, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+            <View style={{ flexShrink: 1 }}>
+              <T c="#FFFFFF" numberOfLines={1} style={{ fontFamily: F.say, fontSize: 20.5, lineHeight: 22 }}>{teamInfo(v.me.key).name}</T>
+              <T c="#FFFFFF" numberOfLines={1} style={{ fontFamily: F.lean, fontSize: 15.5, lineHeight: 18 }}>{v.config.name}, {v.table.indexOf(v.me.key) + 1}. sıra</T>
+            </View>
+            <ChevronsUpDown size={19} color="#FFFFFF" strokeWidth={2.4} />
+            {elsewhere > 0 && <View style={{ position: 'absolute', right: -5, top: -5, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: C.wait, alignItems: 'center', justifyContent: 'center' }}><T c={C.lane} maxFontSizeMultiplier={1} style={{ fontFamily: F.say, fontSize: 15, lineHeight: 18 }}>{elsewhere}</T></View>}
           </Tap>
         </View>
-        <Tap accessibilityLabel={`Kasa, ${money(v.me.money)}. Aç`} onPress={() => router.push('/kasa')} style={{ height: 46, paddingHorizontal: 8, justifyContent: 'center' }}><T style={figure}>{money(v.me.money)}</T></Tap>
-        <Tap accessibilityLabel={`${home?.profile.jeton ?? 0} jeton. Mağazayı aç`} onPress={() => router.push('/magaza')} style={{ height: 46, paddingHorizontal: 6, flexDirection: 'row', alignItems: 'center', gap: 5 }}><Coin size={18} /><T style={figure}>{home?.profile.jeton ?? 0}</T></Tap>
-        <Tap accessibilityLabel="Ayarlar" onPress={() => router.push('/ayarlar')} style={{ width: 44, height: 46, alignItems: 'center', justifyContent: 'center' }}><SlidersHorizontal size={22} color={t.on} strokeWidth={2.4} /></Tap>
+        <Tap accessibilityLabel={`Kasa, ${money(v.me.money)}. Aç`} onPress={() => router.push('/kasa')} style={{ height: 46, paddingHorizontal: 8, justifyContent: 'center' }}><T style={{ ...figure, color: t.on }}>{money(v.me.money)}</T></Tap>
+        <You />
       </View>
       {moment && (
         <View style={{ position: 'absolute', left: 0, right: 0, top: room.from, alignItems: 'center', overflow: 'visible', pointerEvents: 'box-none' }}>

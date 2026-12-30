@@ -7,8 +7,8 @@ import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, Image, StyleSheet, View } from 'react-native';
 import type { StyleProp, ViewStyle } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
-import { FACILITIES, brandOf, phaseOf, teamInfo } from '@pitwall/shared';
-import type { Car, FacilityKey, PartKey, SponsorDeal, ZoneKey } from '@pitwall/shared';
+import { FACILITIES, brandOf, lookOf, phaseOf, teamInfo } from '@pitwall/shared';
+import type { Car, FacilityKey, Look, PartKey, SponsorDeal, ZoneKey } from '@pitwall/shared';
 import { create } from 'zustand';
 import { useSession } from '@/store/session';
 import { themeOf } from '@/theme';
@@ -28,11 +28,13 @@ interface StageStore {
   aero: 'corner' | 'straight';
   live: boolean;
   anchors: Anchors | null;
-  show: (s: Partial<Pick<StageStore, 'scene' | 'focus' | 'aero' | 'live'>>) => void;
+  /** Where the line to the part in focus starts, as shares of the stage: from `y` up to `up`, then to the part. */
+  pointer: { part: PartKey; x: number; y: number; up: number } | null;
+  show: (s: Partial<Pick<StageStore, 'scene' | 'focus' | 'aero' | 'live' | 'pointer'>>) => void;
   fitPart: (part: PartKey, phase: number) => void;
 }
 export const useStage = create<StageStore>()((set) => ({
-  scene: 'garage', focus: null, fit: null, aero: 'corner', live: true, anchors: null,
+  scene: 'garage', focus: null, fit: null, aero: 'corner', live: true, anchors: null, pointer: null,
   show: (s) => set(s),
   fitPart: (part, phase) => set((x) => ({ fit: { part, phase, n: (x.fit?.n ?? 0) + 1 } })),
 }));
@@ -42,16 +44,18 @@ const ZONES: Record<ZoneKey, string[]> = { sidepod: ['sidepodL', 'sidepodR'], no
 
 export const garageLevel = (f: Record<FacilityKey, number>): number => Math.max(1, Math.min(5, 1 + Math.floor(FACILITIES.reduce((s, k) => s + f[k], 0) / 4)));
 
-export function carMessage(team: string, car: Car, sponsors: Partial<Record<ZoneKey, SponsorDeal>>, no: number) {
-  const t = teamInfo(team);
+export type Decal = { text: string; bg: string; fg: string };
+/** The car as the page wants it. `show` puts something on one place that is not signed yet. */
+export function carMessage(team: string, car: Car, sponsors: Partial<Record<ZoneKey, SponsorDeal>>, no: number, paint?: Look | null, show?: { zone: ZoneKey; decal: Decal }) {
+  const t = lookOf(team, paint);
   const zones: Record<string, { text: string; bg: string; fg: string } | null> = {};
   for (const [zone, names] of Object.entries(ZONES) as [ZoneKey, string[]][]) {
     const d = sponsors[zone];
     const b = d ? brandOf(d.brand) : null;
-    for (const n of names) zones[n] = b ? { text: b.name, bg: b.bg, fg: b.fg } : null;
+    for (const n of names) zones[n] = show?.zone === zone ? show.decal : b ? { text: b.name, bg: b.bg, fg: b.fg } : null;
   }
   return {
-    type: 'car', colors: { primary: t.primary, secondary: t.secondary, accent: t.accent }, pattern: t.livery, number: no, tyre: 'medium', helmet: { base: t.primary, accent: t.accent }, sponsors: zones,
+    type: 'car', colors: { primary: t.primary, secondary: t.secondary, accent: t.accent }, pattern: t.pattern, number: no, tyre: 'medium', helmet: { base: t.primary, accent: t.accent }, sponsors: zones,
     parts: Object.fromEntries(Object.entries(car).map(([k, p]) => [k, phaseOf(p.level)])),
   };
 }
@@ -61,14 +65,14 @@ export interface Someone { id: string; clip?: string }
 /** More hands in a bigger garage. */
 const CREW = [0, 1, 1, 2, 3, 3];
 
-export function Stage({ team, car, sponsors, no, level, night, wet, wall, left, right, insets, style, touch }: { /** shares of the garage the words over it take */ insets?: { top: number; bottom: number; left: number; right: number }; left: Someone; right: Someone; wall: string; team: string; car: Car; sponsors: Partial<Record<ZoneKey, SponsorDeal>>; no: number; level: number; night: boolean; wet: boolean; style?: StyleProp<ViewStyle>; touch?: boolean }) {
+export function Stage({ team, car, paint, sponsors, no, level, night, wet, wall, left, right, insets, style, touch }: { /** shares of the garage the words over it take */ insets?: { top: number; bottom: number; left: number; right: number }; left: Someone; right: Someone; wall: string; team: string; car: Car; paint?: Look | null; sponsors: Partial<Record<ZoneKey, SponsorDeal>>; no: number; level: number; night: boolean; wet: boolean; style?: StyleProp<ViewStyle>; touch?: boolean }) {
   const page = useRef<PageHandle>(null);
   // Counts how often the page has started: the system may take it away and it comes back empty.
   const [ready, setReady] = useState(0);
   const [shown, setShown] = useState(false);
-  const { scene, focus, fit, aero, live } = useStage();
+  const { scene, focus, fit, aero, live, pointer } = useStage();
   const calm = useSession((s) => s.settings.calm);
-  const message = useMemo(() => carMessage(team, car, sponsors, no), [team, car, sponsors, no]);
+  const message = useMemo(() => carMessage(team, car, sponsors, no, paint), [team, car, sponsors, no, paint]);
   const send = (m: object) => page.current?.send(m);
   const key = JSON.stringify(message);
   const fitted = useRef(0);
@@ -79,6 +83,7 @@ export function Stage({ team, car, sponsors, no, level, night, wet, wall, left, 
   useEffect(() => {
     if (ready) send({ type: 'people', left: { id: left.id, clip: left.clip }, right: { id: right.id, clip: right.clip }, crew: CREW[level] ?? 1 });
   }, [ready, left.id, left.clip, right.id, right.clip, level]);
+  useEffect(() => { if (ready) send({ type: 'pointer', ...pointer }); }, [ready, pointer]);
   useEffect(() => { if (ready) send({ type: 'focus', part: focus }); }, [ready, focus, scene]);
   useEffect(() => { if (ready) send({ type: 'aero', mode: aero }); }, [ready, aero]);
   useEffect(() => {
@@ -92,7 +97,7 @@ export function Stage({ team, car, sponsors, no, level, night, wet, wall, left, 
     return () => sub.remove();
   }, []);
   return (
-    <View style={[{ backgroundColor: themeOf(team).main, /* a finger on the garage scrolls the page under it */ pointerEvents: touch ? 'auto' : 'none' }, style]}>
+    <View style={[{ backgroundColor: themeOf(team, paint).main, /* a finger on the garage scrolls the page under it */ pointerEvents: touch ? 'auto' : 'none' }, style]}>
       <Page
         ref={page} page={STAGE_PAGE} touch={touch} label={`${teamInfo(team).name} aracı`} style={StyleSheet.absoluteFill}
         onMessage={(m) => {
@@ -106,8 +111,8 @@ export function Stage({ team, car, sponsors, no, level, night, wet, wall, left, 
       />
       {/* Stands until the car wears this team's colours and the camera has come to rest. */}
       {!shown && (
-        <Animated.View exiting={FadeOut.duration(350)} style={[StyleSheet.absoluteFill, { pointerEvents: 'none', overflow: 'hidden', /* the page underneath still shows the car it starts with */ backgroundColor: themeOf(team).main }]}>
-          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: '66%', backgroundColor: themeOf(team).floor }} />
+        <Animated.View exiting={FadeOut.duration(350)} style={[StyleSheet.absoluteFill, { pointerEvents: 'none', overflow: 'hidden', /* the page underneath still shows the car it starts with */ backgroundColor: themeOf(team, paint).main }]}>
+          <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: '66%', backgroundColor: themeOf(team, paint).floor }} />
           {CAR_STILL[team] && <Image source={CAR_STILL[team]} style={{ position: 'absolute', left: '-14%', width: '118%', bottom: '-2%', height: '69%' }} resizeMode="contain" />}
         </Animated.View>
       )}

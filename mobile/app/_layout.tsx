@@ -32,7 +32,8 @@ export default function Root() {
   const turn = useSession((s) => s.settings.turn);
   useEffect(() => { if (ready) void holdScreen(turn); }, [ready, turn]);
   const team = useLeague((s) => s.view?.me.key ?? null);
-  const theme = themeOf(team);
+  const look = useLeague((s) => s.view?.me.look ?? null);
+  const theme = themeOf(team, look);
   const { width, height } = useWindowDimensions();
   const side = width > height && height < 500;
   const path = usePathname();

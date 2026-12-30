@@ -91,7 +91,9 @@ export const FACILITIES: readonly FacilityKey[] = ['tunnel', 'factory', 'simulat
 export type Approach = 'safe' | 'normal' | 'bold' | 'grey';
 export const APPROACHES: readonly Approach[] = ['bold', 'normal', 'safe', 'grey'];
 
-export type JobKind = 'part' | 'future' | 'train' | 'crew' | 'build' | 'spy' | 'repair';
+export type JobKind = 'part' | 'future' | 'train' | 'crew' | 'build' | 'spy' | 'repair' | 'test' | 'practice' | 'engine' | 'paint';
+/** What a player's car is painted like. The team keeps its own colours everywhere else. */
+export interface Look { primary: string; secondary: string; accent: string; pattern: string }
 
 export interface Job {
   id: string;
@@ -107,8 +109,13 @@ export interface Job {
   facility?: FacilityKey;
   /** Spy: the team looked at. */
   target?: TeamKey;
-  /** Repair: which car, 0 or 1. */
+  /** Repair and engine: which car, 0 or 1. */
   car?: 0 | 1;
+  /** Practice: which session, driven for what. */
+  session?: 0 | 1 | 2;
+  program?: 'setup' | 'long' | 'parts';
+  /** Paint: how the car will look; null is the team's own. */
+  look?: Look | null;
   /** How many ads already shortened it. */
   ads: number;
 }
@@ -127,6 +134,8 @@ export interface JobResult {
   facility?: FacilityKey;
   target?: TeamKey;
   car?: 0 | 1;
+  session?: 0 | 1 | 2;
+  program?: 'setup' | 'long' | 'parts';
   /** Points won, expected points, and the level before and after. */
   gain?: number;
   expected?: number;
@@ -312,6 +321,8 @@ export interface TeamState {
   knowledge: Knowledge;
   /** Points won for the part from a spy, used by the next job on it. */
   spyBonus: Partial<Record<PartKey, number>>;
+  /** The player's own paint; without it the car wears the team's. */
+  look?: Look | null;
   /** Secret tests left this season. */
   tests: number;
   points: number;

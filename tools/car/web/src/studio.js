@@ -12,6 +12,11 @@ export const FOCUS = {
   frontWing: { az: 24, el: 11, b: [1.95, 2.66, .02, .42, -.95, .95] }, floor: { az: 68, el: 8, b: [-1.10, 1.20, .02, .50, .35, .80] }, sidepod: { az: 54, el: 14, b: [-1.05, .85, .06, .80, .25, .75] },
   rearWing: { az: 142, el: 11, b: [-2.25, -1.62, .28, 1.0, -.58, .58] }, suspension: { az: 44, el: 10, b: [1.10, 2.05, .05, .80, .0, .97] }, powerUnit: { az: 112, el: 14, b: [-2.0, .05, .42, 1.12, -.25, .28] },
 };
+// reklam alanlari: ayni kadraj hesabi, alanin kendisine bakar ('z:' onekiyle odak)
+Object.assign(FOCUS, {
+  'z:sidepod': { az: 66, el: 12, b: [-1.75, 1.35, .02, .98, -.1, .80] }, 'z:nose': { az: 30, el: 40, b: [1.75, 2.66, .10, .55, -.50, .50] }, 'z:rearWing': { az: 26, el: 24, b: [-2.25, -.75, .35, 1.05, -.62, .62] }, 'z:engineCover': { az: 98, el: 11, b: [-1.95, .15, .25, 1.10, -.2, .4] },
+  'z:frontWing': { az: 14, el: 30, b: [1.75, 2.66, .02, .45, -.95, .95] }, 'z:halo': { az: 74, el: 14, b: [-.55, .95, .50, 1.0, .0, .45] }, 'z:endplate': { az: 104, el: 8, b: [-2.25, -.75, .15, 1.0, .0, .70] }, 'z:mirrors': { az: 12, el: 12, b: [.30, 1.0, .55, .95, -.72, .72] },
+});
 const HERO = { az: 38, el: 13 }, CENTER = [0, .42, 0];
 const LIFT = { frontWing: [.55, .30, 0], floor: [1.1, 0, 0], sidepod: [0, .40, 0], rearWing: [-.45, .40, 0], suspension: [0, .25, 0], powerUnit: [-.1, .62, 0] };
 const APART = { frontWing: [.75, .05, 0], rearWing: [-.7, .35, 0], powerUnit: [-.15, .75, 0], sidepod: [0, .32, 0], floor: [0, 0, 0], suspension: [0, .22, 0] };

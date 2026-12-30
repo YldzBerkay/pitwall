@@ -16,6 +16,7 @@ import { blend } from '@/theme/color';
 import { Seg, TeamMark, TyreStrip } from '@/ui/bits';
 import { Kerb, Paint, Tag } from '@/ui/marks';
 import { Ground, Band, Page } from '@/ui/screen';
+import { LiveRun } from '@/ui/run';
 import { Slider } from '@/ui/slider';
 import { Btn, Go, Tap } from '@/ui/tap';
 import { T, fit } from '@/ui/text';
@@ -91,19 +92,21 @@ function Practice() {
       <View style={{ flexDirection: 'row', gap: 11 }}>
         {([0, 1, 2] as const).map((i) => {
           const run = k.runs.find((r) => r.session === i);
-          const can = now >= round.practice[i] && !run;
+          const out = v.me.jobs.some((j) => j.kind === 'practice' && j.session === i);
+          const can = now >= round.practice[i] && !run && !out;
           return (
             <View key={i} style={{ flex: 1 }}>
-              <Tap disabled={!can} accessibilityLabel={`${i + 1}. antrenman, ${run ? 'yapıldı' : can ? 'açık, seansa çık' : `${hhmm(round.practice[i])} açılıyor`}`} onPress={() => setOpen(i)} style={{ height: 96, paddingTop: 15, paddingHorizontal: 12 }}>
+              <Tap disabled={!can} accessibilityLabel={`${i + 1}. antrenman, ${run ? 'yapıldı' : out ? 'araçlar pistte' : can ? 'açık, seansa çık' : `${hhmm(round.practice[i])} açılıyor`}`} onPress={() => setOpen(i)} style={{ height: 96, paddingTop: 15, paddingHorizontal: 12 }}>
                 <Paint color={can ? '#FFFFFF' : '#85888F'} full={can} w={can ? 4 : 3} />
-                <T c="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.bold, fontSize: 15, lineHeight: 19 }}>{run ? PROGRAM.find((p) => p.key === run.program)!.label : can ? 'Seansa çık' : hhmm(round.practice[i])}</T>
+                <T c="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.bold, fontSize: 15, lineHeight: 19 }}>{run ? PROGRAM.find((p) => p.key === run.program)!.label : out ? 'Pistte' : can ? 'Seansa çık' : hhmm(round.practice[i])}</T>
                 <T v="small" c={C.asphaltInk2} numberOfLines={1}>{run && !run.own ? 'asistan yaptı' : `${i + 1}. seans${can ? ' açık' : ''}`}</T>
-                <View style={{ paddingTop: 9 }}>{run ? <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M4 12.5l5.2 5.2L20 6.5" fill="none" stroke="#5BD493" strokeWidth={3.4} /></Svg> : can ? <Go color="#FFFFFF" size={22} /> : <T v="cell" c={C.asphaltInk2}>{span(round.practice[i] - now)}</T>}</View>
+                <View style={{ paddingTop: 9 }}>{run ? <Svg width={20} height={20} viewBox="0 0 24 24"><Path d="M4 12.5l5.2 5.2L20 6.5" fill="none" stroke="#5BD493" strokeWidth={3.4} /></Svg> : can ? <Go color="#FFFFFF" size={22} /> : out ? <View style={{ width: 11, height: 11, borderRadius: 6, marginTop: 5, backgroundColor: C.up }} /> : <T v="cell" c={C.asphaltInk2}>{span(round.practice[i] - now)}</T>}</View>
               </Tap>
             </View>
           );
         })}
       </View>
+      {v.me.jobs.filter((j) => j.kind === 'practice').map((j) => <LiveRun key={j.id} dark job={j} track={round.track} title={`${j.session! + 1}. antrenman, ${PROGRAM.find((p) => p.key === j.program)!.label.toLocaleLowerCase('tr')}`} />)}
       <View style={{ flexDirection: 'row', gap: 16, marginTop: 12 }}>
         {[{ l: 'Ayar bilgisi', x: k.setup }, { l: 'Lastik bilgisi', x: k.tyre }].map((q) => <View key={q.l} style={{ flex: 1, gap: 6 }}><View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T v="small" c={C.asphaltInk2}>{q.l}</T><T v="cell" c="#FFFFFF">%{q.x}</T></View><Kerb value={q.x / 100} height={8} dark /></View>)}
       </View>

@@ -4,7 +4,7 @@ import { useRouter } from 'expo-router';
 import { Trash2 } from 'lucide-react-native';
 import Svg, { Circle, Line as SvgLine } from 'react-native-svg';
 import {
-  APPROACH, APPROACHES, AXES, AXIS_LABEL, FUTURE_FROM, GREY_FINE, K_CAR, LEAN_CARE, LEAN_STEP, MAX_LEVEL, PART_LABEL, PHASES, PHASE_LEVELS, SIDE_LABEL, SPREAD, TEST_COST, axesOf, copyShare, futureLevels, leanWish, midLevel, money, need, num, partCost, partGain,
+  APPROACH, APPROACHES, AXES, AXIS_LABEL, FUTURE_FROM, GREY_FINE, K_CAR, LEAN_CARE, LEAN_STEP, MAX_LEVEL, PART_LABEL, PHASES, PHASE_LEVELS, SIDE_LABEL, SPREAD, TEST_COST, TEST_XP, ZONES, axesOf, copyShare, futureLevels, leanWish, midLevel, money, need, num, partCost, partGain,
   partHours, partSlots, phaseOf, queueSize, ruleOn, signShare, trackOf, trackScore, tunnelShare,
 } from '@pitwall/shared';
 import type { Approach, Car, Lean, PartKey } from '@pitwall/shared';
@@ -16,6 +16,7 @@ import { useLeague, useView } from '@/store/league';
 import { C, F, S, useTheme } from '@/theme';
 import { Bar, Line, Seg, TrackLine } from '@/ui/bits';
 import { JobLine } from '@/ui/job';
+import { LiveRun } from '@/ui/run';
 import { useLayout } from '@/ui/layout';
 import { Kerb, Paint, Slot, Tag } from '@/ui/marks';
 import { Ground, Band } from '@/ui/screen';
@@ -188,6 +189,7 @@ export default function CarScreen() {
   const spread = ruleOn({ rule: v.rule, now: v.round - 1 }, 'catchUp') ? SPREAD.catchUp : ruleOn({ rule: v.rule, now: v.round - 1 }, 'equal') ? SPREAD.equal : 1;
   const share = 1 + (tunnelShare(place) - 1) * spread;
   const sign = signShare(designer?.id, part);
+  const testing = me.jobs.find((j) => j.kind === 'test');
   const open = !running && level < MAX_LEVEL && v.phase === 'racing';
   const start = async (queue: boolean) => {
     if (await act(queue ? { do: 'queue', part, approach: way, lean } : { do: 'part', part, approach: way, lean })) {
@@ -269,13 +271,21 @@ export default function CarScreen() {
         </View>
       </Band>
 
-      {v.phase === 'racing' && (
+      {testing ? (
+        <Band tone="asphalt" title="Gizli test" right={PART_LABEL[testing.part!]}><LiveRun dark job={testing} track={track.key} title="Araban pistte" /></Band>
+      ) : v.phase === 'racing' && (
         <Band tone="sheet" title="Gizli test" right={`${me.tests} hak`}>
-          <T c={C.ink2} style={{ marginBottom: 14 }}>Kimse görmeden pist kirala. Ayarı tam bulursun, bütün parçaların güveni artar, seçili parça 70 puan kazanır. Herkese sezonda üç kez.</T>
-          <Btn label="Teste çık" note={money(TEST_COST)} kind="quiet" disabled={busy || me.tests <= 0 || v.step !== 0 || me.money < TEST_COST} onPress={() => void act({ do: 'test', part }).then((ok) => ok && say('Test bitti. Ayarın hazır, parça gelişti.', 'good'))} />
-          <Btn label="Reklam alanlarını yönet" kind="quiet" onPress={() => router.push('/sponsor')} style={{ marginTop: 10 }} />
+          <T c={C.ink2} style={{ marginBottom: 14 }}>İki saat pist senin: ayar tam bulunur, {name} +{TEST_XP}.</T>
+          <Btn label="Teste çık" note={money(TEST_COST)} kind="quiet" disabled={busy || me.tests <= 0 || v.step !== 0 || me.money < TEST_COST} onPress={() => void act({ do: 'test', part }).then((ok) => ok && say('Araba piste çıktı.', 'good'))} />
         </Band>
       )}
+      <View style={{ height: 8 }} />
+      <Band title="Görünüşü">
+        <View style={{ gap: 10 }}>
+          <Btn label="Arabanı boya" kind="quiet" onPress={() => router.push('/boya')} />
+          <Btn label="Reklam alanları" note={`${Object.keys(me.sponsors).length}/${ZONES.length}`} kind="quiet" onPress={() => router.push('/sponsor')} />
+        </View>
+      </Band>
     </StagePage>
   );
 }

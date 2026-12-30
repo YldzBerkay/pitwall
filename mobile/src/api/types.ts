@@ -1,11 +1,11 @@
-import type { LeagueView, LiveView, Pack, Rank } from '@pitwall/shared';
+import type { LeagueView, LiveView, Look, Pack, Rank } from '@pitwall/shared';
 import type { AvatarLook } from '@/scene/look';
 
 export interface Profile { id: string; nickname: string; nicknameBase: string; nicknameTag: string; country: string | null; region: string | null; jeton: number; xp: number; createdAt: string }
 export interface Card {
   id: string; code: string; name: string; isPrivate: boolean; team: string; phase: 'racing' | 'break' | 'closed'; step: 0 | 1 | 2; season: number; round: number; rounds: number; track: string;
   practice: [number, number, number]; qualiAt: number; raceAt: number; endAt: number; nextSeasonAt: number | null; position: number; points: number; goal: number; money: number; parcels: number; tasks: number; planned: boolean; humans: number;
-  jobs: { id: string; kind: string; endsAt: number }[]; lap: number;
+  jobs: { id: string; kind: string; endsAt: number }[]; lap: number; /** the player's own paint */ look: Look | null;
 }
 export interface Home {
   now: number; /** the account has a key besides this phone */ linked: boolean; profile: Profile; avatar: AvatarLook | null; slots: number; maxSlots: number; leagues: Card[]; rank: { rank: Rank; index: number; next: Rank | null; share: number }; streak: { streak: number; streak_day: string | null };

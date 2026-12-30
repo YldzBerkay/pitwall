@@ -51,7 +51,7 @@ function Shop() {
     const r = await post<{ jeton: number }>('/wallet/slot');
     setBusy(null);
     if (!r.ok) return say(r.text, 'bad');
-    say('Yeni takım yuvası açıldı.', 'good');
+    say('Yeni garajın açıldı.', 'good');
     void refresh();
   };
   const ready = ads.ticket >= ads.ticketOf;
@@ -93,9 +93,9 @@ function Shop() {
           </View>
         </View>
       </Band>
-      <Band title="Bir takım daha" right={`${home.slots} yuva`}>
-        <T c={C.ink2}>{home.leagues.length} takımın var. Aynı anda en çok {home.maxSlots} takım yönetebilirsin.</T>
-        <Btn label={home.slots >= home.maxSlots ? 'Hepsi açık' : 'Yeni yuva aç'} note={home.slots >= home.maxSlots ? ' ' : `${home.prices.slot} jeton`} kind="quiet" style={{ marginTop: 14 }} disabled={!!busy || home.slots >= home.maxSlots || jeton < home.prices.slot} onPress={() => void slot()} />
+      <Band title="Bir takım daha" right={`${home.slots} garaj`}>
+        <T c={C.ink2}>Her garaja bir takım girer, her takım ayrı bir ligde yarışır. Şu an {home.leagues.length} takımın var, en çok {home.maxSlots} olabilir.</T>
+        <Btn label={home.slots >= home.maxSlots ? 'Hepsi açık' : 'Yeni garaj aç'} note={home.slots >= home.maxSlots ? ' ' : `${home.prices.slot} jeton`} kind="quiet" style={{ marginTop: 14 }} disabled={!!busy || home.slots >= home.maxSlots || jeton < home.prices.slot} onPress={() => void slot()} />
       </Band>
       <T c={C.ink2} style={{ paddingHorizontal: S.edge, paddingTop: 18 }}>Jeton silinmez ve arabanı hızlandırmaz: yalnız zaman ve yer kazandırır. Sezon sonu, lider primi ve yedi günlük seri de jeton getirir.</T>
     </Page>

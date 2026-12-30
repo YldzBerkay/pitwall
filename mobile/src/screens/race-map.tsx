@@ -5,7 +5,7 @@ import Svg, { Circle, G, Path, Rect, Text as SvgText } from 'react-native-svg';
 import { outlineOf, pointAt, trackOf } from '@pitwall/shared';
 import type { LapFrame, LiveView } from '@pitwall/shared';
 import { serverNow } from '@/store/session';
-import { F, onNight, themeOf } from '@/theme';
+import { F, onNight, useTheme } from '@/theme';
 
 export function RaceMap({ live, frames, width, height, me }: { live: LiveView; frames: LapFrame[]; width: number; height: number; me: string }) {
   const track = trackOf(live.track);
@@ -36,7 +36,7 @@ export function RaceMap({ live, frames, width, height, me }: { live: LiveView; f
   // Gaps slide from the last lap to this one while the lap is being driven.
   const wet = (f?.wet ?? 0) >= 0.17;
   const into = f ? Math.max(0, Math.min(1, run - f.lap)) : 0;
-  const mine = themeOf(me);
+  const mine = useTheme();
   const place = new Map((f?.rows ?? []).map((r, i) => [r[0], i + 1]));
   const spots = cars.map((r) => {
     const old = g?.rows.find((x) => x[0] === r[0]);

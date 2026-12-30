@@ -5,7 +5,7 @@
  */
 import { createContext, useContext } from 'react';
 import { teamInfo } from '@pitwall/shared';
-import type { Compound } from '@pitwall/shared';
+import type { Compound, Look } from '@pitwall/shared';
 import { alpha, blend, contrast, dull, readable } from './color';
 
 export const C = {
@@ -68,19 +68,34 @@ const TAB: Record<string, [string, string]> = {
   kestrel: ['#FFFFFF', '#0B244A'], vespera: ['#F3D29B', '#320E14'], rheinwerk: ['#E9ECEE', '#2E3033'], solaris: ['#FFE2A6', '#513909'], nordlys: ['#FFFFFF', '#0B3032'], montclair: ['#FFFFFF', '#162E43'],
   albion: ['#D7F05B', '#0C281E'], kitsune: ['#FFFFFF', '#491D0E'], erguvan: ['#F9DCEA', '#32162E'], prairie: ['#FFFFFF', '#12182F'], jaguare: ['#FFE58A', '#1F3318'],
 };
-const make = (key: string | null, main: string, second: string, accent: string, on: string): TeamTheme => {
+/** The plate colour of a car that wears the player's own paint: its lightest colour, or a dark plate on a pale wall. */
+const plateOf = (main: string, second: string, accent: string): [string, string] => {
+  if (contrast(main, '#FFFFFF') < 1.7) return ['#1B2124', '#FFFFFF'];
+  const tab = [second, accent].find((c) => contrast(c, '#14191B') > 9 && contrast(c, main) > 1.7) ?? '#FFFFFF';
+  return [tab, blend(main, '#0B0B0D', 0.82)];
+};
+const make = (key: string | null, main: string, second: string, accent: string, on: string, [tab, onTab] = TAB[key ?? ''] ?? ['#FFFFFF', '#2A0F16']): TeamTheme => {
   const ink = readable(main, C.card, 5.6);
   const pale = contrast(main, C.sheet) < 3;
   // Only a colourless team turns its button over: silver on paper would look switched off. A bright one keeps its colour with dark words on it.
   const grey = pale && dull(main);
   const night = blend(main, '#101116', 0.84);
   const board = blend(main, '#0B0B0D', 0.62);
-  return { key, main, on, onSoft: alpha(on, 0.82), second, onSecond: contrast(second, C.ink) > 4.5 ? C.ink : '#FFFFFF', accent, deep: blend(main, '#0B0B0D', 0.55), floor: blend(main, '#0B0B0D', pale ? 0.2 : 0.34), btn: grey ? on : main, onBtn: grey ? '#FFFFFF' : on, ink, tint: blend(C.card, main, 0.12), pale: pale ? on : blend(ink, '#FFFFFF', 0.66), mural: blend(main, '#FFFFFF', 0.2), night, night2: blend(night, '#FFFFFF', 0.06), night3: blend(night, '#FFFFFF', 0.17), board, plate: blend(board, '#FFFFFF', 0.08), asphalt: blend(main, '#232428', 0.84), tab: TAB[key ?? '']?.[0] ?? '#FFFFFF', onTab: TAB[key ?? '']?.[1] ?? '#2A0F16', nav: blend(main, '#0C1012', 0.62), navDeep: blend(main, '#0C1012', 0.76) };
+  return { key, main, on, onSoft: alpha(on, 0.82), second, onSecond: contrast(second, C.ink) > 4.5 ? C.ink : '#FFFFFF', accent, deep: blend(main, '#0B0B0D', 0.55), floor: blend(main, '#0B0B0D', pale ? 0.2 : 0.34), btn: grey ? on : main, onBtn: grey ? '#FFFFFF' : on, ink, tint: blend(C.card, main, 0.12), pale: pale ? on : blend(ink, '#FFFFFF', 0.66), mural: blend(main, '#FFFFFF', 0.2), night, night2: blend(night, '#FFFFFF', 0.06), night3: blend(night, '#FFFFFF', 0.17), board, plate: blend(board, '#FFFFFF', 0.08), asphalt: blend(main, '#232428', 0.84), tab, onTab, nav: blend(main, '#0C1012', 0.62), navDeep: blend(main, '#0C1012', 0.76) };
 };
 const BRAND = make(null, '#7E1226', '#F3D9C9', '#FFD23F', '#FFFFFF');
 const cache = new Map<string, TeamTheme>();
-export function themeOf(team: string | null): TeamTheme {
+/** The world in a team's colours; `look`: in the player's own paint, because garage, crew and car wear it too. */
+export function themeOf(team: string | null, look?: Look | null): TeamTheme {
   if (!team) return BRAND;
+  if (look) {
+    const id = `${team}${look.primary}${look.secondary}${look.accent}`;
+    const kept = cache.get(id);
+    if (kept) return kept;
+    const made = make(team, look.primary, look.secondary, look.accent, contrast(look.primary, '#FFFFFF') >= 3 ? '#FFFFFF' : C.ink, plateOf(look.primary, look.secondary, look.accent));
+    cache.set(id, made);
+    return made;
+  }
   let t = cache.get(team);
   if (!t) {
     const i = teamInfo(team);

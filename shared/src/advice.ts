@@ -27,6 +27,9 @@ export interface Step {
 const low = (s: string) => s.toLocaleLowerCase('tr');
 
 /** The part an empty bench is best filled with: the cheapest one that is not being worked on. */
+/** Has this session been driven, or are the cars out for it right now? */
+export const drivenOr = (me: Pick<LeagueView['me'], 'knowledge' | 'jobs'>, session: 0 | 1 | 2): boolean => me.knowledge.runs.some((r) => r.session === session) || me.jobs.some((j) => j.kind === 'practice' && j.session === session);
+
 export function benchPart(me: LeagueView['me']): PartKey | null {
   const open = PARTS.filter((p) => me.car[p].level < MAX_LEVEL && !me.jobs.some((j) => j.part === p) && !me.queue.some((q) => q.part === p));
   return open.sort((a, b) => partCost(me.car[a].level, 'normal') - partCost(me.car[b].level, 'normal'))[0] ?? null;
@@ -56,9 +59,9 @@ export function nextStep(v: LeagueView, now: number): Step {
     const wet = round.rainChance > 0.45 ? ` Yağmur ihtimali yüzde ${Math.round(round.rainChance * 100)}.` : '';
     return { say: `Sıralamaya ${span(left)} var ve planı daha onaylamadın.${wet}`, brief: wet ? `Plan onaysız, yağmur ihtimali %${Math.round(round.rainChance * 100)}.` : 'Yarış planı onayını bekliyor.', label: 'Yarış planına bak', open: { plan: true } };
   }
-  const tiredEngine = me.engines.findIndex((h, i) => h < 26 && me.spares[i] > 0);
+  const tiredEngine = me.engines.findIndex((h, i) => h < 26 && me.spares[i] > 0 && !me.jobs.some((j) => j.kind === 'engine' && j.car === i));
   if (tiredEngine >= 0) return { say: `${tiredEngine + 1}. aracın motoru yorgun: %${Math.round(me.engines[tiredEngine])}. Rafta yenisi var.`, brief: `${tiredEngine + 1}. motor yorgun, rafta yenisi var.`, label: 'Motorlara bak', to: '/arac' };
-  const session = round.practice.findIndex((at, i) => now >= at && !me.knowledge.runs.some((r) => r.session === i));
+  const session = round.practice.findIndex((at, i) => now >= at && !drivenOr(me, i as 0 | 1 | 2));
   if (session >= 0) return { say: `${session + 1}. antrenman açık. ${session === 0 ? `${track.name} için ayar aramaya başlayalım.` : trustOf(me.car) < 60 ? 'Yeni parçalar daha yol görmedi, bir parça denemesi iyi olur.' : 'Biraz daha veri işimize yarar.'}`, brief: `${session + 1}. antrenman açık, ${session === 0 ? 'ayar arayalım' : trustOf(me.car) < 60 ? 'parçaları deneyelim' : 'veri toplayalım'}.`, label: `${session + 1}. seansa çık`, open: { session: session as 0 | 1 | 2 } };
   const next = benchPart(me);
   if (free > 0 && next) {

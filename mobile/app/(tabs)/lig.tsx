@@ -1,7 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
 import { ScrollView, Share, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
+import { ChevronsUpDown } from 'lucide-react-native';
 import { trackOf } from '@pitwall/shared';
+import { useDesk } from '@/screens/desk-store';
 import { DriverLanes, TeamLanes } from '@/screens/lanes';
 import { Ballot, DuelCard, Duels, WireBand } from '@/screens/paddock';
 import { useLeague, useView } from '@/store/league';
@@ -11,7 +13,7 @@ import { PaintTabs, TeamMark, TrackLine } from '@/ui/bits';
 import { Kerb, Paint } from '@/ui/marks';
 import { useBleed, useLayout, usePage } from '@/ui/layout';
 import { Page } from '@/ui/screen';
-import { Btn } from '@/ui/tap';
+import { Btn, Tap } from '@/ui/tap';
 import { T, fit } from '@/ui/text';
 
 type Tab = 'teams' | 'paddock' | 'drivers' | 'calendar';
@@ -97,7 +99,12 @@ export default function LeagueScreen() {
     <Page tab share={SHARE} head={
       <View style={{ backgroundColor: t.main, paddingTop: page.wide ? 10 : top + 4, flexGrow: 1 }}>
         <View style={{ flexDirection: page.wide ? 'column' : 'row', alignItems: page.wide ? 'flex-start' : 'center', minHeight: 50, paddingHorizontal: S.edge, gap: page.wide ? 0 : 10 }}>
-          <T c={t.on} accessibilityRole="header" numberOfLines={1} style={{ flex: page.wide ? undefined : 1, fontFamily: F.wide, fontSize: fit(v.config.name, page.head - (page.wide ? 32 : 150), page.wide ? 24 : 27), lineHeight: 32}}>{v.config.name}</T>
+          <View style={{ flex: page.wide ? undefined : 1, alignItems: 'flex-start' }}>
+            <Tap accessibilityLabel={`${v.config.name} ligi. Başka ligdeki takımına geç`} onPress={() => useDesk.setState({ teams: true })} style={{ minHeight: 44, flexDirection: 'row', alignItems: 'center', gap: 6 }}>
+              <T c={t.on} accessibilityRole="header" numberOfLines={1} style={{ flexShrink: 1, fontFamily: F.wide, fontSize: fit(v.config.name, page.head - (page.wide ? 58 : 176), page.wide ? 24 : 27), lineHeight: 32}}>{v.config.name}</T>
+              <ChevronsUpDown size={20} color={t.on} strokeWidth={2.4} />
+            </Tap>
+          </View>
           <T c={t.on} v="small" style={{ fontSize: 14 }}>{sub}</T>
         </View>
         <View style={{ marginTop: page.wide ? 4 : 0 }}><Road /></View>

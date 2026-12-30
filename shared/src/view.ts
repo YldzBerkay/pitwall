@@ -10,7 +10,7 @@ import type { Line } from './commentary';
 import { runRace } from './race';
 import { AXES, PARTS } from './types';
 import type {
-  AxisKey, Bid, Car, CarAxes, Driver, Duel, DuelResult, Entry, League, LapFrame, LiveOrder, Listing, News, PartKey, QualiRow, RaceResultRow, RaceSummary, Round, RuleKey, SeasonRecord, Staff, TeamKey, TeamState, Wire,
+  Look, AxisKey, Bid, Car, CarAxes, Driver, Duel, DuelResult, Entry, League, LapFrame, LiveOrder, Listing, News, PartKey, QualiRow, RaceResultRow, RaceSummary, Round, RuleKey, SeasonRecord, Staff, TeamKey, TeamState, Wire,
 } from './types';
 
 export type OpenRound = Omit<Round, 'ideal' | 'wetness'>;
@@ -22,6 +22,8 @@ export interface OpenTeam {
   expected: number;
   goal: number;
   points: number;
+  /** The player's own paint, if there is one. */
+  paint: Look | null;
   /** What everybody can see on the car: the shape of each part. */
   phases: Record<PartKey, 1 | 2 | 3 | 4 | 5>;
   /** What an experienced eye makes of it, 0 (weak) to 4 (very good). */
@@ -91,7 +93,7 @@ export function viewOf(l: League, key: TeamKey, now: number, userId: string | nu
     teams: Object.values(l.teams).map((t): OpenTeam => {
       const find = (id: string) => t.drivers.find((d) => d.id === id) ?? t.drivers[0];
       return {
-        key: t.key, manager: t.manager, human: t.userId !== null, bot: t.bot, expected: t.expected, goal: t.goal, points: t.points,
+        key: t.key, manager: t.manager, human: t.userId !== null, bot: t.bot, expected: t.expected, goal: t.goal, points: t.points, paint: t.look ?? null,
         phases: Object.fromEntries(PARTS.map((p) => [p, phaseOf(t.car[p].level)])) as OpenTeam['phases'],
         look: Object.fromEntries(AXES.map((a) => [a, wordOf(cars.filter((c) => c.axes[a] > cars.find((x) => x.t === t)!.axes[a] + 1e-9).length + 1)])) as OpenTeam['look'],
         known: t === me || (me.intel[t.key] ?? 0) >= round.n ? { axes: axesOf(t.car), parts: t.car, engines: t.engines, spares: t.spares, jobs: t.jobs.filter((j) => j.kind === 'part').map((j) => ({ part: j.part, endsAt: j.endsAt })), plans: t.plan.drivers.map((d) => d.stints.map((s) => s.compound).join('-')), until: t === me ? 99 : me.intel[t.key]! } : null,

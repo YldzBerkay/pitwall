@@ -2,20 +2,20 @@
  * What a team can do. People and bots use the same door: a bot has no move
  * that a player lacks, and the server adds nothing but the check of who asks.
  */
-import { addXp, prove } from './car';
 import { answerQuestion } from './events';
 import { protest } from './scrutiny';
 import { answerBid, answerDuel, askDuel, castVote, dealt, dropBid, honest, makeBid, say } from './paddock';
 import {
-  AD_SKIPS_PER_RACE, AD_SKIP_MS, CREW_HOURS, ENGINE_COST, ENGINE_DROP, FUTURE_FROM, VEIL_COST, HOUR, MAX_FACILITY, queueSize, SKIPS_PER_RACE, SPY_COST, SPY_HOURS, TEST_COST, TRAIN_ENERGY, TRAIN_HOURS, buildCost, buildHours, crewCost, partCost, partHours, partSlots, pay,
+  AD_SKIPS_PER_RACE, AD_SKIP_MS, CREW_HOURS, ENGINE_COST, ENGINE_DROP, ENGINE_HOURS, FUTURE_FROM, VEIL_COST, HOUR, MAX_FACILITY, queueSize, SKIPS_PER_RACE, SPY_COST, SPY_HOURS, PAINT_HOURS, PRACTICE_HOURS, TEST_COST, TEST_HOURS, TRAIN_ENERGY, TRAIN_HOURS, buildCost, buildHours, crewCost, partCost, partHours, partSlots, pay,
   repairCost, repairHours, skipPrice, trainCost, valueOfPerson,
 } from './economy';
-import { bandsOf, fixSeats, lapAt, midOf, personOf, practise, roundNow, sell } from './league';
+import { finishJob, fixSeats, lapAt, midOf, personOf, roundNow, sell } from './league';
 import { clamp, round2 } from './rng';
 import { openZones } from './sponsors';
+import { lookOf, validLook } from './teams';
 import { trackOf } from './tracks';
 import { APPROACHES, FACILITIES, PARTS, SETUP, SKILLS } from './types';
-import type { Approach, Compound, DriverPlan, FacilityKey, Job, League, Lean, PaceMode, PartKey, Program, QualiRisk, RuleKey, SetupKey, SkillKey, TeamKey, TeamState, ZoneKey } from './types';
+import type { Approach, Compound, DriverPlan, FacilityKey, Job, League, Lean, Look, PaceMode, PartKey, Program, QualiRisk, RuleKey, SetupKey, SkillKey, TeamKey, TeamState, ZoneKey } from './types';
 import { MAX_LEVEL } from './car';
 
 export type Command =
@@ -40,6 +40,7 @@ export type Command =
   | { do: 'spy'; target: TeamKey }
   | { do: 'repair'; car: 0 | 1 }
   | { do: 'test'; part: PartKey }
+  | { do: 'paint'; look: Look | null }
   | { do: 'practice'; session: 0 | 1 | 2; program: Program }
   | { do: 'setup'; setup: Record<SetupKey, number> }
   | { do: 'advice' }
@@ -79,6 +80,12 @@ const yes: ActResult = { ok: true };
 export const jobId = (l: League): string => `j${(l.draws++).toString(36)}`;
 const start = (l: League, t: TeamState, now: number, hours: number, job: Omit<Job, 'id' | 'startedAt' | 'endsAt' | 'ads'>): void => {
   t.jobs.push({ id: jobId(l), startedAt: now, endsAt: Math.round(now + hours * HOUR), ads: 0, ...job });
+};
+
+/** Work for this weekend: it is ready before qualifying at the latest. A bot's is done at once, nobody watches it. */
+const timely = (l: League, t: TeamState, now: number, hours: number, job: Omit<Job, 'id' | 'startedAt' | 'endsAt' | 'ads'>): void => {
+  start(l, t, now, Math.min(hours, (roundNow(l).qualiAt - now - 1000) / HOUR), job);
+  if (!t.userId) finishJob(l, t, t.jobs[t.jobs.length - 1]);
 };
 
 const validStints = (d: DriverPlan, laps: number): boolean =>
@@ -180,12 +187,13 @@ function run(l: League, t: TeamState, c: Command, now: number, n: number): ActRe
     case 'engine': {
       if (c.car !== 0 && c.car !== 1) return no('invalid');
       if (l.step !== 0) return no('late');
+      if (t.jobs.some((j) => j.kind === 'engine' && j.car === c.car)) return no('busy');
       if (t.engines[c.car] >= 95) return no('done');
       if (t.money < ENGINE_COST) return no('money');
       pay(t, now, n, 'engine', -ENGINE_COST, String(c.car + 1));
       if (t.spares[c.car] > 0) t.spares[c.car]--;
       else t.drop[c.car] = ENGINE_DROP;
-      t.engines[c.car] = 100;
+      timely(l, t, now, ENGINE_HOURS, { kind: 'engine', car: c.car, cost: ENGINE_COST });
       return yes;
     }
     case 'veil': {
@@ -266,24 +274,28 @@ function run(l: League, t: TeamState, c: Command, now: number, n: number): ActRe
     case 'test': {
       if (!PARTS.includes(c.part)) return no('invalid');
       if (l.step !== 0) return no('late');
+      if (t.jobs.some((j) => j.kind === 'test')) return no('busy');
       if (t.tests <= 0) return no('limit');
       if (t.money < TEST_COST) return no('money');
       pay(t, now, n, 'train', -TEST_COST, 'gizli test');
       t.tests--;
-      t.knowledge.setup = 100;
-      t.knowledge.tyre = Math.min(100, t.knowledge.tyre + 40);
-      t.knowledge.bands = bandsOf(round, 100);
-      if (!t.plan.hand) for (const s of SETUP) t.plan.setup[s] = midOf(t.knowledge.bands[s]);
-      addXp(t.car, c.part, 70);
-      prove(t.car, 30);
+      timely(l, t, now, TEST_HOURS, { kind: 'test', part: c.part, cost: TEST_COST });
+      return yes;
+    }
+    case 'paint': {
+      if (c.look !== null && !validLook(t.key, c.look)) return no('invalid');
+      if (t.jobs.some((j) => j.kind === 'paint')) return no('busy');
+      const look = c.look && { primary: c.look.primary, secondary: c.look.secondary, accent: c.look.accent, pattern: c.look.pattern };
+      if (JSON.stringify(lookOf(t.key, look)) === JSON.stringify(lookOf(t.key, t.look))) return no('done');
+      start(l, t, now, PAINT_HOURS, { kind: 'paint', look, cost: 0 });
       return yes;
     }
     case 'practice': {
       if (l.step !== 0) return no('late');
       if (![0, 1, 2].includes(c.session) || !['setup', 'long', 'parts'].includes(c.program)) return no('invalid');
       if (now < round.practice[c.session]) return no('early');
-      if (t.knowledge.runs.some((r) => r.session === c.session)) return no('done');
-      practise(l, t, c.session, c.program, true);
+      if (t.knowledge.runs.some((r) => r.session === c.session) || t.jobs.some((j) => j.kind === 'practice' && j.session === c.session)) return no('done');
+      timely(l, t, now, PRACTICE_HOURS, { kind: 'practice', session: c.session, program: c.program, cost: 0 });
       task(t, 'practice');
       return yes;
     }

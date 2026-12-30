@@ -2,4 +2,4 @@
 import { create } from 'zustand';
 import type { Step } from '@/lib/next';
 
-export const useDesk = create<{ sheet: Step['open'] | null }>(() => ({ sheet: null }));
+export const useDesk = create<{ sheet: Step['open'] | null; /** the player's own teams, one garage each */ teams: boolean }>(() => ({ sheet: null, teams: false }));

@@ -18,7 +18,7 @@ import { T } from './text';
 import { clock, span, useNow } from './time';
 import { say } from './toast';
 
-export const jobTitle = (j: Pick<Job, 'kind' | 'part' | 'driverId' | 'facility' | 'target' | 'car' | 'skill'>, v?: LeagueView): string => {
+export const jobTitle = (j: Pick<Job, 'kind' | 'part' | 'driverId' | 'facility' | 'target' | 'car' | 'skill' | 'session'>, v?: LeagueView): string => {
   const who = v?.me.drivers.find((d) => d.id === j.driverId)?.name.split(' ')[0];
   if (j.kind === 'part') return PART_LABEL[j.part!];
   if (j.kind === 'future') return 'Gelecek sezonun aracı';
@@ -26,6 +26,10 @@ export const jobTitle = (j: Pick<Job, 'kind' | 'part' | 'driverId' | 'facility' 
   if (j.kind === 'crew') return 'Pit durağı çalışması';
   if (j.kind === 'build') return FACILITY_LABEL[j.facility!];
   if (j.kind === 'spy') return `${teamInfo(j.target!).short} garajında`;
+  if (j.kind === 'test') return 'Gizli test';
+  if (j.kind === 'practice') return `${j.session! + 1}. antrenman`;
+  if (j.kind === 'engine') return `${j.car! + 1}. araca motor`;
+  if (j.kind === 'paint') return 'Yeni boya';
   return `${j.car! + 1}. araç onarımı`;
 };
 

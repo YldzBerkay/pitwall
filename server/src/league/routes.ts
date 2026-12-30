@@ -25,7 +25,7 @@ const isId = (x: string): boolean => /^[0-9a-f]{8}-[0-9a-f-]{27}$/i.test(x);
 const playerOf = (u: User) => ({ id: u.id, name: u.nicknameBase });
 
 const TEXT: Record<string, string> = {
-  no_slot: 'Takım yuvaların dolu. Bir takımı bırak ya da yeni yuva aç.', taken: 'Bu takımı az önce biri aldı.', member: 'Bu ligde zaten bir takımın var.', not_found: 'Böyle bir lig yok.', poor: 'Jetonun yetmiyor.', closed: 'Bu lig kapandı.', invalid: 'Bilgiler eksik ya da hatalı.', late: 'Bu ligde sezonun üçte biri geçti.',
+  no_slot: 'Garajların dolu. Bir takımı bırak ya da yeni garaj aç.', taken: 'Bu takımı az önce biri aldı.', member: 'Bu ligde zaten bir takımın var.', not_found: 'Böyle bir lig yok.', poor: 'Jetonun yetmiyor.', closed: 'Bu lig kapandı.', invalid: 'Bilgiler eksik ya da hatalı.', late: 'Bu ligde sezonun üçte biri geçti.',
 };
 const guard = async (fn: () => Promise<RouteResult>): Promise<RouteResult> => {
   try {
@@ -43,7 +43,7 @@ export function cardOf(l: League, code: string, team: string, now: number) {
   return {
     id: l.id, code, name: l.config.name, isPrivate: l.config.isPrivate, team, phase: l.phase, step: l.step, season: l.season, round: round.n, rounds: l.rounds.length, track: round.track,
     practice: round.practice, qualiAt: round.qualiAt, raceAt: round.raceAt, endAt: round.endAt, nextSeasonAt: l.nextSeasonAt, position: standingOf(l, team), points: t.points, goal: t.goal, money: t.money,
-    parcels: t.results.filter((r) => !r.seen).length, tasks: t.tasks.filter((x) => x !== 'paid').length, planned: t.plan.own, humans: teamList(l).filter((x) => x.userId).length,
+    parcels: t.results.filter((r) => !r.seen).length, tasks: t.tasks.filter((x) => x !== 'paid').length, planned: t.plan.own, humans: teamList(l).filter((x) => x.userId).length, look: t.look ?? null,
     jobs: t.jobs.map((j) => ({ id: j.id, kind: j.kind, endsAt: j.endsAt })), lap: lapAt(l, now),
   };
 }

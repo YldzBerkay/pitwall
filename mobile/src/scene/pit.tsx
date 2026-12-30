@@ -6,8 +6,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { AppState, StyleSheet } from 'react-native';
 import Animated, { FadeOut } from 'react-native-reanimated';
-import { phaseOf, teamInfo } from '@pitwall/shared';
-import type { Car, Strength } from '@pitwall/shared';
+import { lookOf, phaseOf, teamInfo } from '@pitwall/shared';
+import type { Car, Look, Strength } from '@pitwall/shared';
 import { useIsFocused } from 'expo-router';
 import { useSession } from '@/store/session';
 import { C } from '@/theme';
@@ -16,7 +16,7 @@ import { hand } from './pixels';
 import { Page } from './web';
 import type { PageHandle } from './web';
 
-export interface PitGarage { /** stays the same while the garage does */ key: string; team: string | null; kind: 'mine' | Strength | 'empty' | 'locked'; sign: string; /** the car as it is, for a garage of one's own */ car?: Car; no?: number }
+export interface PitGarage { /** stays the same while the garage does */ key: string; team: string | null; kind: 'mine' | Strength | 'empty' | 'locked'; sign: string; /** the car as it is, for a garage of one's own */ car?: Car; paint?: Look | null; no?: number }
 
 /** Who speaks for a team at its door: always the same person. */
 const FACE: Record<string, string> = { kestrel: 's01', vespera: 's09', rheinwerk: 's12', solaris: 's15', nordlys: 's02', montclair: 's18', albion: 's04', kitsune: 's14', erguvan: 's05', prairie: 's16', jaguare: 's19' };
@@ -26,7 +26,8 @@ const wordFor = (g: PitGarage) => {
   const base = { key: g.key, kind: g.kind, sign: g.team ? g.sign.toUpperCase() : g.sign.toLocaleUpperCase('tr') };       // ALBION, but SENİN LİGİN
   if (!g.team) return base;
   const t = teamInfo(g.team);
-  return { ...base, primary: t.primary, secondary: t.secondary, accent: t.accent, pattern: t.livery, number: g.no ?? NO[g.team] ?? 1, person: g.kind === 'mine' ? 'e1' : FACE[g.team], ...(g.car ? { parts: Object.fromEntries(Object.entries(g.car).map(([k, p]) => [k, phaseOf(p.level)])) } : {}) };
+  const look = lookOf(g.team, g.paint);
+  return { ...base, primary: t.primary, secondary: t.secondary, accent: t.accent, pattern: t.livery, ...(g.paint ? { paint: look } : {}), number: g.no ?? NO[g.team] ?? 1, person: g.kind === 'mine' ? 'e1' : FACE[g.team], ...(g.car ? { parts: Object.fromEntries(Object.entries(g.car).map(([k, p]) => [k, phaseOf(p.level)])) } : {}) };
 };
 
 export function PitScene({ garages, at, onAt, left = 0 }: { garages: PitGarage[]; at: number; onAt: (i: number) => void; /** share of the width the words take on a screen held sideways */ left?: number }) {

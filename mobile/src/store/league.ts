@@ -18,6 +18,8 @@ interface LeagueStore {
   busy: boolean;
   lost: string | null;
   load: (id: string, quiet?: boolean) => Promise<void>;
+  /** Walks over to another garage of one's own. The old one stays on the screen until the new one is there. */
+  enter: (id: string) => Promise<boolean>;
   /** Sends one move. Shows why when the answer is no. */
   act: (cmd: Command) => Promise<boolean>;
   take: (body: LeagueBody) => void;
@@ -32,6 +34,19 @@ export const useLeague = create<LeagueStore>()((set, get) => ({
     if (get().id !== id) return;
     if (r.ok) get().take(r.data);
     else if (!quiet || !get().view) set({ lost: r.text });
+  },
+  enter: async (id) => {
+    if (get().id !== id || !get().view) {
+      const r = await ask<LeagueBody>(`/league?id=${id}`);
+      if (!r.ok) {
+        say(r.text, 'bad');
+        return false;
+      }
+      set({ id });
+      get().take(r.data);
+    }
+    useSession.getState().open(id);
+    return true;
   },
   act: async (cmd) => {
     const { id, busy } = get();

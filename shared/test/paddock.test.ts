@@ -4,6 +4,7 @@ import { describe, it } from 'node:test';
 import {
   BID_LOW, DUEL_ASKED, LEAN_STEP, PARTS, QUESTIONS, RULES, SAY_PER_ROUND, act, addXp, advance, answerQuestion, axesOf, botLikes, carAt, closeVote, createLeague, driverValue, duelOf, futureLevels, h2hOf, join, leanGain, openVote, overall,
   TRIAL, beginTrial, pairUp, roundNow, ruleOn, trialView, standings, teamList, trustRisk, upgrade, viewOf, voteRounds,
+ ENGINE_HOURS, HOUR,
 } from '../src/index';
 import type { Command, League, LiveOrder, RuleKey, TeamState } from '../src/index';
 import { CONFIG, START, league } from '../sim/season';
@@ -222,6 +223,9 @@ describe('motor havuzu', () => {
     advance(l, roundNow(l).endAt);
     assert.ok(t.engines[0] < 95 && t.condition.every((c) => c === 100 || t.history[0].pos.some((p) => p > 14)));
     ok(act(l, 'erguvan', { do: 'engine', car: 0 }, l.at));
+    assert.ok(t.engines[0] < 95, 'usta yarım saat çalışır');
+    fails(act(l, 'erguvan', { do: 'engine', car: 0 }, l.at), 'busy');
+    advance(l, l.at + ENGINE_HOURS * HOUR);
     assert.deepEqual([t.engines[0], t.spares[0], t.drop[0]], [100, 1, 0]);
     Object.assign(t, { engines: [20, 20], spares: [0, 0], money: 20 });
     ok(act(l, 'erguvan', { do: 'engine', car: 1 }, l.at + 1));

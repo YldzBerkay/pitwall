@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
 import { describe, it } from 'node:test';
 import {
-  AXES, AXIS_PARTS, DAY, HOUR, PARTS, POINTS, ROUNDS, TEAMS, TRACKS, act, actPaid, advance, axesOf, calendarFor, createLeague, dailyDone, driverValue, ek, join, lapAt, liveOf, midOf, need, nextDue, numEk, outlineOf, overall,
+  AXES, AXIS_PARTS, DAY, HOUR, PAINTS, PAINT_HOURS, PARTS, POINTS, PRACTICE_HOURS, TEST_HOURS, ROUNDS, TEAMS, TRACKS, act, actPaid, advance, axesOf, calendarFor, createLeague, dailyDone, driverValue, ek, join, lapAt, leave, liveOf, midOf, need, nextDue, numEk, outlineOf, overall,
   partSlots, roundNow, runRace, saleChance, seasonJeton, seatDrivers, setupQuality, standings, strategies, threeIdeas, trackOf, viewOf,
 } from '../src/index';
 import type { League, TeamState } from '../src/index';
@@ -154,6 +154,32 @@ describe('hamleler', () => {
     assert.equal(t.queue.length, 0);
     assert.equal(t.jobs.find((j) => j.part === 'floor')!.startedAt, first);
   });
+  it('gizli testin sonucu iki saat sonra gelir, sıralamaya sıkışırsa ondan önce biter', () => {
+    const [l, t] = mine();
+    const r = roundNow(l);
+    const xp = JSON.stringify(t.car.floor);
+    assert.ok(act(l, t.key, { do: 'test', part: 'floor' }, START).ok);
+    assert.deepEqual(act(l, t.key, { do: 'test', part: 'floor' }, START), { ok: false, error: 'busy' });
+    advance(l, START + TEST_HOURS * HOUR - 1);
+    assert.ok(t.knowledge.setup < 100 && JSON.stringify(t.car.floor) === xp);
+    advance(l, START + TEST_HOURS * HOUR);
+    assert.ok(t.knowledge.setup === 100 && JSON.stringify(t.car.floor) !== xp);
+    Object.assign(t, { money: 20 });
+    assert.ok(act(l, t.key, { do: 'test', part: 'floor' }, r.qualiAt - 60_000).ok);
+    assert.ok(t.jobs.find((j) => j.kind === 'test')!.endsAt < r.qualiAt);
+  });
+  it('boya kuruyunca görünür, rafta olmayan boya ve tek renk kabul edilmez, takım el değiştirince silinir', () => {
+    const [l, t] = mine();
+    const look = { primary: PAINTS[0], secondary: PAINTS[16], accent: PAINTS[20], pattern: 'wave' };
+    for (const bad of [{ ...look, primary: '#123456' }, { ...look, secondary: look.primary }, { ...look, pattern: 'toString' }]) assert.deepEqual(act(l, t.key, { do: 'paint', look: bad }, START), { ok: false, error: 'invalid' });
+    assert.deepEqual(act(l, t.key, { do: 'paint', look: null }, START), { ok: false, error: 'done' });
+    assert.ok(act(l, t.key, { do: 'paint', look }, START).ok);
+    assert.equal(t.look ?? null, null);
+    advance(l, START + PAINT_HOURS * HOUR);
+    assert.deepEqual(viewOf(l, 'kestrel', l.at, null).teams.find((x) => x.key === t.key)!.paint, look);
+    leave(l, t, l.at, 'left');
+    assert.equal(t.look, null);
+  });
   it('seans kendi saatinden önce açılmaz, bilgi bandı daralır ve doğruyu hep içerir', () => {
     const [l, t] = mine();
     const r = roundNow(l);
@@ -161,7 +187,14 @@ describe('hamleler', () => {
     let width = 200;
     for (const s of [0, 1, 2] as const) {
       advance(l, r.practice[s]);
-      assert.ok(act(l, t.key, { do: 'practice', session: s, program: 'setup' }, r.practice[s] + 1).ok);
+      const at = r.practice[s] + 1;
+      const before = t.knowledge.setup;
+      assert.ok(act(l, t.key, { do: 'practice', session: s, program: 'setup' }, at).ok);
+      assert.deepEqual(act(l, t.key, { do: 'practice', session: s, program: 'long' }, at), { ok: false, error: 'done' });
+      assert.equal(t.knowledge.setup, before, 'araçlar pistteyken sonuç yok');
+      advance(l, at + PRACTICE_HOURS * HOUR);
+      assert.ok(before === 100 || t.knowledge.setup > before);
+      assert.ok(t.results.some((x) => x.kind === 'practice' && x.session === s && x.from === before && x.to === t.knowledge.setup));
       const now = Object.values(t.knowledge.bands).reduce((a, [x, y]) => a + y - x, 0);
       assert.ok(now <= width);
       width = now;

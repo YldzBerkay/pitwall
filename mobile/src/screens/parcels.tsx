@@ -2,8 +2,8 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import Animated, { FadeInUp } from 'react-native-reanimated';
-import { AXIS_LABEL, FACILITY_LABEL, FACILITY_TEXT, PART_LABEL, SKILL_LABEL, axesOf, ek, futureLevels, num, phaseOf, stopTime, teamInfo } from '@pitwall/shared';
-import type { AxisKey, JobResult } from '@pitwall/shared';
+import { AXIS_LABEL, FACILITY_LABEL, FACILITY_TEXT, PART_LABEL, SKILL_LABEL, axesOf, ek, futureLevels, lookOf, num, phaseOf, stopTime, teamInfo } from '@pitwall/shared';
+import type { AxisKey, JobResult, Look } from '@pitwall/shared';
 import { haptic } from '@/lib/haptics';
 import { sfx } from '@/lib/sfx';
 import { Face } from '@/scene/portrait';
@@ -23,8 +23,26 @@ export function parcelTitle(r: JobResult): string {
   if (r.kind === 'crew') return 'Pit ekibi hazır';
   if (r.kind === 'build') return `${FACILITY_LABEL[r.facility!]} büyüdü`;
   if (r.kind === 'spy') return 'Adamımız döndü';
+  if (r.kind === 'test') return 'Gizli test bitti';
+  if (r.kind === 'practice') return `${r.session! + 1}. antrenman bitti`;
+  if (r.kind === 'engine') return `${r.car! + 1}. araçta yeni motor`;
+  if (r.kind === 'paint') return 'Boya kurudu';
   return `${r.car! + 1}. araç onarıldı`;
 }
+
+const LEARNT = { setup: 'Ayar bilgisi', long: 'Lastik bilgisi', parts: 'Parça sağlamlığı' } as const;
+/** What the laps taught, as a bar that grows from where it stood. */
+function Learnt({ r }: { r: JobResult }) {
+  return (
+    <View style={{ gap: 9 }}>
+      <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between' }}><T v="h2">{LEARNT[r.program!]}</T><T v="hero">%{r.to}</T></View>
+      <Bar value={r.to!} best={r.from} height={14} />
+      <T c={C.ink2}>{r.to! > r.from! ? `Önce %${r.from} idi.` : 'Zaten tamdı.'}</T>
+    </View>
+  );
+}
+/** The three colours of a car, as they lie on it. */
+export const PaintChips = ({ look, height = 46 }: { look: Look; height?: number }) => <View style={{ flexDirection: 'row', height, borderRadius: 6, overflow: 'hidden' }}><View style={{ flex: 5, backgroundColor: look.primary }} /><View style={{ flex: 3, backgroundColor: look.secondary }} /><View style={{ flex: 1, backgroundColor: look.accent }} /></View>;
 
 function Inside({ r }: { r: JobResult }) {
   const v = useView();
@@ -45,6 +63,10 @@ function Inside({ r }: { r: JobResult }) {
   if (r.kind === 'crew') return <View style={{ gap: 6 }}><T v="hero" c={t.ink}>{num(stopTime(r.to!), 2)} sn</T><T c={C.ink2}>Ortalama durak süresi. Çalışmadan önce {num(stopTime(r.from!), 2)} saniyeydi.</T></View>;
   if (r.kind === 'build') return <View style={{ gap: 6 }}><T v="h2">{r.to}. seviye</T><T c={C.ink2}>{FACILITY_TEXT[r.facility!]}</T></View>;
   if (r.kind === 'repair') return <T c={C.ink2}>Durumu {r.from} idi, şimdi 100. Yarına hazır.</T>;
+  if (r.kind === 'test') return <View style={{ gap: 6 }}><T v="hero" c={t.ink}>{PART_LABEL[r.part!]} +{r.gain}</T><T c={C.ink2}>{r.to! > r.from! ? `${r.to}. seviyeye çıktı. ` : ''}Ayar tam bulundu, bütün parçalar sağlamlaştı.</T></View>;
+  if (r.kind === 'practice') return <Learnt r={r} />;
+  if (r.kind === 'engine') return <View style={{ gap: 6 }}><T v="hero" c={t.ink}>%{r.from} → %100</T><T c={C.ink2}>Yeni motor çalıştı, güç tam.</T></View>;
+  if (r.kind === 'paint') return <View style={{ gap: 14 }}><PaintChips look={lookOf(v.me.key, v.me.look)} /><T c={C.ink2}>Araban garajda, yeni renkleriyle seni bekliyor.</T></View>;
   const s = r.spy!;
   const team = teamInfo(s.target).name;
   if (!s.ok) return <T>{team} garajında fark edildi, eli boş döndü. Padokta dedikodu çıkarsa şaşırma.</T>;
@@ -71,6 +93,10 @@ function brief(r: JobResult): string {
   if (r.kind === 'crew') return `durak ${num(stopTime(r.to!), 2)} sn`;
   if (r.kind === 'build') return `${r.to}. seviye`;
   if (r.kind === 'repair') return `${r.from} yerine 100`;
+  if (r.kind === 'test') return `${PART_LABEL[r.part!]} +${r.gain}, ayar tam`;
+  if (r.kind === 'practice') return `${LEARNT[r.program!]} %${r.to}`;
+  if (r.kind === 'engine') return `%${r.from} yerine %100`;
+  if (r.kind === 'paint') return 'araban yeni renklerinde';
   return r.spy!.ok ? 'bütün sayılar açık' : 'eli boş döndü';
 }
 
