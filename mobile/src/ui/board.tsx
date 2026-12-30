@@ -79,7 +79,7 @@ export function HangingBoard({ title, note, left, line, width, wire = 24, onPres
         <View style={{ position: 'absolute', left: 20 * k, right: 12 * k, top: 36 * k, height: 77 * k, flexDirection: 'row', alignItems: 'center', gap: 3 * k, overflow: 'hidden' }}>
           {parts.map(([digits, word], i) => (
             <View key={i} style={{ flexDirection: 'row', alignItems: 'flex-end', gap: 3 * k, marginRight: 9 * k }}>
-              {[...digits].map((ch, n) => <Plate key={`${n}${ch}`} ch={ch} w={w} push={i === parts.length - 1 && n === digits.length - 1} />)}
+              {[...digits].map((ch, n) => <Plate key={`${n}${ch}`} ch={ch} w={w} push={left > 3_600_000 && i === parts.length - 1 && n === digits.length - 1 /* seconds pass too quickly to be pushed in */} />)}
               <T c={CREAM} style={{ fontFamily: F.big, fontSize: 22 * k, lineHeight: 25 * k, marginLeft: 3 * k }}>{many ? SHORT[word] : word}</T>
             </View>
           ))}

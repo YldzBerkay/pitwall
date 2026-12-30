@@ -30,13 +30,15 @@ export function signColours(team: string): { bg: string; ink: string } {
 const big = (s: string): string => s.charAt(0).toLocaleUpperCase('tr') + s.slice(1);
 const from = (n: number): string => (n === 3 || n === 4 || n === 5 ? '\u2019te' : n === 6 || n === 9 || n === 10 ? '\u2019da' : '\u2019de');
 
-export function Contract({ offer, peek, others, onClose, onDone }: { offer: Offer; peek: Peek | null; /** a team that stays */ others: string | null; onClose: () => void; onDone: () => void }) {
+export function Contract({ offer, peek, others: had, onClose, onDone }: { offer: Offer; peek: Peek | null; /** a team that stays */ others: string | null; onClose: () => void; onDone: () => void }) {
   const l = useLayout();
   const info = teamInfo(offer.team);
   const board = signColours(offer.team);
   const { token, home } = useSession();
   const [name, setName] = useState(() => home?.profile.nicknameBase ?? NAMES[Date.now() % NAMES.length]);
+  // As it was when the paper came up: once it is signed the account and the garages have changed.
   const [fresh] = useState(!token);
+  const [others] = useState(had);
   const [state, setState] = useState<'open' | 'busy' | 'signed'>('open');
   const [error, setError] = useState('');
   const pen = useSharedValue(0);

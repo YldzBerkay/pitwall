@@ -4,6 +4,7 @@
  * the one question worth asking right now.
  */
 import { COMPOUNDS, isDry, lifeOf, tyreFor, tyreLoss, wearOf } from './race';
+import { ek } from './tr';
 import type { Track } from './tracks';
 import type { CarAxes, Compound, Driver, DriverPlan, LapFrame, PaceMode } from './types';
 
@@ -59,5 +60,5 @@ export function wallAsk(cars: WallCar[], frame: LapFrame, track: Track, laps: nu
   if (!tired) return null;
   const wear = wearOf(track, tired.c.axes, tired.c.driver, tired.c.pace, tired.c.tyreKnow);
   const at = (age: number) => tyreLoss(tired.t.compound, age, wear, laps / 57) * track.lapSec;
-  return { key: `lastik${tired.c.car}-${tired.row[5]}`, text: `${name(tired.c.car)}, lastiğin sonunda.`, stops: [order(tired)], yes: 'Pite gelsin', no: 'Biraz daha', cost: Math.max(0.1, Math.round((at(tired.t.age + 3) - at(tired.t.age)) * 10) / 10) };
+  return { key: `lastik${tired.c.car}-${tired.row[5]}`, text: `${ek(name(tired.c.car), 'in')} lastiği bitiyor.`, stops: [order(tired)], yes: 'Pite gelsin', no: 'Biraz daha', cost: Math.max(0.1, Math.round((at(tired.t.age + 3) - at(tired.t.age)) * 10) / 10) };
 }

@@ -48,14 +48,13 @@ function Swing({ children }: { children: React.ReactNode }) {
 }
 
 function Hung({ part, word, w }: { part?: PartKey; word?: string; w: number }) {
-  const t = useTheme();
   const v = useView();
   const still = part ? TEAM_PART[`${part}_${v.me.key}`] : undefined;
   return (
     <>
       <Hook style={{ left: w / 2 - 14 }} />
       {still ? <Image source={still} resizeMode="contain" style={{ position: 'absolute', left: w / 2 - 50, top: 25, width: 100, height: 62 }} />
-        : <Thing name="etiket" color={t.nav} width={104} height={52} style={{ position: 'absolute', left: w / 2 - 34, top: 34 }}><T c={WHITE} numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', left: 20, right: 7, top: 14, textAlign: 'center', fontFamily: F.sign, fontSize: 19, lineHeight: 26 }}>{word}</T></Thing>}
+        : <Thing name="etiket" color="#E8E5D8" width={104} height={52} style={{ position: 'absolute', left: w / 2 - 34, top: 34 }}><T c="#1B2124" numberOfLines={1} adjustsFontSizeToFit style={{ position: 'absolute', left: 20, right: 7, top: 14, textAlign: 'center', fontFamily: F.sign, fontSize: 19, lineHeight: 26 }}>{word}</T></Thing>}
     </>
   );
 }
@@ -96,15 +95,15 @@ export function Hooks() {
   const width = useColumn();
   const fresh = v.me.results.filter((r) => !r.seen).sort((a, b) => Number(b.kind === 'part') - Number(a.kind === 'part') || a.at - b.at);
   const bench = v.me.jobs.filter((j) => j.kind === 'part' || j.kind === 'future');
-  const jobs = [...bench, ...v.me.jobs.filter((j) => j.kind !== 'part' && j.kind !== 'future')];
+  const rest = v.me.jobs.filter((j) => j.kind !== 'part' && j.kind !== 'future');
   const free = v.phase === 'racing' ? Math.max(0, partSlots(v.me.facilities.factory) - bench.length) : 0;
-  const n = fresh.length + jobs.length + free;
+  const n = fresh.length + bench.length + rest.length + free;
   const w = Math.max(112, width / Math.max(1, Math.min(n, 3)));
   return (
     <View style={{ height: RAIL_H, backgroundColor: t.nav }}>
       <ScrollView horizontal showsHorizontalScrollIndicator={false} bounces={n > 3} contentContainerStyle={{ minWidth: width }}>
         {fresh.map((r) => <Finished key={r.id} r={r} w={w} onOpen={() => useDesk.setState({ sheet: { parcels: true } })} />)}
-        {jobs.map((j) => <Running key={j.id} job={j} w={w} />)}
+        {bench.map((j) => <Running key={j.id} job={j} w={w} />)}
         {Array.from({ length: free }, (_, i) => (
           <Tap key={i} accessibilityLabel="Boş tezgâh, parça yaptır" onPress={() => toBench(router, v.me)} style={{ width: w, height: RAIL_H }}>
             <Hook style={{ left: w / 2 - 14 }} />
@@ -112,6 +111,7 @@ export function Hooks() {
             <Name>Boş tezgâh</Name>
           </Tap>
         ))}
+        {rest.map((j) => <Running key={j.id} job={j} w={w} />)}
       </ScrollView>
       {/* the rail itself: two shades of the same steel */}
       <View style={{ position: 'absolute', left: 0, right: 0, top: -4, height: 8, backgroundColor: '#8E969C', pointerEvents: 'none' }}><View style={{ height: 3, backgroundColor: '#CDD3D7' }} /></View>
