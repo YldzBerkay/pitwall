@@ -23,6 +23,8 @@ export function PosChart({ s, me }: { s: RaceSummary; me: string }) {
     return d;
   };
   const special = [...s.rows.filter((q) => q.team === me), ...(s.rows[0].team === me ? [] : [s.rows[0]])];
+  // Two names side by side at the end would be written over each other.
+  const names = special.filter((q) => q.status === 'finished').sort((a, b) => a.pos - b.pos).reduce<{ q: RaceSummary['rows'][number]; top: number }[]>((a, q) => [...a, { q, top: Math.max(y(q.pos) - 8, a.length ? a[a.length - 1].top + 17 : -99) }], []);
   const marks = s.events.filter((e) => e.kind === 'sc' || e.kind === 'red' || e.kind === 'rainStart');
   return (
     <View onLayout={(e) => setW(e.nativeEvent.layout.width)} style={{ height: h }} accessible accessibilityLabel={special.map((q) => `${q.driver} ${q.grid}. başladı, ${q.pos}. bitirdi`).join('. ')}>
@@ -36,7 +38,7 @@ export function PosChart({ s, me }: { s: RaceSummary; me: string }) {
             {special.map((q) => <Circle key={q.car} cx={x(until(q))} cy={y(q.status === 'finished' ? q.pos : until(q) ? s.order[until(q) - 1].indexOf(q.car) + 1 : q.grid)} r={4} fill={q.team === me ? themeOf(me).ink : C.ink} />)}
           </Svg>
           {[1, 10, 20].map((p) => <T key={p} v="tiny" c={C.ink2} tab style={{ position: 'absolute', left: 0, top: y(p) - 8 }}>{p}</T>)}
-          {special.filter((q) => q.status === 'finished').map((q) => <T key={q.car} v="tiny" c={q.team === me ? themeOf(me).ink : C.ink} style={{ position: 'absolute', right: 0, width: 36, top: y(q.pos) - 8, fontFamily: F.tightBold, fontSize: 14.5 }}>{code(q.driver)}</T>)}
+          {names.map(({ q, top }) => <T key={q.car} v="tiny" maxFontSizeMultiplier={1.1} c={q.team === me ? themeOf(me).ink : C.ink} style={{ position: 'absolute', right: 0, width: 36, top, fontFamily: F.tightBold, fontSize: 14.5 }}>{code(q.driver)}</T>)}
         </>
       )}
     </View>

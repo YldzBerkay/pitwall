@@ -62,12 +62,12 @@ function Decisions({ rows, wet, all }: { rows: RaceResultRow[]; wet: boolean; al
   const gaps = all.filter((r) => r.gap !== null).map((r) => r.gap!);
   const place = gaps.length > 2 ? gaps[gaps.length - 1] / (gaps.length - 1) : 0;
   const lines = [['plan', 'Strateji ve lastik'], ...(wet ? [['wet', 'Yağmur lastiği']] : []), ['crew', 'Pit ekibi'], ['engine', 'Motorun yaşı']] as [keyof NonNullable<RaceResultRow['ledger']>, string][];
-  const cell = (x: number) => <T tab right c={Math.abs(x) < 0.5 ? C.ink2 : x > 0 ? C.good : C.bad} style={{ width: 82, fontFamily: F.tightBold, fontSize: 18, lineHeight: 22 }}>{Math.abs(x) < 0.05 ? '0' : `${x > 0 ? '+' : '−'}${num(Math.abs(x), 1)} sn`}</T>;
+  const cell = (x: number) => <T tab right c={Math.abs(x) < 0.5 ? C.ink2 : x > 0 ? C.good : C.bad} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ width: 78, marginLeft: 8, fontFamily: F.tightBold, fontSize: 18, lineHeight: 22 }}>{Math.abs(x) < 0.05 ? '0' : `${x > 0 ? '+' : '−'}${num(Math.abs(x), 1)} sn`}</T>;
   return (
     <Band title="Kararların ne kazandırdı">
       <View style={{ flexDirection: 'row', justifyContent: 'flex-end', paddingBottom: 6 }}>
         <T c={C.ink2} style={{ flex: 1, fontFamily: F.lean, fontSize: 16, lineHeight: 20 }}>Rakiplerin ortasına göre</T>
-        {mine.map((r) => <T key={r.car} right numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ width: 82, fontFamily: F.lean, fontSize: 16, lineHeight: 20 }}>{lastName(r.driver)}</T>)}
+        {mine.map((r) => <T key={r.car} right numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ width: 78, marginLeft: 8, fontFamily: F.lean, fontSize: 16, lineHeight: 20 }}>{lastName(r.driver)}</T>)}
       </View>
       {lines.map(([k, label]) => (
         <View key={k} accessible accessibilityLabel={`${label}: ${mine.map((r) => `${lastName(r.driver)} ${num(r.ledger![k], 1)} saniye`).join(', ')}`} style={{ flexDirection: 'row', alignItems: 'center', paddingVertical: 11, borderTopWidth: 1, borderTopColor: C.line }}>
@@ -148,7 +148,7 @@ function Result() {
       <Decisions rows={mine} wet={s.wet} all={s.rows} />
       {book.length > 0 && (
         <Band title="Kazanç" right={<T style={{ fontFamily: F.wide, fontSize: 29.5, lineHeight: 35}}>{money(total)}</T>}>
-          {book.map((q) => <View key={q.l} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 13, borderTopWidth: 1, borderTopColor: C.line }}><T numberOfLines={1} style={{ flex: 1, fontSize: 16 }}>{q.l}<T c={C.ink2} style={{ fontSize: 16 }}>{q.n}</T></T><T v="row" c={q.x < 0 ? C.bad : C.ink} style={{ fontSize: 17 }}>{num(q.x, 2)}</T></View>)}
+          {book.map((q) => <View key={q.l} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 13, borderTopWidth: 1, borderTopColor: C.line }}><T numberOfLines={2} style={{ flex: 1, fontSize: 16, lineHeight: 22 }}>{q.l}<T c={C.ink2} style={{ fontSize: 16 }}>{q.n}</T></T><T v="row" c={q.x < 0 ? C.bad : C.ink} style={{ fontSize: 17 }}>{num(q.x, 2)}</T></View>)}
           {v.me.raceAd > 0 && <Btn label={busy ? 'Açılıyor' : 'Primi büyüt: reklam izle'} note={`+${money(v.me.raceAd)}`} kind="quiet" disabled={busy || (home?.ads.left ?? 0) <= 0} onPress={() => void boost()} style={{ marginTop: 8 }} />}
         </Band>
       )}

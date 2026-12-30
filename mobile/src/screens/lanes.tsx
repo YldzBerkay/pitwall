@@ -198,9 +198,9 @@ export function SpeedLanes({ onOpen }: { onOpen: (key: string) => void }) {
                 {me && <Paint color="#FFFFFF" full />}
                 <Then after={ends} again={again}><T tab c={ink} numberOfLines={1} style={{ width: 32, textAlign: 'right', fontFamily: F.wideBold, fontSize: me ? 18 : i < 3 ? 17 : 14.5, lineHeight: 24 }}>{i + 1}</T>
                 <Move from={n > 1 ? orders[0].indexOf(key) + 1 : 0} to={i + 1} c={me ? t.on : undefined} /></Then>
-                <T c={ink} numberOfLines={1} style={{ width: 84, fontFamily: me ? F.bold : F.medium, fontSize: me ? 16.5 : 15, lineHeight: 19 }}>{teamInfo(key).short}</T>
+                <T c={ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ width: 84, fontFamily: me ? F.bold : F.medium, fontSize: me ? 16.5 : 15, lineHeight: 19 }}>{teamInfo(key).short}</T>
                 <Lane team={key} stops={v.speed[key].slice(0, n).map(x)} step={step} again={again} height={me ? mineH : h} me={me} mark />
-                <Then after={ends} again={again}><T tab right c={ink} numberOfLines={1} style={{ width: 66, fontFamily: F.tightBold, fontSize: 16, lineHeight: 22 }}>{i ? `+${num(gap, 2)} sn` : 'en hızlı'}</T></Then>
+                <Then after={ends} again={again}><T tab right c={ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ width: 68, fontFamily: F.tightBold, fontSize: 16, lineHeight: 22 }}>{i ? `+${num(gap, 2)} sn` : 'en hızlı'}</T></Then>
               </Tap>
             </Climb>
           );
