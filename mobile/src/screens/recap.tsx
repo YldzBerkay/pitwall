@@ -40,7 +40,7 @@ export function Recap() {
         <View style={{ backgroundColor: t.main, marginHorizontal: -16, paddingHorizontal: 16, paddingVertical: 14, marginBottom: 6 }}>
           <T c={t.on} style={{ fontFamily: F.medium, fontSize: 14 }}>{trackOf(raced.track).name}</T>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 16 }}>
-            {mine.map((r) => <View key={r.car}><T c={t.on} style={{ fontFamily: F.wide, fontSize: 44, lineHeight: 50, letterSpacing: -1.6 }}>{r.status === 'finished' ? `${r.pos}.` : r.status === 'mechanical' ? 'arıza' : 'kaza'}</T><T c={t.on} v="small">{lastName(r.driver)}</T></View>)}
+            {mine.map((r) => <View key={r.car}><T c={t.on} style={{ fontFamily: F.wide, fontSize: 50, lineHeight: 58}}>{r.status === 'finished' ? `${r.pos}.` : r.status === 'mechanical' ? 'arıza' : 'kaza'}</T><T c={t.on} v="small">{lastName(r.driver)}</T></View>)}
             {CAR_TOP[v.me.key] && <Image source={CAR_TOP[v.me.key]} resizeMode="contain" style={{ flex: 1, height: 58 }} />}
           </View>
         </View>

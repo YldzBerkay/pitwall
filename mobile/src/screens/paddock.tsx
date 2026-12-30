@@ -45,7 +45,7 @@ export function ChoiceCard() {
       <Bust alive id={face} team={v.me.key} width={118} height={112} style={{ position: 'absolute', right: 2 - edges.marginRight, top: 8 }} />
       <View style={{ paddingRight: 116, minHeight: 100 }}>
         <T c={t.onSecond} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18 }}>Günün kararı</T>
-        <T c={t.onSecond} accessibilityRole="header" style={{ fontFamily: F.wideBold, fontSize: 20, lineHeight: 25, letterSpacing: -0.2, paddingTop: 3 }}>{fill(q.title)}</T>
+        <T c={t.onSecond} accessibilityRole="header" style={{ fontFamily: F.wideBold, fontSize: 23, lineHeight: 27, paddingTop: 3 }}>{fill(q.title)}</T>
         <T c={t.onSecond} style={{ paddingTop: 5 }}>{done ? answerText(c, name) : fill(q.text)}</T>
       </View>
       {!done && (
@@ -53,7 +53,7 @@ export function ChoiceCard() {
           {q.answers.map((a, i) => (
             <View key={i} style={{ flex: width < 330 ? undefined : 1 }}>
               <Tap feel="light" disabled={busy} accessibilityLabel={`${a.label}: ${a.hint}`} onPress={() => void act({ do: 'choose', pick: i as 0 | 1 })} style={{ minHeight: 62, paddingHorizontal: 12, paddingVertical: 9, borderRadius: S.r, backgroundColor: C.card, justifyContent: 'center' }}>
-                <T v="h3" numberOfLines={1}>{a.label}</T><T c={C.ink2} numberOfLines={2} style={{ fontFamily: F.tight, fontSize: 14, lineHeight: 17 }}>{a.hint}</T>
+                <T v="h3" numberOfLines={1}>{a.label}</T><T c={C.ink2} numberOfLines={2} style={{ fontFamily: F.tight, fontSize: 16, lineHeight: 19 }}>{a.hint}</T>
               </Tap>
             </View>
           ))}
@@ -75,13 +75,13 @@ function Versus({ a, b, note }: { a: string; b: string; note: string }) {
     <View style={{ flex: 1, alignItems: flip ? 'flex-end' : 'flex-start' }}>
       {CAR_TOP[k] && <Image source={CAR_TOP[k]} resizeMode="contain" style={{ width: w, height: w * 0.44, transform: [{ scaleX: flip ? -1 : 1 }] }} />}
       <T c="#FFFFFF" numberOfLines={1} style={{ fontFamily: F.bold, fontSize: 15, lineHeight: 20, marginTop: 4 }}>{short(k)}</T>
-      <T c={C.asphaltInk2} numberOfLines={1} style={{ fontFamily: F.tight, fontSize: 13, lineHeight: 16 }}>{v.teams.find((q) => q.key === k)?.manager ?? 'Bot'}</T>
+      <T c={C.asphaltInk2} numberOfLines={1} style={{ fontFamily: F.tight, fontSize: 14.5, lineHeight: 17 }}>{v.teams.find((q) => q.key === k)?.manager ?? 'Bot'}</T>
     </View>
   );
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center' }} accessible accessibilityLabel={`${short(a)} ile ${short(b)}, aralarında ${x} - ${y}. ${note}`}>
       {one(a, false)}
-      <View style={{ alignItems: 'center', width: 74 }}><T c="#FFFFFF" style={{ fontFamily: F.wide, fontSize: 24, lineHeight: 28, letterSpacing: -0.6 }}>{x}-{y}</T><T c={C.asphaltInk2} center style={{ fontFamily: F.tight, fontSize: 13, lineHeight: 16 }}>{note}</T></View>
+      <View style={{ alignItems: 'center', width: 74 }}><T c="#FFFFFF" style={{ fontFamily: F.wide, fontSize: 27.5, lineHeight: 32}}>{x}-{y}</T><T c={C.asphaltInk2} center style={{ fontFamily: F.tight, fontSize: 14.5, lineHeight: 17 }}>{note}</T></View>
       {one(b, true)}
     </View>
   );
@@ -212,7 +212,7 @@ export function OfferSheet({ team, driver, onClose }: { team: string; driver: Dr
                 <Tap key={d?.id ?? 'yok'} accessibilityRole="radio" accessibilityState={{ checked: on }} accessibilityLabel={d ? `${d.name}, ${overall(d)}` : 'Yalnız para'} onPress={() => setGive(d?.id ?? null)} style={{ width: 74, height: 92, alignItems: 'center', justifyContent: 'flex-end', backgroundColor: on ? t.tint : C.card }}>
                   <Paint color={on ? t.ink : C.paint} full={on} />
                   {d ? <Bust id={d.face} team={v.me.key} width={66} height={58} /> : <View style={{ height: 58, justifyContent: 'center' }}><T v="strong">Para</T></View>}
-                  <T style={{ fontFamily: F.tightBold, fontSize: 13, lineHeight: 24 }}>{d ? `${overall(d)}, ${money(driverValue(d))}` : 'yalnız'}</T>
+                  <T style={{ fontFamily: F.tightBold, fontSize: 14.5, lineHeight: 24 }}>{d ? `${overall(d)}, ${money(driverValue(d))}` : 'yalnız'}</T>
                 </Tap>
               );
             })}
@@ -273,7 +273,7 @@ export function WireRow({ w, dark }: { w: Wire; dark?: boolean }) {
       <TeamMark team={w.from} size={26} />
       <View style={{ maxWidth: '78%', backgroundColor: me ? t.main : dark ? '#FFFFFF1F' : C.sheet, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 8 }}>
         <T c={me ? t.on : dark ? C.nightInk : C.ink} style={{ fontSize: 15, lineHeight: 20 }}>{lineText(w.key, w.to ? short(w.to) : undefined)}</T>
-        <T c={me ? t.on : dark ? C.nightInk2 : C.ink2} style={{ fontFamily: F.tight, fontSize: 12.5, lineHeight: 16 }}>{boss ?? short(w.from)}{m > 60_000 ? `, ${span(m)} önce` : ''}</T>
+        <T c={me ? t.on : dark ? C.nightInk2 : C.ink2} style={{ fontFamily: F.tight, fontSize: 14, lineHeight: 16 }}>{boss ?? short(w.from)}{m > 60_000 ? `, ${span(m)} önce` : ''}</T>
       </View>
     </Animated.View>
   );

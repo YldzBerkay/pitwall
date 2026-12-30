@@ -61,7 +61,7 @@ export interface Someone { id: string; clip?: string }
 /** More hands in a bigger garage. */
 const CREW = [0, 1, 1, 2, 3, 3];
 
-export function Stage({ team, car, sponsors, no, level, night, wet, wall, left, right, style, touch }: { left: Someone; right: Someone; wall: string; team: string; car: Car; sponsors: Partial<Record<ZoneKey, SponsorDeal>>; no: number; level: number; night: boolean; wet: boolean; style?: StyleProp<ViewStyle>; touch?: boolean }) {
+export function Stage({ team, car, sponsors, no, level, night, wet, wall, left, right, insets, style, touch }: { /** shares of the garage the words over it take */ insets?: { top: number; bottom: number; left: number; right: number }; left: Someone; right: Someone; wall: string; team: string; car: Car; sponsors: Partial<Record<ZoneKey, SponsorDeal>>; no: number; level: number; night: boolean; wet: boolean; style?: StyleProp<ViewStyle>; touch?: boolean }) {
   const page = useRef<PageHandle>(null);
   // Counts how often the page has started: the system may take it away and it comes back empty.
   const [ready, setReady] = useState(0);
@@ -72,7 +72,8 @@ export function Stage({ team, car, sponsors, no, level, night, wet, wall, left, 
   const send = (m: object) => page.current?.send(m);
   const key = JSON.stringify(message);
   const fitted = useRef(0);
-  useEffect(() => { if (ready) send({ type: 'scene', scene, garageLevel: level, time: night ? 'night' : 'day', wet, wall }); }, [ready, scene, level, night, wet, wall]);
+  const room = insets && JSON.stringify(insets);
+  useEffect(() => { if (ready) send({ type: 'scene', scene, garageLevel: level, time: night ? 'night' : 'day', wet, wall, ...(scene === 'garage' && room ? { insets: JSON.parse(room) as object } : {}) }); }, [ready, scene, level, night, wet, wall, room]);
   useEffect(() => { if (ready) send(JSON.parse(key) as object); }, [ready, key]);
   // The two who stand beside the car: the player on the left, Selin on the right.
   useEffect(() => {
@@ -91,7 +92,7 @@ export function Stage({ team, car, sponsors, no, level, night, wet, wall, left, 
     return () => sub.remove();
   }, []);
   return (
-    <View style={[{ backgroundColor: themeOf(team).main }, style]}>
+    <View style={[{ backgroundColor: themeOf(team).main, /* a finger on the garage scrolls the page under it */ pointerEvents: touch ? 'auto' : 'none' }, style]}>
       <Page
         ref={page} page={STAGE_PAGE} touch={touch} label={`${teamInfo(team).name} aracı`} style={StyleSheet.absoluteFill}
         onMessage={(m) => {

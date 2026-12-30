@@ -1,41 +1,30 @@
 import { useEffect, useState } from 'react';
 import { View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { create } from 'zustand';
 import Svg, { Path } from 'react-native-svg';
-import { APPROACH, FACILITIES, PART_LABEL, PRESENTERS, TASKS, benchPart, lastName, money, openZones, partSlots, repairCost, repairHours } from '@pitwall/shared';
-import type { Job, LeagueView } from '@pitwall/shared';
+import { FACILITIES, PRESENTERS, TASKS, lastName, money, openZones, repairCost, repairHours } from '@pitwall/shared';
 import { askForNotices } from '@/lib/notices';
-import { ENGINEER_NAME, nextMoment, nextStep } from '@/lib/next';
-import type { Step } from '@/lib/next';
 import { Bust } from '@/scene/portrait';
 import { Ballot, ChoiceCard, DuelCard, Offers } from '@/screens/paddock';
+import { Parcels } from '@/screens/parcels';
 import { PlanSheet } from '@/screens/plan-sheet';
 import { PracticeSheet } from '@/screens/practice-sheet';
 import { Recap } from '@/screens/recap';
+import { useDesk } from '@/screens/desk-store';
+import { MainButton } from '@/screens/garaj-overlay';
+import { Hooks, toBench } from '@/screens/hooks';
 import { StagePage } from '@/screens/stage-page';
-import { useStage } from '@/scene/stage';
 import { useLeague, useView } from '@/store/league';
 import { serverNow, useSession } from '@/store/session';
 import { C, F, S, useTheme } from '@/theme';
 import { Bar } from '@/ui/bits';
-import { SkipSheet, jobTitle } from '@/ui/job';
-import { Board, Kerb, Paint, Tag } from '@/ui/marks';
+import { Kerb, Tag } from '@/ui/marks';
 import { Band } from '@/ui/screen';
 import { Btn, Go, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
-import { useColumn } from '@/ui/layout';
-import { long, span, useNow } from '@/ui/time';
+import { useColumn, useLayout } from '@/ui/layout';
+import { span } from '@/ui/time';
 
-/** To the car page, on a part that can be worked on right away. */
-function toBench(router: ReturnType<typeof useRouter>, me: LeagueView['me']) {
-  const part = benchPart(me);
-  if (part) useStage.getState().show({ focus: part });
-  router.push('/arac');
-}
-
-/** What lies open on the desk: the engineer's button and the list of the day lead to the same sheets. */
-const useDesk = create<{ sheet: Step['open'] | null }>(() => ({ sheet: null }));
 function Desk() {
   const sheet = useDesk((s) => s.sheet);
   const close = () => useDesk.setState({ sheet: null });
@@ -43,35 +32,8 @@ function Desk() {
     <>
       <PlanSheet open={!!sheet && 'plan' in sheet} onClose={close} />
       <PracticeSheet session={sheet && 'session' in sheet ? sheet.session : null} onClose={close} />
+      <Parcels open={!!sheet && 'parcels' in sheet} onClose={close} />
     </>
-  );
-}
-
-function Now() {
-  const v = useView();
-  const now = useNow(1000);
-  const router = useRouter();
-  const act = useLeague((s) => s.act);
-  const busy = useLeague((s) => s.busy);
-  const step = nextStep(v, now);
-  const moment = nextMoment(v, now);
-  // Beside the board the words need a column of their own; where there is none they go under it.
-  const under = useColumn() < 370 && !!moment;
-  const go = () => {
-    if (step.act === 'stay') void act({ do: 'stay', stay: true });
-    else if (step.act === 'repair') void act({ do: 'repair', car: step.car ?? 0 });
-    else if (step.open) useDesk.setState({ sheet: step.open });
-    else if (step.part) toBench(router, v.me);
-    else if (step.to) router.push(step.to as never);
-  };
-  return (
-    <Band first style={{ paddingBottom: 20 }}>
-      <View style={{ flexDirection: under ? 'column' : 'row', gap: under ? 9 : 16, alignItems: under ? 'stretch' : 'flex-start', /* the button below keeps its place whatever she says */ minHeight: under ? 134 : 92 }}>
-        {moment && <Board title={moment.label} text={long(moment.at - now)} />}
-        <T style={{ flex: under ? undefined : 1, paddingTop: 3, fontSize: 16, lineHeight: 22 }}><T style={{ fontFamily: F.bold, fontSize: 16, lineHeight: 22 }}>{ENGINEER_NAME}: </T>{step.say}</T>
-      </View>
-      <Btn label={step.label} onPress={go} disabled={busy} style={{ marginTop: 18 }} />
-    </Band>
   );
 }
 
@@ -107,50 +69,6 @@ function Today() {
           </Tap>
         ))}
         {done.length > 0 && <View style={{ flexDirection: 'row', alignItems: 'center', gap: 8, minHeight: 44, borderTopWidth: 1, borderTopColor: C.line }}><Tick /><T v="small" c={C.ink2} style={{ fontSize: 14, flex: 1 }}>{text.charAt(0).toLocaleUpperCase('tr') + text.slice(1)} tamam</T></View>}
-      </View>
-    </Band>
-  );
-}
-
-function Bench({ job }: { job: Job }) {
-  const v = useView();
-  const now = useNow(1000);
-  const [open, setOpen] = useState(false);
-  const left = Math.max(0, job.endsAt - now);
-  return (
-    <>
-      <Tap accessibilityLabel={`${jobTitle(job, v)}, ${span(left)} kaldı`} onPress={() => setOpen(true)} style={{ height: 110, paddingHorizontal: 14, paddingTop: 15 }}>
-        <Paint color="#FFFFFF" />
-        <T v="h3" c="#FFFFFF" numberOfLines={1}>{jobTitle(job, v)}</T>
-        <T v="small" c={C.asphaltInk2} numberOfLines={1} style={{ marginBottom: 9 }}>{job.approach ? APPROACH[job.approach].label : 'Sürüyor'}</T>
-        <Kerb value={1 - left / Math.max(1, job.endsAt - job.startedAt)} height={10} dark />
-        <Tag text={left > 0 ? span(left) : 'bitti'} style={{ marginTop: 8 }} />
-      </Tap>
-      <SkipSheet job={job} open={open} onClose={() => setOpen(false)} />
-    </>
-  );
-}
-
-function Benches() {
-  const v = useView();
-  const router = useRouter();
-  const n = partSlots(v.me.facilities.factory);
-  const jobs = v.me.jobs.filter((j) => j.kind === 'part' || j.kind === 'future');
-  const rest = v.me.jobs.filter((j) => j.kind !== 'part' && j.kind !== 'future');
-  const all = [...jobs, ...rest];
-  const free = Math.max(0, n - jobs.length);
-  return (
-    <Band tone="asphalt" title="Tezgâhlar" right={v.me.queue.length ? `Sırada ${v.me.queue.map((q) => PART_LABEL[q.part].toLocaleLowerCase('tr')).join(', ')}` : undefined}>
-      <View style={{ flexDirection: 'row', flexWrap: 'wrap', gap: 14 }}>
-        {all.map((j) => <View key={j.id} style={{ width: '46%', flexGrow: 1 }}><Bench job={j} /></View>)}
-        {Array.from({ length: free }, (_, i) => (
-          <View key={i} style={{ width: '46%', flexGrow: 1 }}>
-            <Tap accessibilityLabel="Boş tezgâh, iş koy" onPress={() => toBench(router, v.me)} style={{ height: 110, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}>
-              <Paint color="#FFFFFF" />
-              <Svg width={18} height={18} viewBox="0 0 24 24"><Path d="M12 4v16M4 12h16" stroke="#FFFFFF" strokeWidth={3} /></Svg><T v="h3" c="#FFFFFF">İş koy</T>
-            </Tap>
-          </View>
-        ))}
       </View>
     </Band>
   );
@@ -197,6 +115,7 @@ export default function Garage() {
   const v = useView();
   const t = useTheme();
   const router = useRouter();
+  const { wide } = useLayout();
   const [pulling, setPulling] = useState(false);
   // A bot may have left work on the benches; only the player's own first job is worth a question.
   const jobs = v.me.started;
@@ -212,8 +131,9 @@ export default function Garage() {
   const by = news && news.by !== 'desk' ? PRESENTERS[news.by] : PRESENTERS.p1;
   return (
     <StagePage tab="garaj" pulling={pulling} onPull={() => { setPulling(true); void Promise.all([useSession.getState().refresh(), useLeague.getState().load(v.id, true)]).finally(() => setPulling(false)); }}>
+      {wide && <View style={{ backgroundColor: t.nav, paddingHorizontal: S.edge, paddingTop: 14, paddingBottom: 18 }}><MainButton /></View>}
+      <Hooks />
       <Recap />
-      <Now />
       <Desk />
       {v.phase === 'racing' && <Condition />}
       <ChoiceCard />
@@ -221,10 +141,9 @@ export default function Garage() {
       {v.vote && !v.vote.mine && <Ballot />}
       <DuelCard quiet />
       <Today />
-      {v.phase === 'racing' && <Benches />}
       {news && (
         <Tap accessibilityLabel={`Bülteni oku: ${news.title}`} onPress={() => router.push('/bulten')} style={{ height: 150, backgroundColor: t.second, overflow: 'hidden' }}>
-          <View style={{ position: 'absolute', left: S.edge, top: 0, bottom: 0, right: 142, justifyContent: 'center' }}><T v="small" style={{ fontSize: 14 }} c={t.onSecond}>{by.name}</T><T c={t.onSecond} numberOfLines={3} style={{ fontFamily: F.wideBold, fontSize: 21, lineHeight: 26, letterSpacing: -0.2, paddingTop: 4 }}>{news.title}</T></View>
+          <View style={{ position: 'absolute', left: S.edge, top: 0, bottom: 0, right: 142, justifyContent: 'center' }}><T v="small" style={{ fontSize: 14 }} c={t.onSecond}>{by.name}</T><T c={t.onSecond} numberOfLines={3} style={{ fontFamily: F.wideBold, fontSize: 24, lineHeight: 28, paddingTop: 4 }}>{news.title}</T></View>
           <Bust alive id={by.face} team={null} width={150} height={138} style={{ position: 'absolute', right: 2, bottom: 0 }} />
         </Tap>
       )}

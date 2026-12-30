@@ -95,7 +95,7 @@ function Direction({ part, lean, onLean }: { part: PartKey; lean: Lean; onLean: 
           return (
             <View key={x.r.n} style={{ flex: 1, alignItems: 'center', opacity: lean ? 1 : 0.55 }}>
               <TrackLine track={x.r.track} size={30} width={7} start={false} color={!lean || Math.abs(g) < 0.004 ? C.ink3 : g > 0 ? C.good : C.bad} />
-              <T tab c={!lean || Math.abs(g) < 0.004 ? C.ink2 : g > 0 ? C.good : C.bad} style={{ fontFamily: F.tightBold, fontSize: 13, lineHeight: 17 }}>{lean ? `${g > 0 ? '−' : '+'}${num(Math.abs(g), 2)}` : x.track.nat}</T>
+              <T tab c={!lean || Math.abs(g) < 0.004 ? C.ink2 : g > 0 ? C.good : C.bad} style={{ fontFamily: F.tightBold, fontSize: 14.5, lineHeight: 17 }}>{lean ? `${g > 0 ? '−' : '+'}${num(Math.abs(g), 2)}` : x.track.nat}</T>
             </View>
           );
         })}
@@ -124,7 +124,7 @@ function Way({ a, level, on, pick, mean, scale, goal }: { a: Approach; level: nu
           {hi > goal && <View style={{ position: 'absolute', left: pc(Math.max(lo, goal)), width: pc(hi - Math.max(lo, goal)), top: 0, bottom: 0, backgroundColor: C.good }} />}
           <View style={{ position: 'absolute', left: pc(mid), marginLeft: -1.5, top: -4, bottom: -4, width: 3, backgroundColor: C.ink }} />
         </View>
-        <T tab style={{ position: 'absolute', left: pc(mid), marginLeft: -20, width: 40, bottom: 0, textAlign: 'center', fontFamily: F.tightBold, fontSize: 15, lineHeight: 17 }}>{Math.round(mid)}</T>
+        <T tab style={{ position: 'absolute', left: pc(mid), marginLeft: -20, width: 40, bottom: 0, textAlign: 'center', fontFamily: F.tightBold, fontSize: 17, lineHeight: 20 }}>{Math.round(mid)}</T>
         {goal < scale && <Svg width={3} height="100%" style={{ position: 'absolute', left: pc(goal), top: 0 }}><SvgLine x1={1} x2={1} y1={0} y2={80} stroke={C.ink} strokeWidth={2} strokeDasharray="3 4" /></Svg>}
       </View>
       <Tag text={time} style={{ alignSelf: 'center' }} />
@@ -201,7 +201,7 @@ export default function CarScreen() {
     <StagePage tab="arac" foot={open ? <View style={{ paddingHorizontal: S.edge, paddingTop: wide ? 10 : 7, paddingBottom: 10, gap: 5 }}>{!wide && <T v="small" c={C.ink2} numberOfLines={1} style={{ fontSize: 14 }}>{x.label}{lean ? `, ${SIDE_LABEL[part][lean > 0 ? 1 : 0].toLocaleLowerCase('tr')}` : ''}: yaklaşık {Math.round(mean * ((x.lo + x.hi) / 2))} puan</T>}{go}</View> : null}>
       <Band first>
         <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', gap: 10 }}>
-          <T style={{ fontFamily: F.wideBold, fontSize: 26, lineHeight: 30, letterSpacing: -0.5 }}>{level}. seviye</T>
+          <T style={{ fontFamily: F.wideBold, fontSize: 29.5, lineHeight: 35}}>{level}. seviye</T>
           <T v="small" c={C.ink2} style={{ fontSize: 14, flexShrink: 1 }} numberOfLines={1}>{level >= MAX_LEVEL ? 'En üst seviye' : phase < 5 ? `${PHASES[Math.min(4, phase)]}: ${phase * PHASE_LEVELS + 1 - level} seviye` : 'Son evre'}</T>
         </View>
         <Ladder part={part} />
@@ -218,7 +218,7 @@ export default function CarScreen() {
       ) : open ? (
         <Ground style={{ paddingTop: 20, paddingBottom: wide ? 8 : 20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: S.edge, paddingBottom: 10 }}><T v="h2">Tezgâha iş ver</T><T v="small" c={C.ink2} style={{ fontSize: 14 }}>{full ? 'Tezgâhlar dolu' : `${free} tezgâh boş`}</T></View>
-          <View style={{ height: 22 }}>{goal < scale && <T numberOfLines={1} style={{ position: 'absolute', left: S.edge + 120, right: S.edge, fontFamily: F.tightBold, fontSize: 13.5, lineHeight: 18 }}>Beklenen puan, çizgi {level + 1}. seviye</T>}</View>
+          <View style={{ height: 22 }}>{goal < scale && <T numberOfLines={1} style={{ position: 'absolute', left: S.edge + 120, right: S.edge, fontFamily: F.tightBold, fontSize: 15.5, lineHeight: 18 }}>Beklenen puan, çizgi {level + 1}. seviye</T>}</View>
           {APPROACHES.map((a) => <Way key={a} a={a} level={level} on={way === a} pick={() => setWay(a)} mean={mean} scale={scale} goal={goal} />)}
           <T c={way === 'grey' ? C.bad : C.ink2} style={{ paddingHorizontal: S.edge, paddingVertical: 12, borderTopWidth: 1, borderTopColor: C.line }}>{x.text}{way === 'grey' ? ` Yakalanırsa puanı silinir ve ${money(GREY_FINE)} ceza gelir; toplam ihtimal %17.` : ''}</T>
           <Direction part={part} lean={lean} onLean={(l) => setLeans((q) => ({ ...q, [part]: l }))} />

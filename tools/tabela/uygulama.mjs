@@ -1,0 +1,13 @@
+// Uygulamanin tabelasi ve kancadaki parcalar. node uygulama.mjs tabela | parca [takim,takim] ; cikti raw/u_*.png, sonra uygulama.py
+import fs from 'node:fs'; import path from 'node:path'; import { fileURLToPath } from 'node:url'; const D=path.dirname(fileURLToPath(import.meta.url)), R=path.resolve(D,'../characters')+'/', W=path.resolve(D,'../car/web')+'/'; const OUT=process.env.OUT||path.join(D,'raw'); fs.mkdirSync(OUT,{recursive:true});
+const save=(n,u)=>fs.writeFileSync(`${OUT}/${n}.png`,Buffer.from(u.split(',')[1],'base64')); const what=process.argv[2];
+if(what==='tabela'){ const { serve }=await import('./serve.mjs'); const { P }=await import('./poz.mjs'); const { chrome }=await import(R+'chrome.mjs'); const { PEOPLE }=await import(R+'insanlar.mjs'); const { pose }=await import(R+'pozlar.mjs');
+ const s=await serve(); const c=await chrome(s.url+'/studio.html'); try { const p=PEOPLE.find(q=>q.id==='e1'); await c.run(`show({look:${JSON.stringify(p.look)},move:${JSON.stringify(pose(P.a.m,{}))},at:0,width:1,height:1},300,300,1)`); await c.run(fs.readFileSync(path.join(D,'esya.js'),'utf8'));
+  // iki kez cizilir: yuzu siyah ve beyaz. Farki, uygulamada takim rengine boyanan katman olur
+  for(const [k,f] of [['k','#000000'],['w','#ffffff']]){
+   save('u_tabela_'+k, await c.run(`(()=>{const T=THREE,h=.455,g=PROPS.board({face:'${f}'},{h,head:.078,bed:.212,pole:.0001});g.children.slice(-3).forEach(o=>g.remove(o));const ip=[-.33,.33].map(x=>{const m=new T.Mesh(new T.CylinderGeometry(.0045,.0045,.6,10),steelOf('#c2c8cc',.4));m.position.set(x,h/2+.29,0);return m});return shotOf([g,...ip],{y:.13,w:1.0},600,450)})()`));
+   save('u_plaka_'+k, await c.run(`shotOf([PROPS.plate('${f}',{w:.205,h:.286})],{y:0,w:.23},120,166)`)); save('u_etiket_'+k, await c.run(`shotOf([PROPS.tag('${f}',{w:.15,h:.075})],{y:0,w:.17},140,75)`)); }
+  save('u_kanca', await c.run(`shotOf([PROPS.hook()],{y:.02,w:.10},70,120)`));
+ } finally { await c.close(); s.close(); } }
+if(what==='parca'){ const { open }=await import(W+'shoot.mjs'); const { TEAMS, msg, all }=await import(W+'teams.mjs'); const only=process.argv[3]?.split(','); const s=await open({size:[390,372],dpr:1}); await s.send({type:'scene',scene:'studio'}); await s.settle(); const CAM={floor:[40,34],rearWing:[38,16],frontWing:[28,20],sidepod:[52,14],suspension:[52,18],powerUnit:[48,20]};
+ for(const t of TEAMS){ if(only&&!only.includes(t[0]))continue; for(const p of Object.keys(CAM)){ await s.send(msg(t,all(p==='floor'?5:3),{tyre:'medium',sponsors:{}})); await s.settle(90); save(`u_p_${p}_${t[0]}`, await s.page.evaluate(o=>window.__stage.snapshot(o),{transparent:true,shadow:false,only:p,camera:{az:CAM[p][0],el:CAM[p][1],fov:22},width:560,height:400})); } } await s.b.close(); }

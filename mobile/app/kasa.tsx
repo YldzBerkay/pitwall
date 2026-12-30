@@ -2,7 +2,7 @@ import { View } from 'react-native';
 import { FACILITY_LABEL, PART_LABEL, RULE_TEXT, brandOf, driverWage, money, questionOf, teamInfo } from '@pitwall/shared';
 import type { FacilityKey, Finance, PartKey, RuleKey } from '@pitwall/shared';
 import { useView } from '@/store/league';
-import { C, useTheme } from '@/theme';
+import { C, F, useTheme } from '@/theme';
 import { Empty, Head, Page, Part } from '@/ui/screen';
 import { T } from '@/ui/text';
 import { needLeague } from '@/ui/need';
@@ -31,7 +31,7 @@ function Money() {
   const fees = Object.values(v.me.sponsors).reduce((s, d) => s + (d?.fee ?? 0), 0);
   const rounds = [...new Set(v.me.finance.map((f) => f.round))];
   return (
-      <Page pad share={0.36} head={<Head title="Kasa" note="Bu para sezon sonunda sıfırlanır. Harcamaktan korkma."><T c={t.on} style={{ fontFamily: 'Archivo-WideBlack', fontSize: 46, lineHeight: 50, letterSpacing: -1.6, marginTop: 6 }}>{money(v.me.money)}</T></Head>}>
+      <Page pad share={0.36} head={<Head title="Kasa" note="Bu para sezon sonunda sıfırlanır. Harcamaktan korkma."><T c={t.on} style={{ fontFamily: F.wide, fontSize: 46, lineHeight: 50, marginTop: 6 }}>{money(v.me.money)}</T></Head>}>
         <View style={{ flexDirection: 'row', gap: 18 }}>
           <View style={{ flex: 1 }}><T v="small" c={C.ink2}>Sponsordan, yarış başına</T><T v="num" c={C.good}>+{money(fees)}</T></View>
           <View style={{ flex: 1 }}><T v="small" c={C.ink2}>Maaşlar, yarış başına</T><T v="num" c={C.bad}>−{money(wages)}</T></View>

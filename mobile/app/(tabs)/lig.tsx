@@ -33,7 +33,7 @@ function Calendar() {
         const ink = now ? t.on : C.ink;
         return (
           <View key={r.n} style={{ width: `${100 / cols}%`, flexDirection: 'row', alignItems: 'center', gap: page.wide ? 9 : 13, height: page.wide ? 58 : 68, paddingHorizontal: page.wide ? 12 : S.edge, backgroundColor: now ? t.main : C.card, borderTopWidth: i >= cols ? 1 : 0, borderTopColor: C.line }}>
-            <T c={ink} style={{ width: page.wide ? 20 : 28, fontFamily: F.wideBold, fontSize: 16 }}>{r.n}</T>
+            <T c={ink} style={{ width: page.wide ? 20 : 28, fontFamily: F.wideBold, fontSize: 18 }}>{r.n}</T>
             <TrackLine track={r.track} size={46} width={5.5} color={ink} start={false} />
             <View style={{ flex: 1 }}><T v="h3" c={ink} numberOfLines={1}>{x.name}</T><T v="small" c={now ? t.on : C.ink2} numberOfLines={1} style={{ fontSize: 14 }}>{done ? `${done.podium[0]} kazandı` : `${x.country}, ${x.laps} tur`}</T></View>
             {done ? <TeamMark team={done.teams[0]} size={28} /> : <T v="strong" c={now ? t.on : C.ink2}>{day <= 0 ? 'Bugün' : day === 1 ? 'Yarın' : `${day} gün`}</T>}
@@ -66,7 +66,7 @@ function Road() {
               <View key={r.n} style={{ width: w, height: 66, alignItems: 'center', paddingTop: 12, opacity: r.n > today ? 0.62 : 1 }}>
                 {now && <Paint color={t.on} full />}
                 <T c={t.on} style={{ fontFamily: F.wideBold, fontSize: now ? 15 : 20, lineHeight: 25 }}>{now ? word : h ? `${Math.min(...h.pos)}.` : r.n > today ? '·' : '-'}</T>
-                <T c={t.on} numberOfLines={1} style={{ fontFamily: F.tight, fontSize: 13.5, lineHeight: 17, maxWidth: w - 8 }}>{trackOf(r.track).country}</T>
+                <T c={t.on} numberOfLines={1} style={{ fontFamily: F.tight, fontSize: 15.5, lineHeight: 18, maxWidth: w - 8 }}>{trackOf(r.track).country}</T>
               </View>
             );
           })}
@@ -97,7 +97,7 @@ export default function LeagueScreen() {
     <Page tab share={SHARE} head={
       <View style={{ backgroundColor: t.main, paddingTop: page.wide ? 10 : top + 4, flexGrow: 1 }}>
         <View style={{ flexDirection: page.wide ? 'column' : 'row', alignItems: page.wide ? 'flex-start' : 'center', minHeight: 50, paddingHorizontal: S.edge, gap: page.wide ? 0 : 10 }}>
-          <T c={t.on} accessibilityRole="header" numberOfLines={1} style={{ flex: page.wide ? undefined : 1, fontFamily: F.wide, fontSize: fit(v.config.name, page.head - (page.wide ? 32 : 150), page.wide ? 24 : 27), lineHeight: 32, letterSpacing: -0.6 }}>{v.config.name}</T>
+          <T c={t.on} accessibilityRole="header" numberOfLines={1} style={{ flex: page.wide ? undefined : 1, fontFamily: F.wide, fontSize: fit(v.config.name, page.head - (page.wide ? 32 : 150), page.wide ? 24 : 27), lineHeight: 32}}>{v.config.name}</T>
           <T c={t.on} v="small" style={{ fontSize: 14 }}>{sub}</T>
         </View>
         <View style={{ marginTop: page.wide ? 4 : 0 }}><Road /></View>

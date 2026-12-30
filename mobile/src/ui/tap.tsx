@@ -62,7 +62,7 @@ export function Btn({ label, note, kind = 'main', size = 'm', icon, wide = true,
     >
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 }}>
         {icon}
-        <T c={c} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[{ flexShrink: 1 }, big ? { fontFamily: F.wideBold, fontSize: 17, lineHeight: 22, letterSpacing: -0.2 } : { fontFamily: F.bold, fontSize: 15, lineHeight: 20 }]}>{label}</T>
+        <T c={c} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={[{ flexShrink: 1 }, big ? { fontFamily: F.wideBold, fontSize: 19.5, lineHeight: 23} : { fontFamily: F.bold, fontSize: 15, lineHeight: 20 }]}>{label}</T>
       </View>
       {note ? <T c={disabled ? C.ink3 : c === C.ink ? C.ink2 : c} tab style={{ fontFamily: F.tightBold, fontSize: big ? 17 : 15, lineHeight: 21 }}>{note}</T> : wide && big ? <Go color={c} /> : null}
     </Tap>

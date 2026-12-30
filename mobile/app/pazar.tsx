@@ -57,13 +57,13 @@ function Market() {
   const name: Record<Sort, string> = { power: 'Güce göre', cheap: 'Ucuza göre', young: 'Yaşa göre' };
   return (
     <View style={{ flex: 1, backgroundColor: C.sheet }}>
-      <Page stay ground={C.card} share={0.32} head={<Head title="Pazar" right={<T tab c={t.on} style={{ fontFamily: F.tightBold, fontSize: 20 }}>{money(v.me.money)}</T>} style={{ paddingBottom: 0 }}><View style={{ marginLeft: -6, marginTop: 6 }}><PaintTabs items={[{ key: 'driver', label: 'Sürücüler' }, { key: 'staff', label: 'Teknik ekip' }]} value={tab} onChange={setTab} up={page.wide} /></View></Head>}>
+      <Page stay ground={C.card} share={0.32} head={<Head title="Pazar" right={<T tab c={t.on} style={{ fontFamily: F.tightBold, fontSize: 22.5 }}>{money(v.me.money)}</T>} style={{ paddingBottom: 0 }}><View style={{ marginLeft: -6, marginTop: 6 }}><PaintTabs items={[{ key: 'driver', label: 'Sürücüler' }, { key: 'staff', label: 'Teknik ekip' }]} value={tab} onChange={setTab} up={page.wide} /></View></Head>}>
         {tab === 'driver' && <Offers first />}
         {tab === 'driver' && mine.map((x) => (
           <View key={x.id} style={{ height: 96, backgroundColor: t.second, flexDirection: 'row', alignItems: 'center', overflow: 'hidden', borderBottomWidth: 1, borderBottomColor: t.main }}>
             <Bust id={x.person.face} team={v.me.key} width={100} height={92} style={{ alignSelf: 'flex-end' }} />
             <Tap accessibilityLabel={`${x.person.name} satışını geri çek`} disabled={busy} onPress={() => void act({ do: 'unlist', listing: x.id })} style={{ minHeight: 60, justifyContent: 'center', width: width - 226 }}><T v="h3" c={t.onSecond} numberOfLines={1}>{x.person.name}</T><T c={t.onSecond}>{money(x.price)} istedin</T><T v="strong" c={t.onSecond} style={{ textDecorationLine: 'underline' }}>Geri çek</T></Tap>
-            <View style={{ flex: 1, alignItems: 'flex-end', paddingRight: S.edge }}><T c={t.onSecond} style={{ fontFamily: F.wide, fontSize: 28, lineHeight: 32 }}>%{Math.round(saleChance(x.price, valueOfPerson(x.person), serverNow() - x.at) * 100)}</T><T v="cell" c={t.onSecond}>bir günde satılır</T></View>
+            <View style={{ flex: 1, alignItems: 'flex-end', paddingRight: S.edge }}><T c={t.onSecond} style={{ fontFamily: F.wide, fontSize: 32, lineHeight: 37 }}>%{Math.round(saleChance(x.price, valueOfPerson(x.person), serverNow() - x.at) * 100)}</T><T v="cell" c={t.onSecond}>bir günde satılır</T></View>
           </View>
         ))}
         <View style={{ backgroundColor: C.card }}>
@@ -81,9 +81,9 @@ function Market() {
                   <T v="h3" numberOfLines={1}>{x.person.name}</T>
                   <T v="small" c={C.ink2} numberOfLines={1} style={{ fontSize: 14 }}>{d ? `${d.age} yaşında${x.seller ? `, ${teamInfo(x.seller).short}` : ''}` : ROLE_LABEL[(x.person as { role: 'coach' }).role]}</T>
                   <View style={{ height: 12, backgroundColor: '#E4E5DF', marginTop: 9, width: 150 }}><View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: share(reach), backgroundColor: t.pale }} /><View style={{ position: 'absolute', left: 0, top: 0, bottom: 0, width: share(power), backgroundColor: t.ink }} /></View>
-                  <View style={{ width: 150, height: 20, marginTop: 1 }}><T tab style={{ position: 'absolute', left: share(power), marginLeft: -18, fontFamily: F.tightBold, fontSize: 15 }}>{power}</T>{reach > power + 5 && <T tab c={C.ink2} style={{ position: 'absolute', left: share(reach), marginLeft: -18, fontFamily: F.tight, fontSize: 15 }}>{reach}</T>}</View>
+                  <View style={{ width: 150, height: 20, marginTop: 1 }}><T tab style={{ position: 'absolute', left: share(power), marginLeft: -18, fontFamily: F.tightBold, fontSize: 17 }}>{power}</T>{reach > power + 5 && <T tab c={C.ink2} style={{ position: 'absolute', left: share(reach), marginLeft: -18, fontFamily: F.tight, fontSize: 17 }}>{reach}</T>}</View>
                 </View>
-                <View style={{ alignItems: 'flex-end', paddingTop: 13, paddingRight: S.edge }}><T style={{ fontFamily: F.wideBold, fontSize: 18, lineHeight: 23 }}>{money(x.price)}</T><T v="strong" c={g.c} style={{ fontSize: 14 }}>{g.text}</T></View>
+                <View style={{ alignItems: 'flex-end', paddingTop: 13, paddingRight: S.edge }}><T style={{ fontFamily: F.wideBold, fontSize: 20.5, lineHeight: 24 }}>{money(x.price)}</T><T v="strong" c={g.c} style={{ fontSize: 14 }}>{g.text}</T></View>
               </Tap>
             );
           })}

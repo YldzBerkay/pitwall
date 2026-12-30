@@ -34,7 +34,7 @@ export function PosChart({ s, me }: { s: RaceSummary; me: string }) {
             {special.map((q) => <Circle key={q.car} cx={x(q.laps)} cy={y(q.status === 'finished' ? q.pos : s.order[Math.max(0, q.laps - 2)]?.indexOf(q.car) + 1 || q.pos)} r={4} fill={q.team === me ? themeOf(me).ink : C.ink} />)}
           </Svg>
           {[1, 10, 20].map((p) => <T key={p} v="tiny" c={C.ink2} tab style={{ position: 'absolute', left: 0, top: y(p) - 8 }}>{p}</T>)}
-          {special.filter((q) => q.status === 'finished').map((q) => <T key={q.car} v="tiny" c={q.team === me ? themeOf(me).ink : C.ink} style={{ position: 'absolute', right: 0, width: 36, top: y(q.pos) - 8, fontFamily: F.tightBold, fontSize: 13 }}>{code(q.driver)}</T>)}
+          {special.filter((q) => q.status === 'finished').map((q) => <T key={q.car} v="tiny" c={q.team === me ? themeOf(me).ink : C.ink} style={{ position: 'absolute', right: 0, width: 36, top: y(q.pos) - 8, fontFamily: F.tightBold, fontSize: 14.5 }}>{code(q.driver)}</T>)}
         </>
       )}
     </View>

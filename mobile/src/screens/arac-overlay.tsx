@@ -37,7 +37,7 @@ export function CarOverlay({ height }: { height: number }) {
         <T c={t.on} style={{ fontFamily: F.medium, fontSize: 15, lineHeight: 20, paddingTop: 2 }}>{SHORT[part]}</T>
       </View>
       <View style={{ position: 'absolute', right: S.edge, top: top + 4, alignItems: 'flex-end', gap: 2, pointerEvents: 'box-none' }}>
-        <T tab c={t.on} style={{ fontFamily: F.tightBold, fontSize: 20, lineHeight: 44 }}>{money(v.me.money)}</T>
+        <T tab c={t.on} style={{ fontFamily: F.tightBold, fontSize: 22.5, lineHeight: 44 }}>{money(v.me.money)}</T>
         {part === 'rearWing' || part === 'frontWing' ? <Tap accessibilityLabel={aero === 'corner' ? 'Kanadı yatır' : 'Kanadı kaldır'} onPress={() => show({ aero: aero === 'corner' ? 'straight' : 'corner' })} style={{ minHeight: 40, paddingHorizontal: 12, borderRadius: 4, backgroundColor: '#FFFFFF', justifyContent: 'center' }}><T v="small">{aero === 'corner' ? 'Kanadı yatır' : 'Kanadı kaldır'}</T></Tap> : null}
       </View>
       {spot && <Svg width={width} height={height} style={{ position: 'absolute', left: 0, top: 0, pointerEvents: 'none' }}><Path d={`M${x0} ${rowTop}V${rowTop - 20}L${spot.x * width} ${spot.y * height}`} fill="none" stroke="#FFFFFF" strokeWidth={2.5} /><Circle cx={spot.x * width} cy={spot.y * height} r={5} fill="#FFFFFF" /></Svg>}
@@ -51,7 +51,7 @@ export function CarOverlay({ height }: { height: number }) {
               <Tap accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={`${PART_LABEL[p]}, ${v.me.car[p].level}. seviye${busy ? ', üstünde çalışılıyor' : ''}`} onPress={() => show({ focus: p })} style={{ height: ROW, alignItems: 'center', paddingTop: 10 }}>
                 {on && <View style={{ position: 'absolute', left: 2, right: 2, top: 0, bottom: 12 }}><Paint color="#FFFFFF" full /></View>}
                 {busy && <View style={{ position: 'absolute', top: 9, right: w * 0.18, width: 7, height: 7, borderRadius: 4, backgroundColor: '#FFFFFF' }} />}
-                <T c={ink} style={{ fontFamily: F.wideBold, fontSize: 20, lineHeight: 26 }}>{v.me.car[p].level}</T>
+                <T c={ink} style={{ fontFamily: F.wideBold, fontSize: 23, lineHeight: 27 }}>{v.me.car[p].level}</T>
                 <T c={ink} numberOfLines={1} style={{ fontFamily: on ? F.tightBold : F.tight, fontSize: PART_LABEL[p].length > 10 ? 11.5 : 13, letterSpacing: PART_LABEL[p].length > 10 ? -0.3 : 0, lineHeight: 18, maxWidth: w - 6 }}>{PART_LABEL[p]}</T>
               </Tap>
             </View>

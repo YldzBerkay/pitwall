@@ -31,7 +31,7 @@ export function Logo({ size }: { size: number }) {
   return (
     <View style={{ alignSelf: 'flex-start', paddingHorizontal: size * 0.26, paddingTop: size * 0.2, paddingBottom: size * 0.05 }}>
       <Paint color="#FFFFFF" w={Math.max(3, size * 0.07)} />
-      <T c="#FFFFFF" accessibilityRole="header" style={{ fontFamily: F.wide, fontSize: size, lineHeight: size * 1.08, letterSpacing: -size * 0.042 }}>Pit Wall</T>
+      <T c="#FFFFFF" accessibilityRole="header" style={{ fontFamily: F.wide, fontSize: size, lineHeight: size * 1.08}}>Pit Wall</T>
     </View>
   );
 }
@@ -81,7 +81,7 @@ export default function Start() {
   );
   const buttons = (
     <View style={{ gap: 4 }}>
-      <Animated.View key={team} entering={FadeInUp.duration(260)}><T c="#FFFFFF" style={{ fontFamily: F.wideBold, fontSize: 17, lineHeight: 23, marginBottom: 8 }}>{teamInfo(team).name} patron arıyor</T></Animated.View>
+      <Animated.View key={team} entering={FadeInUp.duration(260)}><T c="#FFFFFF" style={{ fontFamily: F.wideBold, fontSize: 19.5, lineHeight: 23, marginBottom: 8 }}>{teamInfo(team).name} patron arıyor</T></Animated.View>
       <Btn label="Oyna" note={guest ? `${guest} olarak` : undefined} disabled={busy} onPress={() => void play()} kind={t.btn === t.main ? 'main' : 'light'} />
       <View style={{ flexDirection: 'row', justifyContent: 'center', gap: l.wide ? 2 : 8 }}>{link('Deneme yarışı', () => router.push('/deneme'))}{link('Kodum var', () => setAsk('code'))}{link('Hesabım var', () => setAsk('account'))}</View>
     </View>
@@ -103,7 +103,7 @@ export default function Start() {
           </>
         )}
         <Sheet open={ask === 'code'} onClose={() => setAsk(null)} title="Lig kodu" note="Arkadaşının paylaştığı altı harf." foot={<Btn label="Ligi bul" disabled={code.trim().length !== 6} onPress={() => { setAsk(null); router.push({ pathname: '/takim-sec', params: { code: code.trim().toUpperCase() } }); }} />}>
-          <Field label="Kod" value={code} onChangeText={(x) => setCode(x.toUpperCase())} autoCapitalize="characters" autoCorrect={false} autoFocus maxLength={6} style={{ fontFamily: F.wide, fontSize: 26, letterSpacing: 3, minHeight: 62 }} />
+          <Field label="Kod" value={code} onChangeText={(x) => setCode(x.toUpperCase())} autoCapitalize="characters" autoCorrect={false} autoFocus maxLength={6} style={{ fontFamily: F.wide, fontSize: 29.5, letterSpacing: 3, minHeight: 62 }} />
         </Sheet>
         <Sheet open={ask === 'account'} onClose={() => setAsk(null)} title="Tekrar hoş geldin" note="Bağladığın e-posta ve şifreyle takımların geri gelir." foot={<Btn label={busy ? 'Açılıyor' : 'Garaja dön'} disabled={busy || !email.includes('@') || password.length < 8} onPress={() => void enter()} />}>
           <View style={{ gap: 14 }}>

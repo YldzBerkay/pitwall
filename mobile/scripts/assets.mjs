@@ -35,6 +35,10 @@ export const PEOPLE_PAGE: number = ${has('assets/stage/people.html') ? req('asse
 /** The packed pieces the live people are put together from. */
 export const PEOPLE_PART: Record<string, number> = ${map(list('assets/people', '.bin').map((f) => [f.replace('.bin', ''), req(`assets/people/${f}`)]))};
 export const PART_STILL: Record<string, ImageSourcePropType> = ${map(parts)};
+/** A part in a team's own paint, as it hangs in the garage: floor_albion. */
+export const TEAM_PART: Record<string, ImageSourcePropType> = ${map(list('assets/stage/parts/team').map((f) => [f.replace('.webp', ''), req(`assets/stage/parts/team/${f}`)]))};
+/** The things on the pit wall. The _a of each is the share of a picture that takes the team's colour. */
+export const BOARD: Record<string, ImageSourcePropType> = ${map(list('assets/board').map((f) => [f.replace('.webp', ''), req(`assets/board/${f}`)]))};
 export const GARAGE_STILL: Record<number, ImageSourcePropType> = ${map(garage)};
 /** base: not team-coloured. a, b: masks to tint with the first and second colour. s: folds and light of the cloth. */
 export interface Layers { base: ImageSourcePropType; a?: ImageSourcePropType; b?: ImageSourcePropType; s?: ImageSourcePropType }

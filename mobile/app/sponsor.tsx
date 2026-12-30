@@ -7,7 +7,7 @@ import { DEAL, ZONE, ZONES, brandOf, money, openZones } from '@pitwall/shared';
 import type { SponsorDeal, ZoneKey } from '@pitwall/shared';
 import { CAR_STILL } from '@/scene/assets';
 import { useLeague, useView } from '@/store/league';
-import { C, S, useTheme } from '@/theme';
+import { C, F, S, useTheme } from '@/theme';
 import { Slot } from '@/ui/marks';
 import { usePage } from '@/ui/layout';
 import { Head, Page, Part } from '@/ui/screen';
@@ -20,7 +20,7 @@ import { needLeague } from '@/ui/need';
 /** A brand as it looks on the bodywork. */
 export function Plate({ brand, height = 34 }: { brand: string; height?: number }) {
   const b = brandOf(brand);
-  return <View style={{ backgroundColor: b.bg, height, paddingHorizontal: 13, justifyContent: 'center', alignSelf: 'flex-start', borderWidth: b.bg === '#FFFFFF' ? 1 : 0, borderColor: C.line }}><T c={b.fg} style={{ fontFamily: 'Archivo-WideBlack', fontSize: height * 0.46, lineHeight: height * 0.62 }}>{b.name}</T></View>;
+  return <View style={{ backgroundColor: b.bg, height, paddingHorizontal: 13, justifyContent: 'center', alignSelf: 'flex-start', borderWidth: b.bg === '#FFFFFF' ? 1 : 0, borderColor: C.line }}><T c={b.fg} style={{ fontFamily: F.wide, fontSize: height * 0.46, lineHeight: height * 0.62 }}>{b.name}</T></View>;
 }
 
 function Offer({ d, onSign, busy }: { d: SponsorDeal; onSign: () => void; busy: boolean }) {

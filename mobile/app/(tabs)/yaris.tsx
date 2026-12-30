@@ -54,7 +54,7 @@ function Hero() {
         </View>
       </View>
       <View style={{ flexDirection: 'row', height: 66 }}>
-        {asks.map((a, i) => <View key={a.k} style={{ flex: Math.max(a.x, 0.17), backgroundColor: a.bg, paddingTop: 9, paddingLeft: i ? 11 : S.edge }}><T c={a.c} style={{ fontFamily: F.wideBold, fontSize: 20, lineHeight: 24 }}>%{Math.round(a.x * 100)}</T><T c={a.c} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18 }}>{a.k}</T></View>)}
+        {asks.map((a, i) => <View key={a.k} style={{ flex: Math.max(a.x, 0.17), backgroundColor: a.bg, paddingTop: 9, paddingLeft: i ? 11 : S.edge }}><T c={a.c} style={{ fontFamily: F.wideBold, fontSize: 23, lineHeight: 27 }}>%{Math.round(a.x * 100)}</T><T c={a.c} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18 }}>{a.k}</T></View>)}
       </View>
     </View>
   );
@@ -73,7 +73,7 @@ function Weather() {
     <Band style={{ flexDirection: 'row', alignItems: 'center', gap: 18, paddingTop: 18, paddingBottom: 18 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Svg width={34} height={34} viewBox="0 0 24 24">{wet ? <Path d="M12 2.5c4 5.2 6.6 8.6 6.6 12a6.6 6.6 0 0 1-13.2 0c0-3.4 2.6-6.8 6.6-12z" fill={c} /> : <><Circle cx={12} cy={12} r={5.2} fill={c} /><Path d="M12 1.5v3.4M12 19.1v3.4M1.5 12h3.4M19.1 12h3.4M4.6 4.6L7 7M17 17l2.4 2.4M4.6 19.4L7 17M17 7l2.4-2.4" stroke={c} strokeWidth={2.4} /></>}</Svg>
-        <T c={c} style={{ fontFamily: F.wide, fontSize: 38, lineHeight: 42, letterSpacing: -0.8 }}>%{rain}</T>
+        <T c={c} style={{ fontFamily: F.wide, fontSize: 43.5, lineHeight: 51}}>%{rain}</T>
       </View>
       <T style={{ flex: 1 }}>{wet ? 'Yarışta yağmur ihtimali.' : 'Yağmur ihtimali, kuru görünüyor.'} Pist {wear}, {pass}. Beklenen: bir araç ilk {raceTarget(v.me.goal)}.</T>
     </Band>

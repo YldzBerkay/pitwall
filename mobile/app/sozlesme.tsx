@@ -74,7 +74,7 @@ export default function Contract() {
         {terms.map(([k, v]) => <View key={k} style={{ flexDirection: 'row', alignItems: 'baseline', gap: 10, paddingVertical: 5, borderTopWidth: 1, borderTopColor: C.line }}><T v="small" c={C.ink2} style={{ width: 88, fontSize: 14 }}>{k}</T><T v="strong" style={{ flex: 1 }}>{v}</T></View>)}
       </View>
       <View style={{ height: 58, justifyContent: 'flex-end', borderBottomWidth: 2, borderBottomColor: C.ink }}>
-        <T c={t.ink} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.wide, fontSize: 32, lineHeight: 40, letterSpacing: -1.2, transform: [{ skewX: '-14deg' }, { rotate: '-3deg' }], marginLeft: 10, marginBottom: 4 }}>{clean || ' '}</T>
+        <T c={t.ink} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.wide, fontSize: 36.5, lineHeight: 43, transform: [{ skewX: '-14deg' }, { rotate: '-3deg' }], marginLeft: 10, marginBottom: 4 }}>{clean || ' '}</T>
       </View>
       <T v="small" c={C.ink2} style={{ marginTop: 6 }}>İmza</T>
     </View>

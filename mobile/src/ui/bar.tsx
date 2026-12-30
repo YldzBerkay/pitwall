@@ -4,8 +4,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { C, F, useTheme } from '@/theme';
 import { PlaceIcon } from './icons';
 import type { Place } from './icons';
-import { RAIL, useLayout } from './layout';
-import { Paint } from './marks';
+import { useLayout } from './layout';
 import { Tap } from './tap';
 import { T } from './text';
 
@@ -15,43 +14,24 @@ export function PlaceBar({ here, onGo, live }: { here: string; onGo: (name: Plac
   const t = useTheme();
   const { bottom } = useSafeAreaInsets();
   const l = useLayout();
-  if (l.wide) {
-    // Sideways the way stands on the left, clear of the island, under the left thumb.
+  // One dark strip in the team's colour; the place you stand in is a plate pushed into it.
+  const place = (name: Place, label: string, tall: boolean) => {
+    const on = here === name;
+    const c = on ? t.onTab : '#FFFFFF';
     return (
-      <View style={{ width: l.rail, paddingLeft: l.left, backgroundColor: C.card, borderRightWidth: 1, borderRightColor: C.line, paddingTop: Math.max(l.top, 6), paddingBottom: Math.max(l.bottom - 8, 6), justifyContent: 'space-between' }}>
-        {PLACES.map(({ name, label }) => {
-          const on = here === name;
-          const c = on ? t.ink : C.ink2;
-          return (
-            <View key={name} style={{ flex: 1, maxHeight: 84 }}>
-              <Tap accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={live && name === 'yaris' ? `${label}, yarış sürüyor` : label} onPress={() => onGo(name)} style={{ width: RAIL - 1, height: '100%', minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 3 }}>
-                {on && <View style={{ position: 'absolute', top: 6, bottom: 4, right: 5, left: 5 }}><Paint color={t.ink} full /></View>}
-                <PlaceIcon name={name} color={c} />
-                {live && name === 'yaris' && <View style={{ position: 'absolute', top: 12, right: 14, width: 10, height: 10, borderRadius: 5, backgroundColor: C.bad, borderWidth: 2, borderColor: C.card }} />}
-                <T c={c} style={{ fontFamily: on ? F.bold : F.medium, fontSize: 12.5, lineHeight: 16 }}>{label}</T>
-              </Tap>
-            </View>
-          );
-        })}
+      <View key={name} style={{ flex: 1, maxHeight: tall ? 84 : undefined }}>
+        <Tap accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={live && name === 'yaris' ? `${label}, yarış sürüyor` : label} onPress={() => onGo(name)} style={{ height: tall ? '100%' : 54, minHeight: 52, alignItems: 'center', justifyContent: 'center', gap: 1 }}>
+          {on && <View style={{ position: 'absolute', left: 4, right: 4, top: tall ? 3 : 0, bottom: tall ? 3 : 0, borderRadius: 6, backgroundColor: t.tab }} />}
+          <View><PlaceIcon name={name} color={c} hole={on ? t.tab : t.nav} size={23} /></View>
+          {live && name === 'yaris' && <View style={{ position: 'absolute', top: 5, left: '58%', width: 11, height: 11, borderRadius: 6, backgroundColor: C.bad, borderWidth: 2, borderColor: on ? t.tab : t.nav }} />}
+          <T c={c} style={{ fontFamily: F.big, fontSize: 16.5, lineHeight: 19 }}>{label}</T>
+        </Tap>
       </View>
     );
+  };
+  if (l.wide) {
+    // Sideways the way stands on the left, clear of the island, under the left thumb.
+    return <View style={{ width: l.rail, paddingLeft: l.left, backgroundColor: t.nav, paddingTop: Math.max(l.top, 6), paddingBottom: Math.max(l.bottom - 8, 6), justifyContent: 'space-between' }}>{PLACES.map(({ name, label }) => place(name, label, true))}</View>;
   }
-  return (
-    <View style={{ flexDirection: 'row', backgroundColor: C.card, borderTopWidth: 1, borderTopColor: C.line, paddingBottom: Math.max(bottom, 10), height: 50 + Math.max(bottom, 10) }}>
-      {PLACES.map(({ name, label }) => {
-        const on = here === name;
-        const c = on ? t.ink : C.ink2;
-        return (
-          <View key={name} style={{ flex: 1 }}>
-            <Tap accessibilityRole="tab" accessibilityState={{ selected: on }} accessibilityLabel={live && name === 'yaris' ? `${label}, yarış sürüyor` : label} onPress={() => onGo(name)} style={{ height: 50, alignItems: 'center', justifyContent: 'flex-end', gap: 3 }}>
-              {on && <View style={{ position: 'absolute', top: -1, width: 52, height: 14 }}><Paint color={t.ink} full /></View>}
-              <PlaceIcon name={name} color={c} />
-              {live && name === 'yaris' && <View style={{ position: 'absolute', top: 7, right: '26%', width: 10, height: 10, borderRadius: 5, backgroundColor: C.bad, borderWidth: 2, borderColor: C.card }} />}
-              <T c={c} style={{ fontFamily: on ? F.bold : F.medium, fontSize: 12.5, lineHeight: 16 }}>{label}</T>
-            </Tap>
-          </View>
-        );
-      })}
-    </View>
-  );
+  return <View style={{ flexDirection: 'row', backgroundColor: t.nav, paddingHorizontal: 5, paddingBottom: Math.max(bottom, 10), height: 58 + Math.max(bottom, 10), borderTopWidth: 1, borderTopColor: 'rgba(255,255,255,0.10)', paddingTop: 2 }}>{PLACES.map(({ name, label }) => place(name, label, false))}</View>;
 }

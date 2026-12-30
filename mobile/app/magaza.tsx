@@ -58,15 +58,15 @@ function Shop() {
   const w = (page.head - S.edge * 2 - 3 * 10) / 4;
   return (
     <Page share={0.5} head={
-      <Head title="Mağaza" close right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Coin size={24} /><T c={t.on} style={{ fontFamily: F.wideBold, fontSize: 24, lineHeight: 29 }}>{num(jeton)}</T></View>} style={{ paddingBottom: 0 }}>
+      <Head title="Mağaza" close right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Coin size={24} /><T c={t.on} style={{ fontFamily: F.wideBold, fontSize: 27.5, lineHeight: 32 }}>{num(jeton)}</T></View>} style={{ paddingBottom: 0 }}>
         <View style={{ marginHorizontal: -S.edge, paddingHorizontal: S.edge, paddingTop: 22, marginTop: 'auto' }}>
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, height: 118, backgroundColor: t.floor }} />
           <View style={{ flexDirection: 'row', gap: 10, alignItems: 'flex-end' }}>
             {PACKS.map((p, i) => (
               <Tap key={p.sku} feel="light" disabled={!!busy} accessibilityLabel={`${p.jeton} jeton, ${prices[p.sku] ?? p.tl}`} onPress={() => void pay(p.sku)} style={{ width: w, alignItems: 'center', paddingBottom: 14 }}>
                 <CoinStack n={[2, 7, 14, 27][i]} width={page.wide ? Math.min(w * 0.92, (page.height - 176) / 3.1) : w * 0.92} />
-                <T c="#FFFFFF" style={{ fontFamily: F.wideBold, fontSize: 18, lineHeight: 23, marginTop: 9 }}>{num(p.jeton)}</T>
-                <View style={{ alignSelf: 'stretch', height: 44, borderRadius: 6, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginTop: 8 }}><T tab numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.tightBold, fontSize: 17 }}>{busy === p.sku ? 'Bekle' : prices[p.sku] ?? p.tl}</T></View>
+                <T c="#FFFFFF" style={{ fontFamily: F.wideBold, fontSize: 20.5, lineHeight: 24, marginTop: 9 }}>{num(p.jeton)}</T>
+                <View style={{ alignSelf: 'stretch', height: 44, borderRadius: 6, backgroundColor: '#FFFFFF', alignItems: 'center', justifyContent: 'center', marginTop: 8 }}><T tab numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.tightBold, fontSize: 19 }}>{busy === p.sku ? 'Bekle' : prices[p.sku] ?? p.tl}</T></View>
               </Tap>
             ))}
           </View>

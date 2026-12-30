@@ -79,9 +79,9 @@ export default function Squad() {
         </View>
       </View>
       <View style={{ backgroundColor: t.second, height: 66, flexDirection: 'row', alignItems: 'center', paddingHorizontal: S.edge, gap: 8 }}>
-        <View style={{ flex: 1 }}><T c={t.onSecond} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18 }}>{a.name.split(' ')[0]}, {a.age}</T><T c={t.onSecond} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: F.wideBold, fontSize: 17.5, lineHeight: 22 }}>{lastName(a.name)}</T></View>
-        <T c={t.onSecond} style={{ fontFamily: F.wide, fontSize: 36, lineHeight: 40, letterSpacing: -1 }}>{overall(a)}</T><T c={t.onSecond} style={{ fontFamily: F.wide, fontSize: 36, lineHeight: 40, letterSpacing: -1 }}>{overall(b)}</T>
-        <View style={{ flex: 1, alignItems: 'flex-end' }}><T c={t.onSecond} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18 }}>{b.name.split(' ')[0]}, {b.age}</T><T c={t.onSecond} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: F.wideBold, fontSize: 17.5, lineHeight: 22 }}>{lastName(b.name)}</T></View>
+        <View style={{ flex: 1 }}><T c={t.onSecond} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18 }}>{a.name.split(' ')[0]}, {a.age}</T><T c={t.onSecond} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: F.wideBold, fontSize: 20, lineHeight: 23 }}>{lastName(a.name)}</T></View>
+        <T c={t.onSecond} style={{ fontFamily: F.wide, fontSize: 41, lineHeight: 48}}>{overall(a)}</T><T c={t.onSecond} style={{ fontFamily: F.wide, fontSize: 41, lineHeight: 48}}>{overall(b)}</T>
+        <View style={{ flex: 1, alignItems: 'flex-end' }}><T c={t.onSecond} style={{ fontFamily: F.medium, fontSize: 14, lineHeight: 18 }}>{b.name.split(' ')[0]}, {b.age}</T><T c={t.onSecond} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.6} style={{ fontFamily: F.wideBold, fontSize: 20, lineHeight: 23 }}>{lastName(b.name)}</T></View>
       </View>
       </>}>
       <Offers first />
@@ -95,7 +95,7 @@ export default function Squad() {
               <View key={i} style={{ flex: 1 }}>
                 <Tap accessibilityLabel={d ? `${d.name}, gücü ${overall(d)}` : 'Boş yedek yeri, pazardan sürücü al'} onPress={() => (d ? setOpen(d.id) : router.push('/pazar'))} style={{ height: 104, justifyContent: 'center' }}>
                   <Paint color="#FFFFFF" />
-                  {d ? <View style={{ flexDirection: 'row', alignItems: 'flex-end', flex: 1, paddingLeft: 6 }}><Bust id={d.face} team={v.me.key} width={70} height={88} /><View style={{ flex: 1, paddingBottom: 14, paddingLeft: 4 }}><T c="#FFFFFF" style={{ fontFamily: F.wideBold, fontSize: 19, lineHeight: 23 }}>{overall(d)}</T><T v="strong" c="#FFFFFF" numberOfLines={1}>{lastName(d.name)}</T><T v="small" c={C.asphaltInk2} numberOfLines={1}>{listed ? 'Satışta' : money(driverValue(d))}</T></View></View>
+                  {d ? <View style={{ flexDirection: 'row', alignItems: 'flex-end', flex: 1, paddingLeft: 6 }}><Bust id={d.face} team={v.me.key} width={70} height={88} /><View style={{ flex: 1, paddingBottom: 14, paddingLeft: 4 }}><T c="#FFFFFF" style={{ fontFamily: F.wideBold, fontSize: 21.5, lineHeight: 25 }}>{overall(d)}</T><T v="strong" c="#FFFFFF" numberOfLines={1}>{lastName(d.name)}</T><T v="small" c={C.asphaltInk2} numberOfLines={1}>{listed ? 'Satışta' : money(driverValue(d))}</T></View></View>
                     : <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8 }}><Add /><T v="h3" c="#FFFFFF">Sürücü al</T></View>}
                 </Tap>
               </View>
@@ -111,7 +111,7 @@ export default function Squad() {
                 <Tap accessibilityLabel={`${ROLE_LABEL[r]}: ${s ? `${s.name}, ${s.skill}` : 'boş'}`} onPress={() => setRole(r)} style={{ alignItems: 'center' }}>
                   <View style={{ alignSelf: 'stretch', height: 70, alignItems: 'center', justifyContent: s ? 'flex-end' : 'center' }}><Paint color="#FFFFFF" />{s ? <Bust id={s.face} team={v.me.key} width={72} height={62} /> : <Add />}</View>
                   <T c="#FFFFFF" style={{ fontFamily: F.wideBold, fontSize: s ? 18 : 15, lineHeight: 24, marginTop: 4 }}>{s ? s.skill : 'Ekle'}</T>
-                  <T c={C.asphaltInk2} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.tight, fontSize: 13, lineHeight: 17 }}>{ROLE_LABEL[r]}</T>
+                  <T c={C.asphaltInk2} numberOfLines={1} adjustsFontSizeToFit style={{ fontFamily: F.tight, fontSize: 14.5, lineHeight: 17 }}>{ROLE_LABEL[r]}</T>
                 </Tap>
               </View>
             );

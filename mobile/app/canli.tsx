@@ -100,18 +100,18 @@ function Command({ car, live, frame }: { car: 0 | 1; live: LiveView; frame: LapF
     setPit(false);
     if (await send({ do: 'call', car, compound: c })) setCalled({ tyre: c, stops });
   };
-  const wide = { fontFamily: F.wideBold, fontSize: 18, lineHeight: 24, letterSpacing: -0.2, color: t.on };
-  const fact = { fontFamily: F.tight, fontSize: 17, lineHeight: 22, color: t.on };
+  const wide = { fontFamily: F.wideBold, fontSize: 20.5, lineHeight: 24, color: t.on };
+  const fact = { fontFamily: F.tight, fontSize: 19, lineHeight: 22, color: t.on };
   return (
     <View style={{ gap: 6 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', height: 30 }}>
         <View style={{ width: 44, height: 28, marginRight: 10, alignItems: 'center', paddingTop: 3 }}><Paint color={t.on} full /><T style={{ ...wide, fontSize: 19 }}>{i >= 0 && !out ? i + 1 : ''}</T></View>
-        <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[wide, side ? { fontFamily: F.tightBold, fontSize: 21, letterSpacing: 0 } : null, { flex: 1, marginRight: 8 }]}>{lastName(mine.driver)}</T>
+        <T numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={[wide, side ? { fontFamily: F.tightBold, fontSize: 23.5, letterSpacing: 0 } : null, { flex: 1, marginRight: 8 }]}>{lastName(mine.driver)}</T>
         {row && !out ? <><T tab style={{ ...fact, marginRight: 13 }}>{i === 0 ? 'Lider' : `+${num(row[1], 1)}`}</T><Tyre c={COMPOUNDS[row[3]]} size={23} /><T tab style={{ ...fact, marginLeft: 6 }}>{row[4]} tur</T></> : out ? <T style={fact}>Yarış dışı</T> : null}
       </View>
       {out ? <View style={{ height: 44, justifyContent: 'center' }}><T c={t.onSoft}>{row![6] === 2 ? 'Arabayı kenara çekti.' : 'Kaza yaptı, sürücü iyi.'}</T></View> : pit ? (
         <View style={{ flexDirection: 'row', gap: 6, height: 52 }}>
-          {COMPOUNDS.map((c) => <View key={c} style={{ flex: 1 }}><Tap feel="light" accessibilityLabel={`${lastName(mine.driver)} pite, ${COMPOUND_LABEL[c]} lastik`} onPress={() => void call(c)} style={{ height: 52, borderRadius: 6, backgroundColor: t.deep, alignItems: 'center', justifyContent: 'center', gap: 2 }}><Tyre c={c} size={24} /><T c="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: F.tight, fontSize: 13, lineHeight: 16, paddingHorizontal: 2 }}>{COMPOUND_LABEL[c]}</T></Tap></View>)}
+          {COMPOUNDS.map((c) => <View key={c} style={{ flex: 1 }}><Tap feel="light" accessibilityLabel={`${lastName(mine.driver)} pite, ${COMPOUND_LABEL[c]} lastik`} onPress={() => void call(c)} style={{ height: 52, borderRadius: 6, backgroundColor: t.deep, alignItems: 'center', justifyContent: 'center', gap: 2 }}><Tyre c={c} size={24} /><T c="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.7} style={{ fontFamily: F.tight, fontSize: 14.5, lineHeight: 17, paddingHorizontal: 2 }}>{COMPOUND_LABEL[c]}</T></Tap></View>)}
           <Tap accessibilityLabel="Vazgeç" onPress={() => setPit(false)} style={{ width: 44, height: 52, alignItems: 'center', justifyContent: 'center' }}><Svg width={22} height={22} viewBox="0 0 24 24"><Path d="M5 5l14 14M19 5L5 19" stroke={t.on} strokeWidth={3} /></Svg></Tap>
         </View>
       ) : (
@@ -225,10 +225,10 @@ function Live() {
   /** The wire over the race: the newest word, who is there, and a button to answer. */
   const radio = (
     <View style={{ borderTopWidth: 1, borderTopColor: t.night3, paddingTop: 6, paddingRight: 12, paddingBottom: wide ? 8 : 0, gap: 2 }}>
-      {foe && best(v.me.key) > 0 && best(foe) > 0 ? <T c={best(v.me.key) < best(foe) ? C.up : C.down} style={{ fontFamily: F.tightBold, fontSize: 14, lineHeight: 18 }}>Düello, {teamInfo(foe).short}: {best(v.me.key)}. ve {best(foe)}.</T> : null}
+      {foe && best(v.me.key) > 0 && best(foe) > 0 ? <T c={best(v.me.key) < best(foe) ? C.up : C.down} style={{ fontFamily: F.tightBold, fontSize: 16, lineHeight: 19 }}>Düello, {teamInfo(foe).short}: {best(v.me.key)}. ve {best(foe)}.</T> : null}
       {live.wire[0] ? <WireRow w={live.wire[0]} dark /> : null}
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6, minHeight: 44 }}>
-        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 }} accessible accessibilityLabel={others.length ? `${others.map((k) => teamInfo(k).short).join(', ')} de izliyor` : 'Şu an tek başına izliyorsun'}>{others.slice(0, 5).map((k) => <TeamMark key={k} team={k} size={18} />)}<T c={C.nightInk2} numberOfLines={1} style={{ fontFamily: F.tight, fontSize: 13, flexShrink: 1 }}>{others.length ? 'izliyor' : 'yalnız sen'}</T></View>
+        <View style={{ flex: 1, flexDirection: 'row', alignItems: 'center', gap: 5 }} accessible accessibilityLabel={others.length ? `${others.map((k) => teamInfo(k).short).join(', ')} de izliyor` : 'Şu an tek başına izliyorsun'}>{others.slice(0, 5).map((k) => <TeamMark key={k} team={k} size={18} />)}<T c={C.nightInk2} numberOfLines={1} style={{ fontFamily: F.tight, fontSize: 14.5, flexShrink: 1 }}>{others.length ? 'izliyor' : 'yalnız sen'}</T></View>
         <Tap accessibilityLabel="Telsizden konuş" onPress={() => setTalk(true)} style={{ height: 40, paddingHorizontal: 14, borderRadius: 6, backgroundColor: t.night3, justifyContent: 'center' }}><T v="strong" c={C.nightInk}>Telsiz</T></Tap>
       </View>
     </View>

@@ -11,6 +11,8 @@ import type { LeagueView } from './view';
 
 export interface Step {
   say: string;
+  /** The same in one short line, for the board over the car. */
+  brief: string;
   label: string;
   /** Where the button leads, or the move it makes. */
   to?: string;
@@ -20,7 +22,7 @@ export interface Step {
   /** The part the car page should open on. */
   part?: PartKey;
   /** What it opens on the spot, in the garage. */
-  open?: { plan: true } | { session: 0 | 1 | 2 };
+  open?: { plan: true } | { session: 0 | 1 | 2 } | { parcels: true };
 }
 const low = (s: string) => s.toLocaleLowerCase('tr');
 
@@ -35,33 +37,38 @@ export function nextStep(v: LeagueView, now: number): Step {
   const round = v.rounds[v.round - 1];
   const track = trackOf(round.track);
   const free = partSlots(me.facilities.factory) - me.jobs.filter((j) => j.kind === 'part' || j.kind === 'future').length;
-  if (v.phase === 'break') return { say: me.stay ? 'Güzel, yeni sezonda da beraberiz. Çizim masası şimdiden dolu.' : 'Sezon bitti, kupa verildi. Aynı garajda bir sezon daha var mısın?', label: 'Törene git', to: '/toren' };
-  if (v.step === 2) return { say: now < (v.race?.startAt ?? 0) ? 'Formasyon turu dönülüyor. Kulaklığını tak.' : 'Yarış sürüyor! Pit duvarında yerin hazır.', label: 'Pit duvarına geç', to: '/canli' };
-  if (v.step === 1) return { say: 'Izgara belli oldu. Araçlar mühürlü ama stratejiyi hâlâ değiştirebilirsin.', label: 'Izgaraya bak', to: '/yaris' };
+  if (v.phase === 'break') return { say: me.stay ? 'Güzel, yeni sezonda da beraberiz. Çizim masası şimdiden dolu.' : 'Sezon bitti, kupa verildi. Aynı garajda bir sezon daha var mısın?', brief: me.stay ? 'Yeni sezonda da beraberiz.' : 'Bir sezon daha var mısın?', label: 'Törene git', to: '/toren' };
+  if (v.step === 2) return { say: now < (v.race?.startAt ?? 0) ? 'Formasyon turu dönülüyor. Kulaklığını tak.' : 'Yarış sürüyor! Pit duvarında yerin hazır.', brief: now < (v.race?.startAt ?? 0) ? 'Formasyon turu, kulaklığını tak.' : 'Yarış sürüyor, yerin hazır.', label: 'Pit duvarına geç', to: '/canli' };
+  const done = me.results.filter((x) => !x.seen);
+  if (done.length) {
+    const one = done.length === 1 && done[0].kind === 'part' ? PART_LABEL[done[0].part!] : null;
+    return { say: one ? `${one} bitti, kancada seni bekliyor.` : done.length === 1 ? 'Bir iş bitti, sonucuna bakalım.' : `${done.length} iş bitti. Aç, bakalım ne çıkmış.`, brief: one ? `${one} bitti. Sen aç.` : done.length === 1 ? 'Bir iş bitti. Sen aç.' : `${done.length} iş bitti. Sen aç.`, label: done.length === 1 ? 'Biten işi aç' : 'Biten işleri aç', open: { parcels: true } };
+  }
+  if (v.step === 1) return { say: 'Izgara belli oldu. Araba bu hâliyle yarışacak, stratejiyi hâlâ değiştirebilirsin.', brief: 'Izgara belli. Plan hâlâ değişebilir.', label: 'Izgaraya bak', to: '/yaris' };
   const offer = v.bids.find((b) => b.to === me.key);
-  if (offer) return { say: `${teamInfo(offer.from).short} sürücümüz için teklif yolladı. Masanda duruyor.`, label: 'Teklife bak', to: '/kadro' };
+  if (offer) return { say: `${teamInfo(offer.from).short} sürücümüz için teklif yolladı. Masanda duruyor.`, brief: `${teamInfo(offer.from).short} sürücümüzü istiyor.`, label: 'Teklife bak', to: '/kadro' };
   const dare = v.duels.find((d) => d.state === 'asked' && d.b === me.key);
-  if (dare) return { say: `${teamInfo(dare.a).short} bize meydan okuyor. Ne diyoruz?`, label: 'Meydan okumaya bak', to: '/lig?tab=paddock' };
+  if (dare) return { say: `${teamInfo(dare.a).short} bize meydan okuyor. Ne diyoruz?`, brief: `${teamInfo(dare.a).short} bize meydan okuyor.`, label: 'Meydan okumaya bak', to: '/lig?tab=paddock' };
   const hurt = me.condition.findIndex((c, i) => c < 72 && me.money >= repairCost(c) && !me.jobs.some((j) => j.kind === 'repair' && j.car === i));
-  if (hurt >= 0) return { say: `${hurt + 1}. araç hırpalanmış: ${me.condition[hurt]}/100. Böyle hem yavaş hem kırılgan.`, label: `${hurt + 1}. aracı onar`, act: 'repair', car: hurt as 0 | 1 };
+  if (hurt >= 0) return { say: `${hurt + 1}. araç hırpalanmış: ${me.condition[hurt]}/100. Böyle hem yavaş hem kırılgan.`, brief: `${hurt + 1}. araç hırpalanmış: ${me.condition[hurt]}/100.`, label: `${hurt + 1}. aracı onar`, act: 'repair', car: hurt as 0 | 1 };
   const left = round.qualiAt - now;
   if (left < 3.2 * 3_600_000 && !me.plan.own) {
     const wet = round.rainChance > 0.45 ? ` Yağmur ihtimali yüzde ${Math.round(round.rainChance * 100)}.` : '';
-    return { say: `Sıralamaya ${span(left)} var ve planı daha onaylamadın.${wet}`, label: 'Yarış planına bak', open: { plan: true } };
+    return { say: `Sıralamaya ${span(left)} var ve planı daha onaylamadın.${wet}`, brief: wet ? `Plan onaysız, yağmur ihtimali %${Math.round(round.rainChance * 100)}.` : 'Yarış planı onayını bekliyor.', label: 'Yarış planına bak', open: { plan: true } };
   }
   const tiredEngine = me.engines.findIndex((h, i) => h < 26 && me.spares[i] > 0);
-  if (tiredEngine >= 0) return { say: `${tiredEngine + 1}. aracın motoru yorgun: %${Math.round(me.engines[tiredEngine])}. Rafta yenisi var.`, label: 'Motorlara bak', to: '/arac' };
+  if (tiredEngine >= 0) return { say: `${tiredEngine + 1}. aracın motoru yorgun: %${Math.round(me.engines[tiredEngine])}. Rafta yenisi var.`, brief: `${tiredEngine + 1}. motor yorgun, rafta yenisi var.`, label: 'Motorlara bak', to: '/arac' };
   const session = round.practice.findIndex((at, i) => now >= at && !me.knowledge.runs.some((r) => r.session === i));
-  if (session >= 0) return { say: `${session + 1}. antrenman açık. ${session === 0 ? `${track.name} için ayar aramaya başlayalım.` : trustOf(me.car) < 60 ? 'Yeni parçalar daha yol görmedi, bir parça denemesi iyi olur.' : 'Biraz daha veri işimize yarar.'}`, label: `${session + 1}. seansa çık`, open: { session: session as 0 | 1 | 2 } };
+  if (session >= 0) return { say: `${session + 1}. antrenman açık. ${session === 0 ? `${track.name} için ayar aramaya başlayalım.` : trustOf(me.car) < 60 ? 'Yeni parçalar daha yol görmedi, bir parça denemesi iyi olur.' : 'Biraz daha veri işimize yarar.'}`, brief: `${session + 1}. antrenman açık, ${session === 0 ? 'ayar arayalım' : trustOf(me.car) < 60 ? 'parçaları deneyelim' : 'veri toplayalım'}.`, label: `${session + 1}. seansa çık`, open: { session: session as 0 | 1 | 2 } };
   const next = benchPart(me);
   if (free > 0 && next) {
-    if (me.money > partCost(me.car[next].level, 'bold')) return { say: free > 1 ? 'Tezgâhlar boş duruyor. Boş tezgâh, rakibe hediyedir.' : 'Bir tezgâh boş. Oraya da bir iş koyalım.', label: 'Parça işi başlat', to: '/arac', part: next };
+    if (me.money > partCost(me.car[next].level, 'bold')) return { say: free > 1 ? 'Tezgâhlar boş duruyor. Boş tezgâh, rakibe hediyedir.' : 'Bir tezgâh boş. Oraya da bir iş koyalım.', brief: free > 1 ? 'Tezgâhlar boş, iş koyalım.' : 'Bir tezgâh boş, iş koyalım.', label: 'Parça işi başlat', to: '/arac', part: next };
   }
-  if (!me.plan.own) return { say: `${track.country} için ilk fikirlerim hazır. Bir göz at.`, label: 'Yarış planına bak', open: { plan: true } };
+  if (!me.plan.own) return { say: `${track.country} için ilk fikirlerim hazır. Bir göz at.`, brief: `${track.country} için planım hazır.`, label: 'Yarış planına bak', open: { plan: true } };
   const tired = me.drivers.find((d) => me.seats.includes(d.id) && d.energy > 80 && !me.jobs.some((j) => j.driverId === d.id) && d.potential > overall(d));
-  if (tired && !me.tasks.includes('train')) return { say: `${tired.name.split(' ')[0]} dinç görünüyor. Bugün çalıştırmak için iyi gün.`, label: 'Sürücüyü çalıştır', to: '/kadro' };
+  if (tired && !me.tasks.includes('train')) return { say: `${tired.name.split(' ')[0]} dinç görünüyor. Bugün çalıştırmak için iyi gün.`, brief: `${tired.name.split(' ')[0]} dinç, bugün çalışsın.`, label: 'Sürücüyü çalıştır', to: '/kadro' };
   const soon = me.jobs.slice().sort((a, b) => a.endsAt - b.endsAt)[0];
-  return { say: soon ? `Her şey yolunda. ${soon.kind === 'part' ? `${PART_LABEL[soon.part!]}` : 'Sıradaki iş'} ${span(soon.endsAt - now)} sonra biter, o zaman uğra.` : 'Her şey yolunda. Akşama yarışta görüşürüz.', label: 'Bülteni oku', to: '/bulten' };
+  return { say: soon ? `Her şey yolunda. ${soon.kind === 'part' ? `${PART_LABEL[soon.part!]}` : 'Sıradaki iş'} ${span(soon.endsAt - now)} sonra biter, o zaman uğra.` : 'Her şey yolunda. Akşama yarışta görüşürüz.', brief: soon ? `${soon.kind === 'part' ? PART_LABEL[soon.part!] : 'Sıradaki iş'} ${span(soon.endsAt - now)} sonra biter.` : 'Akşama yarışta görüşürüz.', label: 'Bülteni oku', to: '/bulten' };
 }
 
 /** The moment everything is counting down to. */

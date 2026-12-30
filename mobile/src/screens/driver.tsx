@@ -5,7 +5,7 @@ import { SKILLS, SKILL_LABEL, TRAIN_ENERGY, TRAIN_HOURS, driverValue, money, num
 import type { Driver, SkillKey } from '@pitwall/shared';
 import { Face, Person } from '@/scene/portrait';
 import { useLeague, useView } from '@/store/league';
-import { C, S, useTheme } from '@/theme';
+import { C, F, S, useTheme } from '@/theme';
 import { blend } from '@/theme/color';
 import { Bar, Line } from '@/ui/bits';
 import { Sheet } from '@/ui/sheet';
@@ -42,7 +42,7 @@ export function SeatCard({ d, onOpen }: { d: Driver; onOpen: () => void }) {
         <View>
           <View style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 8 }}>
             <T v="h2" numberOfLines={2} style={{ flex: 1 }}>{d.name}</T>
-            <T style={{ fontFamily: 'Archivo-WideBlack', fontSize: 30, lineHeight: 32, color: t.ink }}>{overall(d)}</T>
+            <T style={{ fontFamily: F.wide, fontSize: 30, lineHeight: 32, color: t.ink }}>{overall(d)}</T>
           </View>
           <T v="small" c={C.ink2}>{d.age} yaş, {d.stats.points} puan</T>
         </View>

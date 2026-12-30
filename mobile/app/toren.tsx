@@ -21,7 +21,7 @@ function Champion({ team, boss, points }: { team: string; boss: string | null; p
   return (
     <View style={{ alignItems: 'center', paddingTop: 10, paddingBottom: 18, flexGrow: 1, justifyContent: 'center' }}>
       <T c={t.on} style={{ fontFamily: F.medium, fontSize: 16 }}>Şampiyon</T>
-      <Animated.View entering={ZoomIn.duration(420)}><T center c={t.on} style={{ fontFamily: F.wide, fontSize: 40, lineHeight: 46, letterSpacing: -1.4 }}>{teamInfo(team).short}</T></Animated.View>
+      <Animated.View entering={ZoomIn.duration(420)}><T center c={t.on} style={{ fontFamily: F.wide, fontSize: 45.5, lineHeight: 53}}>{teamInfo(team).short}</T></Animated.View>
       {CAR_TOP[team] && <Image source={CAR_TOP[team]} resizeMode="contain" style={{ width: w, height: w * 0.45, marginVertical: 10 }} />}
       <T c={t.on} v="strong">{boss ?? 'Bot yönetimi'}, {num(points)} puan</T>
     </View>

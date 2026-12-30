@@ -7,13 +7,15 @@ import { useEffect } from 'react';
 import { StyleSheet, View } from 'react-native';
 import Animated, { makeMutable, useAnimatedStyle } from 'react-native-reanimated';
 import { useIsFocused } from 'expo-router';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Stage, garageLevel, useStage } from '@/scene/stage';
 import { starterOf } from '@/scene/avatar';
 import { serverNow, useSession } from '@/store/session';
 import { useView } from '@/store/league';
 import { ColumnContext, columnsOf, useLayout } from '@/ui/layout';
 import { CarOverlay } from './arac-overlay';
-import { GarageOverlay } from './garaj-overlay';
+import { GarageOverlay, garageRoom } from './garaj-overlay';
+import { RAIL_H } from './hooks';
 
 /** How far the page on the screen has been scrolled. */
 export const stageScroll = makeMutable(0);
@@ -21,8 +23,10 @@ export interface StageBox { wide: boolean; left: number; width: number; height: 
 export function useStageBox(tab: 'garaj' | 'arac'): StageBox {
   const l = useLayout();
   if (l.wide) return { wide: true, left: l.rail, width: columnsOf(l, true, STAGE_SHARE).head, height: l.height };
-  return { wide: false, left: 0, width: l.width, height: Math.round(tab === 'garaj' ? Math.min(500, Math.max(400, l.height * 0.535)) : Math.min(410, Math.max(330, l.height * 0.44))) };
+  return { wide: false, left: 0, width: l.width, height: Math.round(tab === 'garaj' ? Math.max(430, l.height - BAR - Math.max(l.bottom, 10) - RAIL_H) : Math.min(410, Math.max(330, l.height * 0.44))) };
 }
+/** Height of the way between the places, the home indicator's strip not counted. */
+export const BAR = 58;
 /** Sideways the scene takes a little more than half of what the rail leaves. */
 export const STAGE_SHARE = 0.52;
 
@@ -34,6 +38,7 @@ export function StageLayer({ tab }: { tab: string | undefined }) {
   const studio = useStageBox('arac');
   const box = tab === 'arac' ? studio : garage;
   const h = box.height;
+  const room = garageRoom(garage.width, garage.height, Math.max(useSafeAreaInsets().top, 6));
   const move = useAnimatedStyle(() => ({ transform: [{ translateY: -Math.min(Math.max(stageScroll.value, -60), h) }] }));
   useEffect(() => {
     if (here) useStage.getState().show({ scene: tab === 'garaj' ? 'garage' : 'studio', ...(tab === 'garaj' ? { focus: null } : {}) });
@@ -48,7 +53,7 @@ export function StageLayer({ tab }: { tab: string | undefined }) {
   const no = v.me.drivers.find((d) => d.id === v.me.seats[0])?.no ?? 1;
   return (
     <Animated.View style={[{ position: 'absolute', top: 0, left: box.left, width: box.width, height: h, overflow: 'hidden', pointerEvents: here ? 'box-none' : 'none' }, !here && { opacity: 0, top: -4000 }, move]}>
-      <Stage team={v.me.key} car={v.me.car} sponsors={v.me.sponsors} no={no} level={garageLevel(v.me.facilities)} night={hour >= 19 || hour < 7} wet={round.rainChance > 0.55 && v.step > 0} left={{ id: starterOf(look) }} right={{ id: 'e1', clip: mood }} wall={String(v.table.indexOf(v.me.key) + 1)} touch={tab === 'arac'} style={StyleSheet.absoluteFill} />
+      <Stage team={v.me.key} car={v.me.car} sponsors={v.me.sponsors} no={no} level={garageLevel(v.me.facilities)} night={hour >= 19 || hour < 7} wet={round.rainChance > 0.55 && v.step > 0} left={{ id: starterOf(look) }} right={{ id: 'e1', clip: mood }} wall="" insets={tab === 'garaj' ? { top: room.top, bottom: room.bottom, left: 0, right: 0 } : undefined} touch={tab === 'arac'} style={StyleSheet.absoluteFill} />
       <View style={[StyleSheet.absoluteFill, { pointerEvents: 'box-none' }]}><ColumnContext.Provider value={{ side: 'head', width: box.width }}>{tab === 'garaj' ? <GarageOverlay height={h} /> : tab === 'arac' ? <CarOverlay height={h} /> : null}</ColumnContext.Provider></View>
     </Animated.View>
   );

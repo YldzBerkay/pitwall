@@ -29,7 +29,7 @@ function before(v: LeagueView): Map<string, { place: number; points: number }> {
 export function Move({ from, to, c }: { from: number; to: number; c?: string }) {
   const n = from ? from - to : 0;
   if (!n) return <View style={{ width: 26 }} />;
-  return <T tab center c={c ?? (n > 0 ? C.good : C.bad)} accessibilityLabel={n > 0 ? `${n} sıra yükseldi` : `${-n} sıra düştü`} style={{ width: 26, fontFamily: F.tightBold, fontSize: 13, lineHeight: 18 }}>{n > 0 ? '▲' : '▼'}{Math.abs(n)}</T>;
+  return <T tab center c={c ?? (n > 0 ? C.good : C.bad)} accessibilityLabel={n > 0 ? `${n} sıra yükseldi` : `${-n} sıra düştü`} style={{ width: 26, fontFamily: F.tightBold, fontSize: 14.5, lineHeight: 18 }}>{n > 0 ? '▲' : '▼'}{Math.abs(n)}</T>;
 }
 
 /** One lane. The car drives from where it stood to where it stands, once. */
@@ -85,7 +85,7 @@ export function TeamLanes({ onOpen }: { onOpen: (key: string) => void }) {
                 {(!l.wide || h >= 36 || me) && <T c={me ? t.on : C.ink2} numberOfLines={1} style={{ fontFamily: x.manager ? F.tightBold : F.tight, fontSize: 12.5, lineHeight: 15 }}>{x.manager ?? 'Bot'}</T>}
               </View>
               <Lane team={key} from={(b?.points ?? 0) / topWas} to={x.points / top} height={me ? mineH : h} me={me} />
-              {l.wide && width > 430 && <T tab right c={me ? t.on : C.ink2} style={{ width: 44, fontFamily: F.tight, fontSize: 14 }}>{ahead ? `−${ahead}` : ''}</T>}
+              {l.wide && width > 430 && <T tab right c={me ? t.on : C.ink2} style={{ width: 44, fontFamily: F.tight, fontSize: 16 }}>{ahead ? `−${ahead}` : ''}</T>}
               <T tab right c={ink} style={{ width: 44, fontFamily: F.tightBold, fontSize: me ? 23 : 19, lineHeight: 26 }}>{x.points}</T>
             </Tap>
             {i + 1 === goal && i < 10 && <GoalLine text="Hedefin" />}
@@ -102,7 +102,7 @@ function GoalLine({ text }: { text: string }) {
   return (
     <View style={{ flexDirection: 'row', alignItems: 'center', height: 15 }} accessible accessibilityLabel="Hedefin bu çizginin üstü">
       <Kerb value={1} height={8} style={{ flex: 1 }} />
-      <T c={t.ink} style={{ fontFamily: F.tightBold, fontSize: 12.5, lineHeight: 15, paddingHorizontal: 8 }}>{text}</T>
+      <T c={t.ink} style={{ fontFamily: F.tightBold, fontSize: 14, lineHeight: 16, paddingHorizontal: 8 }}>{text}</T>
     </View>
   );
 }
@@ -125,10 +125,10 @@ export function DriverLanes() {
             <T tab c={me ? t.on : C.ink} style={{ width: 26, textAlign: 'right', fontFamily: F.wideBold, fontSize: i < 3 ? 17 : 14.5 }}>{i + 1}</T>
             <Face id={d.face} team={team} size={h - 10} />
             <View style={{ flex: 1, gap: 4 }}>
-              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}><T c={me ? t.on : C.ink} numberOfLines={1} style={{ flexShrink: 1, fontFamily: me ? F.bold : F.medium, fontSize: 15, lineHeight: 18 }}>{d.name}</T><T c={me ? t.on : C.ink2} numberOfLines={1} style={{ fontFamily: F.tight, fontSize: 12.5, lineHeight: 15 }}>{wins ? `${wins} galibiyet` : podiums ? `${podiums} podyum` : ''}</T></View>
+              <View style={{ flexDirection: 'row', alignItems: 'baseline', gap: 8 }}><T c={me ? t.on : C.ink} numberOfLines={1} style={{ flexShrink: 1, fontFamily: me ? F.bold : F.medium, fontSize: 15, lineHeight: 18 }}>{d.name}</T><T c={me ? t.on : C.ink2} numberOfLines={1} style={{ fontFamily: F.tight, fontSize: 14, lineHeight: 16 }}>{wins ? `${wins} galibiyet` : podiums ? `${podiums} podyum` : ''}</T></View>
               <View style={{ height: 4, backgroundColor: me ? t.floor : '#E9E9E4' }}><View style={{ height: 4, width: `${Math.max(1, (points / top) * 100)}%`, backgroundColor: me ? t.on : teamInfo(team).primary }} /></View>
             </View>
-            <T tab right c={me ? t.on : C.ink} style={{ width: 42, fontFamily: F.tightBold, fontSize: 19 }}>{points}</T>
+            <T tab right c={me ? t.on : C.ink} style={{ width: 42, fontFamily: F.tightBold, fontSize: 21.5 }}>{points}</T>
           </View>
         );
       })}

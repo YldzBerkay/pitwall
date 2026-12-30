@@ -18,7 +18,11 @@ export const C = {
 export const TYRE: Record<Compound, { c: string; on: string; letter: string }> = {
   soft: { c: '#E5342B', on: '#FFFFFF', letter: 'Y' }, medium: { c: '#F0B400', on: '#17181A', letter: 'O' }, hard: { c: '#E4E6E8', on: '#17181A', letter: 'S' }, inter: { c: '#25A55A', on: '#FFFFFF', letter: 'G' }, wet: { c: '#2D78D6', on: '#FFFFFF', letter: 'I' },
 };
-export const F = { wide: 'Archivo-WideBlack', wideBold: 'Archivo-WideBold', text: 'Archivo-TextRegular', medium: 'Archivo-TextMedium', bold: 'Archivo-TextBold', tight: 'Archivo-TightMedium', tightBold: 'Archivo-TightBold', /** the pit lane's own voice: words somebody says, buttons, numbers */ say: 'Shoulders-Black', big: 'Shoulders-Bold', lean: 'Shoulders-Medium', /** cut out of a board: names of teams, nothing else */ sign: 'NoBills-ExtraBold' } as const;
+/** Two voices. Big Shoulders is the pit lane: titles, buttons, numbers, what people say. Archivo is the paper: anything longer than a line. */
+export const F = {
+  wide: 'Shoulders-Black', wideBold: 'Shoulders-Black', tight: 'Shoulders-Medium', tightBold: 'Shoulders-Bold', say: 'Shoulders-Black', big: 'Shoulders-Bold', lean: 'Shoulders-Medium',
+  text: 'Archivo-TextRegular', medium: 'Archivo-TextMedium', bold: 'Archivo-TextBold', /** cut out of a board: names of teams and what hangs on a wall */ sign: 'NoBills-ExtraBold',
+} as const;
 export const S = { edge: 16, gap: 12, r: 6 } as const;
 
 export interface TeamTheme {
@@ -53,7 +57,17 @@ export interface TeamTheme {
   plate: string;
   /** Tarmac under the team's lights. */
   asphalt: string;
+  /** The number plate that hangs on the board, and the one button of a scene: the team's light colour with dark words. */
+  tab: string;
+  onTab: string;
+  /** The strip the parts hang over and the way between the places. */
+  nav: string;
+  navDeep: string;
 }
+const TAB: Record<string, [string, string]> = {
+  kestrel: ['#FFFFFF', '#0B244A'], vespera: ['#F3D29B', '#320E14'], rheinwerk: ['#E9ECEE', '#2E3033'], solaris: ['#FFE2A6', '#513909'], nordlys: ['#FFFFFF', '#0B3032'], montclair: ['#FFFFFF', '#162E43'],
+  albion: ['#D7F05B', '#0C281E'], kitsune: ['#FFFFFF', '#491D0E'], erguvan: ['#F9DCEA', '#32162E'], prairie: ['#FFFFFF', '#12182F'], jaguare: ['#FFE58A', '#1F3318'],
+};
 const make = (key: string | null, main: string, second: string, accent: string, on: string): TeamTheme => {
   const ink = readable(main, C.card, 5.6);
   const pale = contrast(main, C.sheet) < 3;
@@ -61,7 +75,7 @@ const make = (key: string | null, main: string, second: string, accent: string, 
   const grey = pale && dull(main);
   const night = blend(main, '#101116', 0.84);
   const board = blend(main, '#0B0B0D', 0.62);
-  return { key, main, on, onSoft: alpha(on, 0.82), second, onSecond: contrast(second, C.ink) > 4.5 ? C.ink : '#FFFFFF', accent, deep: blend(main, '#0B0B0D', 0.55), floor: blend(main, '#0B0B0D', pale ? 0.2 : 0.34), btn: grey ? on : main, onBtn: grey ? '#FFFFFF' : on, ink, tint: blend(C.card, main, 0.12), pale: pale ? on : blend(ink, '#FFFFFF', 0.66), mural: blend(main, '#FFFFFF', 0.2), night, night2: blend(night, '#FFFFFF', 0.06), night3: blend(night, '#FFFFFF', 0.17), board, plate: blend(board, '#FFFFFF', 0.08), asphalt: blend(main, '#232428', 0.84) };
+  return { key, main, on, onSoft: alpha(on, 0.82), second, onSecond: contrast(second, C.ink) > 4.5 ? C.ink : '#FFFFFF', accent, deep: blend(main, '#0B0B0D', 0.55), floor: blend(main, '#0B0B0D', pale ? 0.2 : 0.34), btn: grey ? on : main, onBtn: grey ? '#FFFFFF' : on, ink, tint: blend(C.card, main, 0.12), pale: pale ? on : blend(ink, '#FFFFFF', 0.66), mural: blend(main, '#FFFFFF', 0.2), night, night2: blend(night, '#FFFFFF', 0.06), night3: blend(night, '#FFFFFF', 0.17), board, plate: blend(board, '#FFFFFF', 0.08), asphalt: blend(main, '#232428', 0.84), tab: TAB[key ?? '']?.[0] ?? '#FFFFFF', onTab: TAB[key ?? '']?.[1] ?? '#2A0F16', nav: blend(main, '#0C1012', 0.62), navDeep: blend(main, '#0C1012', 0.76) };
 };
 const BRAND = make(null, '#7E1226', '#F3D9C9', '#FFD23F', '#FFFFFF');
 const cache = new Map<string, TeamTheme>();

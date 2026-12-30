@@ -97,7 +97,7 @@ export default function PickTeam() {
         <View style={{ flex: 1, paddingTop: top + 6, paddingLeft: wide ? l.left : 0 }}>
           {router.canGoBack() && <Tap accessibilityLabel="Geri" onPress={() => router.back()} style={{ width: 44, height: 40, marginLeft: 8, alignItems: 'center', justifyContent: 'center' }}><ChevronLeft size={27} color={t.on} strokeWidth={2.4} /></Tap>}
           <Animated.View key={team} entering={FadeIn.duration(220)} style={{ flex: 1, paddingHorizontal: S.edge }}>
-            <T c={t.on} accessibilityRole="header" style={{ fontFamily: F.wide, fontSize: wide ? 36 : 44, lineHeight: wide ? 38 : 47, letterSpacing: -1.2 }} numberOfLines={2} adjustsFontSizeToFit>{info.name.split(' ').length > 1 ? info.name.replace(' ', '\n') : info.name}</T>
+            <T c={t.on} accessibilityRole="header" style={{ fontFamily: F.wide, fontSize: wide ? 36 : 44, lineHeight: wide ? 38 : 47}} numberOfLines={2} adjustsFontSizeToFit>{info.name.split(' ').length > 1 ? info.name.replace(' ', '\n') : info.name}</T>
             <T c={t.on} style={{ fontSize: 17, lineHeight: 23, marginTop: 9, maxWidth: 320 }}>{info.story}</T>
             {CAR_STILL[team] && <Image source={CAR_STILL[team]} resizeMode="contain" accessibilityLabel={`${info.name} aracı`} style={{ flex: 1, width: width + 40, marginLeft: -S.edge - 26, marginTop: -6, marginBottom: 4 }} />}
           </Animated.View>

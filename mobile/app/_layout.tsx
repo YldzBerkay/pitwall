@@ -23,8 +23,8 @@ LogBox.ignoreAllLogs();
 
 export default function Root() {
   const [fonts, broken] = useFonts({
-    'Archivo-WideBlack': require('../assets/fonts/Archivo-Wide-Black.ttf'), 'Archivo-WideBold': require('../assets/fonts/Archivo-Wide-Bold.ttf'), 'Archivo-TextRegular': require('../assets/fonts/Archivo-Text-Regular.ttf'),
-    'Archivo-TextMedium': require('../assets/fonts/Archivo-Text-Medium.ttf'), 'Archivo-TextBold': require('../assets/fonts/Archivo-Text-Bold.ttf'), 'Archivo-TightMedium': require('../assets/fonts/Archivo-Tight-Medium.ttf'), 'Archivo-TightBold': require('../assets/fonts/Archivo-Tight-Bold.ttf'),
+    'Archivo-TextRegular': require('../assets/fonts/Archivo-Text-Regular.ttf'),
+    'Archivo-TextMedium': require('../assets/fonts/Archivo-Text-Medium.ttf'), 'Archivo-TextBold': require('../assets/fonts/Archivo-Text-Bold.ttf'),
     'Shoulders-Medium': require('../assets/fonts/Shoulders-Medium.ttf'), 'Shoulders-Bold': require('../assets/fonts/Shoulders-Bold.ttf'), 'Shoulders-Black': require('../assets/fonts/Shoulders-Black.ttf'), 'NoBills-ExtraBold': require('../assets/fonts/NoBills-ExtraBold.ttf'),
   });
   const ready = useSession((s) => s.ready);
