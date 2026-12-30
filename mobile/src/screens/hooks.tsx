@@ -24,7 +24,7 @@ import { parcelTitle } from './parcels';
 
 export const RAIL_H = 138;
 const WHITE = '#FFFFFF';
-const WORD: Partial<Record<Job['kind'], string>> = { train: 'SÜRÜCÜ', crew: 'PİT EKİBİ', build: 'İNŞAAT', spy: 'CASUS', repair: 'ONARIM', future: 'ÇİZİM', test: 'PİSTTE', practice: 'PİSTTE', engine: 'MOTOR', paint: 'BOYA', sale: 'SATIŞ' };
+const WORD: Partial<Record<Job['kind'], string>> = { train: 'SÜRÜCÜ', crew: 'PİT EKİBİ', build: 'İNŞAAT', spy: 'CASUS', repair: 'ONARIM', future: 'ÇİZİM', test: 'PİSTTE', practice: 'PİSTTE', engine: 'MOTOR', retire: 'VEDA', paint: 'BOYA', sale: 'SATIŞ' };
 
 /** To the car page, on a part that can be worked on right away. */
 export function toBench(router: ReturnType<typeof useRouter>, v: LeagueView) {
@@ -64,7 +64,7 @@ function Finished({ r, w, onOpen }: { r: JobResult; w: number; onOpen: () => voi
   return (
     <Tap feel="light" accessibilityLabel={`${parcelTitle(r)}, aç`} onPress={onOpen} style={{ width: w, height: RAIL_H }}>
       <Swing><Hung part={r.kind === 'part' ? r.part : undefined} word={WORD[r.kind]} w={w} /><Done style={{ position: 'absolute', left: w / 2 - 28, top: 53, transform: [{ rotate: '-7deg' }] }} /></Swing>
-      <Name>{r.kind === 'part' ? PART_LABEL[r.part!] : r.kind === 'train' ? r.name!.split(' ')[0] : r.kind === 'repair' || r.kind === 'engine' ? `${r.car! + 1}. araç` : r.kind === 'test' ? 'Gizli test' : r.kind === 'practice' ? `${r.session! + 1}. antrenman` : r.kind === 'paint' ? 'Yeni boya' : r.kind === 'sale' ? r.name!.split(' ').slice(-1)[0] : r.kind === 'spy' ? 'Adamın döndü' : parcelTitle(r).replace(/ (hazır|büyüdü|bitti)$/, '')}</Name>
+      <Name>{r.kind === 'part' ? PART_LABEL[r.part!] : r.kind === 'train' ? r.name!.split(' ')[0] : r.kind === 'repair' || r.kind === 'engine' ? `${r.car! + 1}. araç` : r.kind === 'test' ? 'Gizli test' : r.kind === 'practice' ? `${r.session! + 1}. antrenman` : r.kind === 'paint' ? 'Yeni boya' : r.kind === 'sale' || r.kind === 'retire' ? r.name!.split(' ').slice(-1)[0] : r.kind === 'spy' ? 'Adamın döndü' : parcelTitle(r).replace(/ (hazır|büyüdü|bitti)$/, '')}</Name>
     </Tap>
   );
 }

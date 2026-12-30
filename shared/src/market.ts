@@ -95,7 +95,7 @@ const starHour = (l: League): number | null => {
 function star(l: League, at: number): void {
   const grid = Object.values(l.teams).flatMap((t) => seatDrivers(t).map(overall)).sort((a, b) => b - a);
   const goal = Math.round(between(nextRand(l), grid[13], grid[7]));
-  const who = l.pool.filter((p): p is Driver => p.kind === 'driver' && !p.injured && p.age <= 33).sort((a, b) => b.potential - a.potential)[0];
+  const who = l.pool.filter((p): p is Driver => p.kind === 'driver' && !p.injured && p.age <= 36 && p.rookie !== l.season).sort((a, b) => b.potential - a.potential)[0];
   if (!who) return;
   const up = Math.max(0, goal - overall(who));
   for (const k of SKILLS) who.skills[k] = clamp(who.skills[k] + up, 1, 99);

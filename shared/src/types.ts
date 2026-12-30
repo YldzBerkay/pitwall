@@ -60,9 +60,13 @@ export interface Driver {
   growth: Partial<Record<SkillKey, number>>;
   /** Races this driver still sits out after a heavy crash. */
   injured: number;
+  /** Has said that this season is the last one. */
+  last?: true;
+  /** The season in which this driver came up. */
+  rookie?: number;
   /** Round in which the team got this driver: no resale in the same round. */
   since: number;
-  stats: { races: number; wins: number; podiums: number; poles: number; points: number; dnf: number };
+  stats: { races: number; wins: number; podiums: number; poles: number; points: number; dnf: number; /** Places gained on what the team was expected to do, all races together. */ beat?: number };
 }
 
 export type StaffRole = 'designer' | 'engineer' | 'coach' | 'chief';
@@ -91,7 +95,7 @@ export const FACILITIES: readonly FacilityKey[] = ['tunnel', 'factory', 'simulat
 export type Approach = 'safe' | 'normal' | 'bold' | 'grey';
 export const APPROACHES: readonly Approach[] = ['bold', 'normal', 'safe', 'grey'];
 
-export type JobKind = 'part' | 'future' | 'train' | 'crew' | 'build' | 'spy' | 'repair' | 'test' | 'practice' | 'engine' | 'paint' | 'sale';
+export type JobKind = 'part' | 'future' | 'train' | 'crew' | 'build' | 'spy' | 'repair' | 'test' | 'practice' | 'engine' | 'paint' | 'sale' | 'retire';
 /** What a player's car is painted like. The team keeps its own colours everywhere else. */
 export interface Look { primary: string; secondary: string; accent: string; pattern: string }
 
@@ -136,6 +140,8 @@ export interface JobResult {
   car?: 0 | 1;
   session?: 0 | 1 | 2;
   program?: 'setup' | 'long' | 'parts';
+  /** Who took the seat of a driver who has stopped. */
+  next?: string;
   /** What a sold driver brought. */
   paid?: number;
   /** Points won, expected points, and the level before and after. */
@@ -603,6 +609,8 @@ export interface League {
   /** Pairs of people who have traded a driver this season (`h2hKey`), and drivers who may not go back: `team:driver`. */
   deals: string[];
   sold: string[];
+  /** The newcomers who have come up in this league so far. */
+  born?: string[];
   vote: Vote | null;
   /** The rule in force and the last round it counts for. */
   rule: { key: RuleKey; until: number } | null;

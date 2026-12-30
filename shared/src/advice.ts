@@ -9,7 +9,7 @@ import { teamInfo } from './teams';
 import { trackOf } from './tracks';
 import { PARTS } from './types';
 import type { Driver, FacilityKey, PartKey, Staff } from './types';
-import { span } from './tr';
+import { ek, span } from './tr';
 import type { LeagueView } from './view';
 
 export interface Step {
@@ -55,6 +55,7 @@ export function nextStep(v: LeagueView, now: number): Step {
   if (v.step === 2) return { say: now < (v.race?.startAt ?? 0) ? 'Formasyon turu dönülüyor. Kulaklığını tak.' : 'Yarış sürüyor! Pit duvarında yerin hazır.', brief: now < (v.race?.startAt ?? 0) ? 'Formasyon turu, kulaklığını tak.' : 'Yarış sürüyor, yerin hazır.', label: 'Pit duvarına geç', to: '/canli' };
   const done = me.results.filter((x) => !x.seen);
   if (done.length) {
+    if (done.length === 1 && done[0].kind === 'retire') return { say: `${done[0].name} kaskını astı.${done[0].next ? ` Koltuğu artık ${ek(done[0].next, 'in')}.` : ''}`, brief: `${lastName(done[0].name!)} kaskını astı.`, label: 'Haberi aç', open: { parcels: true } };
     const one = done.length === 1 && done[0].kind === 'part' ? PART_LABEL[done[0].part!] : null;
     return { say: one ? `${one} bitti, kancada seni bekliyor.` : done.length === 1 ? 'Bir iş bitti, sonucuna bakalım.' : `${done.length} iş bitti. Aç, bakalım ne çıkmış.`, brief: one ? `${one} bitti. Sen aç.` : done.length === 1 ? 'Bir iş bitti. Sen aç.' : `${done.length} iş bitti. Sen aç.`, label: done.length === 1 ? 'Biten işi aç' : 'Biten işleri aç', open: { parcels: true } };
   }
@@ -90,6 +91,10 @@ export function nextStep(v: LeagueView, now: number): Step {
   const weak = Math.min(...seatDrivers(me).map(overall));
   const find = me.drivers.length < MAX_DRIVERS ? v.market.filter((m) => m.person.kind === 'driver' && m.seller !== me.key && now - m.at < 6 * HOUR && m.price <= me.money - 4 && overall(m.person) >= weak + 3).sort((a, b) => overall(b.person as Driver) - overall(a.person as Driver))[0] : undefined;
   if (find) return { say: `Pazara ${find.person.name} geldi. Zayıf koltuğumuzdan ${overall(find.person as Driver) - weak} güçlü, ${money(find.price)} istiyor.`, brief: `Pazarda ${lastName(find.person.name)}: koltuğuna +${overall(find.person as Driver) - weak}.`, label: 'Pazara bak', to: `/pazar?kim=${find.id}` };
+  // Whoever stops at the end of the season leaves a seat; money does not survive the winter, a driver does.
+  const old = me.drivers.length < 3 && v.round > v.rounds.length * 0.6 ? seatDrivers(me).find((d) => d.last) : undefined;
+  const heir = old && v.market.filter((m): m is typeof m & { person: Driver } => m.person.kind === 'driver' && m.seller !== me.key && !m.person.last && m.price <= me.money - 2 && m.person.potential >= overall(old) - 4).sort((a, b) => overall(b.person) + b.person.potential - overall(a.person) - a.person.potential)[0];
+  if (old && heir) return { say: `${ek(lastName(old.name), 'in')} son sezonu. Yerine ${heir.person.name} olur mu? ${money(heir.price)}, ${heir.person.age} yaşında.`, brief: `${lastName(old.name)} bırakıyor, yerine birini bul.`, label: 'Yerini doldur', to: `/pazar?kim=${heir.id}` };
   // What is left over works for tomorrow: in the winter the till is emptied.
   const left2 = v.rounds.length - v.round;
   const wall = left2 > 2 && !me.jobs.some((j) => j.kind === 'build') ? BUILD_ORDER.filter((f) => me.facilities[f] < MAX_FACILITY && me.money >= buildCost(me.facilities[f] + 1) + 4).sort((a, b) => me.facilities[a] - me.facilities[b])[0] : undefined;

@@ -15,6 +15,7 @@ import { KIND_LABEL, trackOf } from './tracks';
 import { ek, numEk, ordinal } from './tr';
 import type { Driver, Duel, League, Listing, News, PartKey, RaceSummary, RuleKey, TeamKey, TeamState } from './types';
 import { RULE_TEXT, h2hOf } from './paddock';
+import type { Winter } from './generations';
 
 const KEEP = 70;
 function add(l: League, n: Omit<News, 'id' | 'round'>): void {
@@ -175,6 +176,22 @@ function season(l: League, table: TeamState[], at: number): void {
   add(l, { at, kind: 'season', by: 'p1', title: `Şampiyon ${T(c.key)}!`, body, teams: table.slice(0, 3).map((t) => t.key), drivers: [best.name] });
 }
 
+const and = (x: string[]): string => (x.length > 1 ? `${x.slice(0, -1).join(', ')} ve ${x[x.length - 1]}` : x[0] ?? '');
+/** The first page of a season: who has stopped, who is new, and who drives a last time. */
+function winter(l: League, w: Winter, last: { name: string; team: TeamKey }[], at: number): void {
+  const body: string[] = [];
+  const known = w.gone.filter((g) => g.from);
+  if (w.gone.length) body.push(`${and((known.length ? known : w.gone).map((g) => `${g.name} (${g.age})`))} kaskını astı. Teşekkürler.`);
+  for (const h of w.hired) if (h.out) body.push(`${ek(T(h.team), 'de')} ${ek(lastName(h.out), 'in')} koltuğu ${ek(h.in.name, 'in')}.`);
+  if (w.young.length) {
+    const star = w.young.slice().sort((a, b) => b.potential - a.potential)[0];
+    body.push(`Yeni yüzler: ${and(w.young.map((d) => `${d.name} (${d.age})`))}. Herkes ${ek(lastName(star.name), 'i')} konuşuyor.`);
+  }
+  if (last.length) body.push(`Son sezonunu sürenler: ${and(last.map((x) => `${lastName(x.name)} (${T(x.team)})`))}.`);
+  if (!body.length) return;
+  add(l, { at, kind: 'season', by: 'p2', title: known.length ? `${lastName(known[0].name)} bıraktı, gençler geldi` : 'Pistte yeni yüzler', body, teams: [...new Set([...known.map((g) => g.from!), ...w.hired.map((h) => h.team)])].slice(0, 4), drivers: w.young.map((d) => d.name) });
+}
+
 /** Two garages have dealt with each other directly. */
 function trade(l: League, d: Driver, g: Driver | null, from: TeamState, to: TeamState, price: number, at: number): void {
   const what = g ? `${T(to.key)}, ${d.name} için ${g.name}${price > 0 ? ` ve ${money(price)}` : ''} verdi.` : `${T(to.key)}, ${d.name} için ${ek(T(from.key), 'e')} ${money(price)} ödedi.`;
@@ -211,4 +228,4 @@ function caught(l: League, t: TeamState, part: PartKey, by: TeamState | null, at
 function cleared(l: League, t: TeamState, o: TeamState, part: PartKey, at: number): void {
   add(l, { at, kind: 'scrutiny', by: 'desk', title: `İtiraz boşa çıktı: ${T(o.key)} temiz`, body: [`${T(t.key)}, ${ek(T(o.key), 'in')} ${low(part)} parçasını ölçtürdü. Her şey kurallara uygun, itiraz parası yandı.`], teams: [o.key, t.key], drivers: [] });
 }
-export const newsOf = { whisper, caught, cleared, preview, quali, report, transfer, trade, upgrade, spy, join, left, leader, season, duels, vote, rules };
+export const newsOf = { whisper, caught, cleared, preview, quali, report, transfer, trade, upgrade, spy, join, left, leader, season, winter, duels, vote, rules };

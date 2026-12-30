@@ -28,6 +28,7 @@ export function parcelTitle(r: JobResult): string {
   if (r.kind === 'engine') return `${r.car! + 1}. araçta yeni motor`;
   if (r.kind === 'paint') return 'Boya kurudu';
   if (r.kind === 'sale') return `${r.name} satıldı`;
+  if (r.kind === 'retire') return `${r.name} kaskını astı`;
   return `${r.car! + 1}. araç onarıldı`;
 }
 
@@ -69,6 +70,7 @@ function Inside({ r }: { r: JobResult }) {
   if (r.kind === 'engine') return <View style={{ gap: 6 }}><T v="hero" c={t.ink}>%{r.from} → %100</T><T c={C.ink2}>Yeni motor çalıştı, güç tam.</T></View>;
   if (r.kind === 'paint') return <View style={{ gap: 14 }}><PaintChips look={lookOf(v.me.key, v.me.look)} /><T c={C.ink2}>Araban garajda, yeni renkleriyle seni bekliyor.</T></View>;
   if (r.kind === 'sale') return <View style={{ gap: 6 }}><T v="hero" c={C.good}>+{money(r.paid!)}</T><T c={C.ink2}>{r.target ? `Yeni takımı ${teamInfo(r.target).name}.` : 'Başka bir seriden bir takım aldı.'} Koltuğu boşaldı.</T></View>;
+  if (r.kind === 'retire') return <View style={{ gap: 6 }}><T c={C.ink2}>Son yarışını geçen sezon sürdü.</T>{r.next ? <T v="h2" c={t.ink}>Koltuğu şimdi {ek(r.next, 'in')}</T> : null}</View>;
   const s = r.spy!;
   const team = teamInfo(s.target).name;
   if (!s.ok) return <T>{team} garajında fark edildi, eli boş döndü. Padokta dedikodu çıkarsa şaşırma.</T>;
@@ -100,6 +102,7 @@ function brief(r: JobResult): string {
   if (r.kind === 'engine') return `%${r.from} yerine %100`;
   if (r.kind === 'paint') return 'araban yeni renklerinde';
   if (r.kind === 'sale') return `+${money(r.paid!)}`;
+  if (r.kind === 'retire') return r.next ? `yerine ${r.next}` : 'kadrodan ayrıldı';
   return r.spy!.ok ? 'bütün sayılar açık' : 'eli boş döndü';
 }
 

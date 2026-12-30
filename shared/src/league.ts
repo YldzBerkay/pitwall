@@ -14,6 +14,7 @@ import {
 import { nextInQueue } from './act';
 import { assistantTurn, botTurn } from './bot';
 import { askQuestion } from './events';
+import { announceLast, winterDrop, winterPeople } from './generations';
 import { fillMarket, isMarketHour, leaveMarket, marketRound } from './market';
 import { newsOf } from './news';
 import { scrutiny, whispers } from './scrutiny';
@@ -170,7 +171,7 @@ export function createLeague(input: { id: string; seed: number; config: LeagueCo
   l.rounds = makeRounds(l, 1, firstDayFor(config, now));
 
   // Drivers: forty-four people, ranked by age and luck; the best twenty-two have seats.
-  const curve = (age: number) => (age <= 19 ? -7 : age <= 21 ? -4 : age <= 23 ? 0 : age <= 32 ? 3 : age <= 34 ? 0 : -3);
+  const curve = (age: number) => (age <= 19 ? -7 : age <= 21 ? -4 : age <= 23 ? 0 : age <= 32 ? 3 : age <= 36 ? 1 : 4);
   const ranked = DRIVER_POOL.map((who) => ({ who, s: curve(who.age) + gauss(r) * 4.2 })).sort((a, b) => b.s - a.s).map((x) => x.who);
   const numbers = new Set<number>();
   const number = () => {
@@ -214,6 +215,7 @@ export function createLeague(input: { id: string; seed: number; config: LeagueCo
     pay(t, now, 0, 'start', info.money);
   }
   for (let i = next; i < people.length; i++) l.pool.push(makeStaff(r, people[i], ROLES[i % ROLES.length], clamp(54 + gauss(r) * 13, 28, 88), 0, `st${i}`));
+  announceLast(l);
   fillMarket(l, now);
   for (const t of teamList(l)) {
     t.offers = makeOffers(t, t.expected, 0, l.seed, rivalsOf(l, t));
@@ -554,6 +556,8 @@ function settle(l: League, at: number): void {
       if (row.car === pole) d.stats.poles++;
       if (row.status !== 'finished') d.stats.dnf++;
       const hoped = t.expected * 2 - 0.5;
+      // Where the two cars of such a team usually end, crashes and all: nobody can beat "first" every time.
+      d.stats.beat = round1((d.stats.beat ?? 0) + clamp(11.5 + (t.expected - 6) * 1.45 - row.pos, -12, 12));
       d.form = Math.round(clamp(50 + (d.form - 50) * 0.72 + clamp((hoped - row.pos) * 1.9, -13, 16), 5, 98));
       d.energy = Math.max(10, d.energy - 14);
       if (row.status === 'heavy' && r() < 0.45) d.injured = 1 + Math.floor(r() * 2) + 1;
@@ -706,15 +710,14 @@ function newSeason(l: League, at: number): void {
   l.rounds = makeRounds(l, l.season, at > today + (l.config.raceHour - PRACTICE_BEFORE[0]) * HOUR ? today + DAY : today);
   const winter = (d: Driver) => {
     d.age++;
-    const drop = d.age >= 36 ? between(r, 2, 4.5) : d.age >= 34 ? between(r, 0.8, 2.6) : d.age >= 32 ? between(r, 0, 1.2) : 0;
     const rise = d.age <= 22 ? between(r, 0.6, 2.2) : d.age <= 25 ? between(r, 0, 1.2) : 0;
-    for (const k of SKILLS) d.skills[k] = clamp(Math.round(d.skills[k] + rise - drop), 35, 99);
-    d.potential = clamp(Math.max(overall(d), Math.round(d.potential - drop)), 1, 99);
+    // From thirty-four on the year itself decides: who drove above the car stays sharp.
+    const drop = winterDrop(d);
+    for (const k of SKILLS) d.skills[k] = clamp(Math.round(d.skills[k] + rise - drop[k] * between(r, 0.8, 1.2)), 35, 99);
+    d.potential = clamp(Math.max(overall(d), Math.round(d.potential - drop.pace)), 1, 99);
     Object.assign(d, { energy: 100, injured: 0, since: 0, form: 50, growth: {}, stats: { races: 0, wins: 0, podiums: 0, poles: 0, points: 0, dnf: 0 } });
     d.wage = driverWage(d);
   };
-  for (const p of l.pool) if (p.kind === 'driver') winter(p);
-  for (const m of l.market) if (m.seller === null && m.person.kind === 'driver') winter(m.person);
   // Their days were counted in last season's races: everybody goes home and the market opens afresh.
   for (const m of l.market) if (m.seller === null) l.pool.push(m.person);
   l.market = [];
@@ -737,13 +740,13 @@ function newSeason(l: League, at: number): void {
     t.results = [];
     for (const f of FACILITIES) t.facilities[f] = Math.max(0, t.facilities[f] - (t.facilities[f] >= 4 ? 2 : t.facilities[f] >= 2 ? 1 : 0));
     t.crew = round1(50 + (t.crew - 50) * 0.6);
-    t.drivers.forEach(winter);
     t.sponsors = {};
     t.money = 0;
     t.finance = [];
     pay(t, at, 0, 'start', startMoney(0, t.expected, false));
     Object.assign(t, { points: 0, history: [], tests: TESTS_PER_SEASON, spyBonus: {}, ...freshEngines(l.rounds.length), grey: [], intel: {}, veil: 0, protests: [], stay: false, joinedRound: 0, activeRounds: 0, seenAt: Math.max(t.seenAt, at - DAY) });
   });
+  winterPeople(l, r, winter, at);
   nextRound(l, at);
   fillMarket(l, at);
 }

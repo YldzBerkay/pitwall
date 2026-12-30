@@ -99,7 +99,7 @@ function Market() {
         </View>
         {v.phase !== 'racing' ? <View style={{ paddingHorizontal: S.edge }}><Empty title="Herkes evinde" text={`Pazar yeni sezonla açılır${v.nextSeasonAt ? `, ${span(v.nextSeasonAt - now)} sonra` : ''}. Herkes bir yaş büyür, kasan da yenilenir.`} /></View> : list.length === 0 && <View style={{ paddingHorizontal: S.edge }}><Empty title="Bugün kimse yok" text="Yeni isimler gün içinde sekiz kez gelir. Birazdan uğra." /></View>}
       </Page>
-      <Sheet open={!!m} onClose={() => setOpen(null)} title={p?.name} note={p ? (p.kind === 'driver' ? `${p.age} yaş, ${mood((p as Driver).form)}` : `${ROLE_LABEL[p.role]}, ${p.age} yaş`) : ''} foot={m && p ? <><Btn label={full && p.kind === 'driver' ? 'Kadroda yer yok' : 'Satın al'} note={money(m.price)} disabled={busy || v.me.money < m.price || (full && p.kind === 'driver') || v.phase !== 'racing'} onPress={() => void buy()} />{v.me.money < m.price ? <T v="small" c={C.bad}>Bütçen {money(m.price - v.me.money)} eksik.</T> : null}</> : null}>
+      <Sheet open={!!m} onClose={() => setOpen(null)} title={p?.name} note={p ? (p.kind === 'driver' ? `${p.age} yaş, ${(p as Driver).last ? 'son sezonu' : mood((p as Driver).form)}` : `${ROLE_LABEL[p.role]}, ${p.age} yaş`) : ''} foot={m && p ? <><Btn label={full && p.kind === 'driver' ? 'Kadroda yer yok' : 'Satın al'} note={money(m.price)} disabled={busy || v.me.money < m.price || (full && p.kind === 'driver') || v.phase !== 'racing'} onPress={() => void buy()} />{v.me.money < m.price ? <T v="small" c={C.bad}>Bütçen {money(m.price - v.me.money)} eksik.</T> : null}</> : null}>
         {p && m && (
           <View style={{ gap: 16 }}>
             <View style={{ flexDirection: 'row', gap: 16, alignItems: 'center' }}>

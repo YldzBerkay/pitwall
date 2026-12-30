@@ -7,7 +7,7 @@ import { CREW_HOURS, ROLES, ROLE_LABEL, ROLE_TEXT, SKILLS, SKILL_LABEL, crewCost
 import type { Driver, StaffRole } from '@pitwall/shared';
 import { Bust, Face } from '@/scene/portrait';
 import { DriverSheet } from '@/screens/driver';
-import { MarketStrip } from '@/screens/market-strip';
+import { Plaque, MarketStrip } from '@/screens/market-strip';
 import { Offers } from '@/screens/paddock';
 import { useLeague, useView } from '@/store/league';
 import { C, F, S, useTheme } from '@/theme';
@@ -73,7 +73,7 @@ export default function Squad() {
     <Page tab share={0.48} head={<>
       <View style={{ height: page.wide ? undefined : top + 34 + face, flexGrow: page.wide ? 1 : 0, flexDirection: 'row', backgroundColor: t.main }}>
         <View style={{ position: 'absolute', left: '50%', right: 0, top: 0, bottom: 0, backgroundColor: t.floor }} />
-        {[a, b].map((d) => <View key={d.id} style={{ flex: 1, justifyContent: 'flex-end', overflow: 'hidden' }}><Tap accessibilityLabel={`${d.name}. Aç`} onPress={() => setOpen(d.id)}><Bust id={d.face} team={v.me.key} width={width / 2} height={face} fade={!!d.injured} alive head={0.5} /></Tap></View>)}
+        {[a, b].map((d, i) => <View key={d.id} style={{ flex: 1, justifyContent: 'flex-end', overflow: 'hidden' }}><Tap accessibilityLabel={`${d.name}. Aç`} onPress={() => setOpen(d.id)}><Bust id={d.face} team={v.me.key} width={width / 2} height={face} fade={!!d.injured} alive head={0.5} /></Tap>{d.last || d.rookie === v.season ? <View style={{ position: 'absolute', bottom: 8, pointerEvents: 'none', ...(i ? { right: S.edge } : { left: S.edge }) }}><Plaque text={d.last ? 'SON SEZONU' : 'ÇAYLAK'} bg={d.last ? C.laneInk2 : C.wait} /></View> : null}</View>)}
         <View style={{ position: 'absolute', left: S.edge, right: 4, top: top + 4, height: 48, flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', pointerEvents: 'box-none' }}>
           <T v="h1" c={t.on} accessibilityRole="header">Kadro</T>
           <Tap accessibilityLabel="Pazara git" onPress={() => router.push('/pazar')} style={{ height: 42, marginRight: 8, paddingLeft: 14, paddingRight: 10, borderRadius: 5, backgroundColor: t.tab, flexDirection: 'row', alignItems: 'center', gap: 5 }}><T c={t.onTab} style={{ fontFamily: F.say, fontSize: 20, lineHeight: 24 }}>Pazar</T><Go color={t.onTab} size={18} /></Tap>

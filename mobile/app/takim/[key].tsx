@@ -72,7 +72,7 @@ function TeamPage() {
               {x.seats.map((d, i) => (
                 <Tap key={d.id} disabled={isMe || !racing} accessibilityLabel={`${d.name}, ${overall(d)}${isMe ? '' : '. Teklif ver'}`} onPress={() => setWant(d)} style={{ flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 72, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
                   <Face id={d.face} team={x.key} size={56} />
-                  <View style={{ flex: 1 }}><T v="h3" numberOfLines={1}>{d.name}</T><T v="small" c={C.ink2}>{d.age} yaş, {d.stats.points} puan{d.injured ? ', sakat' : ''}</T></View>
+                  <View style={{ flex: 1 }}><T v="h3" numberOfLines={1}>{d.name}</T><T v="small" c={C.ink2}>{d.age} yaş, {d.stats.points} puan{d.injured ? ', sakat' : d.last ? ', son sezonu' : d.rookie === v.season ? ', çaylak' : ''}</T></View>
                   <T v="num" c={t.ink}>{overall(d)}</T>{!isMe && racing && <Go color={C.ink2} size={18} />}
                 </Tap>
               ))}

@@ -34,7 +34,7 @@ export const DRIVER_POOL: readonly Person[] = [
   p('d14', 'Rafael Monteiro', 'BRA', 'm', 30),
   p('d15', 'Dylan McCready', 'USA', 'm', 26),
   p('d16', 'Mei Nakahara', 'JPN', 'f', 22),
-  p('d17', 'Viktor Novák', 'CZE', 'm', 35),
+  p('d17', 'Viktor Novák', 'CZE', 'm', 37),
   p('d18', 'Omar Benali', 'MAR', 'm', 25),
   p('d19', 'Ingrid Solheim', 'NOR', 'f', 30),
   p('d20', 'Théo Valmont', 'FRA', 'm', 23),
@@ -61,7 +61,26 @@ export const DRIVER_POOL: readonly Person[] = [
   p('d41', 'Andrés Villalobos', 'COL', 'm', 20),
   p('d42', 'Freya Nygaard', 'DEN', 'f', 24),
   p('d43', 'Samuel Adeyemi', 'GBR', 'm', 18),
-  p('d44', 'Yuki Tanabe', 'JPN', 'm', 36),
+  p('d44', 'Yuki Tanabe', 'JPN', 'm', 40),
+];
+/** Who comes after them, a few every winter (`generations.ts`). */
+export const NEWCOMERS: readonly Person[] = [
+  p('d45', 'Arda Yalçınkaya', 'TUR', 'm', 18),
+  p('d46', 'Maite Etxarri', 'ESP', 'f', 17),
+  p('d47', 'Finley Thornbury', 'GBR', 'm', 18),
+  p('d48', 'Zuri Kamau', 'KEN', 'f', 18),
+  p('d49', 'Leonardo Vassari', 'ITA', 'm', 17),
+  p('d50', 'Linh Dao', 'VIE', 'f', 19),
+  p('d51', 'Mateus Falcão', 'BRA', 'm', 19),
+  p('d52', 'Saga Björklund', 'SWE', 'f', 18),
+  p('d53', 'Arjun Mehra', 'IND', 'm', 18),
+  p('d54', 'Juliette Carnot', 'FRA', 'f', 17),
+  p('d55', 'Tendai Moyo', 'ZIM', 'm', 18),
+  p('d56', 'Nehir Soylu', 'TUR', 'f', 18),
+  p('d57', 'Casper Winding', 'DEN', 'm', 17),
+  p('d58', 'Riley Harmon', 'USA', 'f', 19),
+  p('d59', 'Haruto Ishida', 'JPN', 'm', 18),
+  p('d60', 'Paloma Arroyo', 'MEX', 'f', 18),
 ];
 
 export const STAFF_POOL: readonly Person[] = [

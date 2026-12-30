@@ -36,8 +36,8 @@ export function driverValue(d: Driver): number {
   const o = exact(d);
   const room = Math.max(0, d.potential - o);
   const young = d.age <= 21 ? 1 + room * 0.035 : d.age <= 25 ? 1 + room * 0.024 : d.age <= 29 ? 1 + room * 0.01 : 1;
-  const old = d.age >= 35 ? 0.6 : d.age >= 33 ? 0.76 : d.age >= 31 ? 0.9 : 1;
-  return round2(1.35 * Math.exp((o - 65) / 9.6) * young * old * (d.injured ? 0.85 : 1));
+  const old = d.age >= 40 ? 0.5 : d.age >= 37 ? 0.62 : d.age >= 34 ? 0.78 : d.age >= 31 ? 0.9 : 1;
+  return round2(1.35 * Math.exp((o - 65) / 9.6) * young * old * (d.injured ? 0.85 : 1) * (d.last ? 0.8 : 1));
 }
 export const staffValue = (s: Staff): number => round2(0.55 * Math.exp((s.skill - 50) / 17));
 export const valueOfPerson = (x: Driver | Staff): number => (x.kind === 'driver' ? driverValue(x) : staffValue(x));
@@ -264,7 +264,7 @@ export function pay(team: TeamState, at: number, round: number, kind: TeamState[
   if (team.finance.length > keep) team.finance.length = keep;
 }
 
-export const JOB_LABEL: Record<JobKind, string> = { part: 'Parça', future: 'Gelecek sezonun aracı', train: 'Sürücü antrenmanı', crew: 'Pit çalışması', build: 'İnşaat', spy: 'Casus', repair: 'Onarım', test: 'Gizli test', practice: 'Antrenman', engine: 'Motor değişimi', paint: 'Boya', sale: 'Satış' };
+export const JOB_LABEL: Record<JobKind, string> = { part: 'Parça', future: 'Gelecek sezonun aracı', train: 'Sürücü antrenmanı', crew: 'Pit çalışması', build: 'İnşaat', spy: 'Casus', repair: 'Onarım', test: 'Gizli test', practice: 'Antrenman', engine: 'Motor değişimi', paint: 'Boya', sale: 'Satış', retire: 'Veda' };
 /** "1.234,5" - written by hand, because not every phone knows the Turkish way. */
 export function num(x: number, digits = 0): string {
   const [whole, part] = Math.abs(x).toFixed(digits).split('.');

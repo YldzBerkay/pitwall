@@ -40,5 +40,15 @@ En kötü takımda (Jaguaré) günde üç kez girip yalnızca ana düğmeye basa
 ## Hâlâ zayıf
 
 - Tezgâhlarının yarısı boş duruyor. Doldurmak onları güçlendirir ve acemiyi ezer; önce gerçek oyuncuyla denenmeli.
-- Aynı 44 sürücü her sezon bir yaş alıyor. Beşinci sezonda 21 yaşında kimse kalmıyor. Kışın emeklilik ve yeni genç sürücüler gerekiyor (yeni yüzler de).
 - Yalnızca düğmeye basan kişinin ikinci sezonu zor: hedefi sekizde iki tuttu.
+
+## Kuşaklar (aynı akşam eklendi)
+
+Kurallar `shared/src/generations.ts`, testleri `shared/test/generations.test.ts`.
+
+- Bir sürücü 42 yaşına kadar yarışabilir. 38'den önce kimse bırakmaz; 38-41 arasında yalnızca gücü pistin gerisine düşen bırakabilir.
+- 34'ten sonra kış güç alır. Ne kadar alacağını sezon belirler: takımından beklenenden iyi bitiren gücünü neredeyse korur, kötü bitiren iki katını kaybeder. Hız ve kalkış önce gider, mücadele, lastik ve yağmur daha geç.
+- Bırakacak olan sezon başında söyler ("SON SEZONU"), kimse habersiz sürücü kaybetmez. Boşalan koltuğa takımsızlardan bir kademe altı oturur.
+- Her kış dört genç gelir ("ÇAYLAK"), birinin tavanı 90-96. İlk dört kışın yüzleri çizildi (d45-d60). Sonrasında ailelerin yeni kuşağı gelir: aynı yüz, aynı soyadı, yeni ad.
+- Ölçüm (yedi sezon): 40 yaşında 86, 42 yaşında 83 gücünde sürücüler çıkıyor; beşinci sezonda pistte 23 yaş ve altı 4-5 kişi var.
+- Bilinen: pistin ortalama gücü sezondan sezona artıyor (80'den 89'a yedi sezonda).

@@ -208,7 +208,7 @@ export function OfferSheet({ team, driver, onClose }: { team: string; driver: Dr
     }
   };
   return (
-    <Sheet open onClose={onClose} title={driver.name} note={`${short(team)}, ${driver.age} yaş, gücü ${overall(driver)}, değeri ${money(worth)}`} foot={<><Btn label="Teklifi gönder" note={[price ? money(price) : '', g ? g.name.split(' ')[0] : ''].filter(Boolean).join(' + ') || '0 M'} disabled={busy || v.me.money < price || v.step !== 0} onPress={() => void send()} />{v.me.money < price ? <T v="small" c={C.bad}>Bütçen {money(price - v.me.money)} eksik.</T> : null}</>}>
+    <Sheet open onClose={onClose} title={driver.name} note={`${short(team)}, ${driver.age} yaş${driver.last ? ', son sezonu' : ''}, gücü ${overall(driver)}, değeri ${money(worth)}`} foot={<><Btn label="Teklifi gönder" note={[price ? money(price) : '', g ? g.name.split(' ')[0] : ''].filter(Boolean).join(' + ') || '0 M'} disabled={busy || v.me.money < price || v.step !== 0} onPress={() => void send()} />{v.me.money < price ? <T v="small" c={C.bad}>Bütçen {money(price - v.me.money)} eksik.</T> : null}</>}>
       <View style={{ gap: 18 }}>
         <View style={{ gap: 9 }}>
           <T v="h3">Karşılığında sürücü de ver</T>

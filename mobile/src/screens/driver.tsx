@@ -1,7 +1,7 @@
 /** A driver, in full: who, how good at what, how tired, and what can be done. */
 import { useState } from 'react';
 import { View } from 'react-native';
-import { SKILLS, SKILL_LABEL, TRAIN_ENERGY, TRAIN_HOURS, driverValue, money, num, overall, quickPrice, saleChance, trainCost, trainGain } from '@pitwall/shared';
+import { DECLINE_FROM, SKILLS, SKILL_LABEL, TRAIN_ENERGY, TRAIN_HOURS, driverValue, money, num, overall, quickPrice, saleChance, trainCost, trainGain, winterCost, yearOf } from '@pitwall/shared';
 import type { Driver, SkillKey } from '@pitwall/shared';
 import { Face, Person } from '@/scene/portrait';
 import { useLeague, useView } from '@/store/league';
@@ -44,7 +44,7 @@ export function SeatCard({ d, onOpen }: { d: Driver; onOpen: () => void }) {
             <T v="h2" numberOfLines={2} style={{ flex: 1 }}>{d.name}</T>
             <T style={{ fontFamily: F.wide, fontSize: 30, lineHeight: 32, color: t.ink }}>{overall(d)}</T>
           </View>
-          <T v="small" c={C.ink2}>{d.age} yaş, {d.stats.points} puan</T>
+          <T v="small" c={C.ink2}>{d.age} yaş, {d.last ? 'son sezonu' : `${d.stats.points} puan`}</T>
         </View>
         {d.injured ? <T v="strong" c={C.bad}>Sakat, {d.injured} yarış yok</T> : (
           <View style={{ gap: 5 }}>
@@ -55,6 +55,15 @@ export function SeatCard({ d, onOpen }: { d: Driver; onOpen: () => void }) {
       </View>
     </Tap>
   );
+}
+
+/** What the winter will do to somebody of this age: the year decides. */
+function winterOf(d: Driver): [string, string, 'good' | 'bad' | undefined] | null {
+  if (d.last) return ['Bırakıyor', 'Yerine birini bul, para kışın sıfırlanır.', 'bad'];
+  if (d.age + 1 < DECLINE_FROM) return null;
+  const cost = winterCost(d);
+  const year = yearOf(d);
+  return [cost < 0.5 ? 'Gücünü korur' : `Gücü −${num(cost, 1)}`, d.stats.races < 3 ? 'Bu yaşta gücü sezonun belirler.' : year > 0.25 ? 'İyi sezon genç tutuyor.' : year < -0.25 ? 'Kötü sezon yaşlandırıyor.' : 'İyi biterse daha az düşer.', cost < 0.5 ? 'good' : cost > 2 ? 'bad' : undefined];
 }
 
 export function DriverSheet({ d, onClose }: { d: Driver | null; onClose: () => void }) {
@@ -69,6 +78,7 @@ export function DriverSheet({ d, onClose }: { d: Driver | null; onClose: () => v
   const mine = v.me.drivers.some((x) => x.id === d.id);
   const seat = v.me.seats.indexOf(d.id);
   const value = driverValue(d);
+  const winter = winterOf(d);
   const listed = v.market.find((m) => m.person.id === d.id);
   const job = v.me.jobs.find((j) => j.driverId === d.id);
   const training = v.me.jobs.filter((j) => j.kind === 'train').length;
@@ -87,7 +97,7 @@ export function DriverSheet({ d, onClose }: { d: Driver | null; onClose: () => v
   const why = d.injured ? 'Sakatlığı geçince çalışır.' : job ? 'Zaten çalışıyor.' : training >= 2 ? 'Aynı anda iki sürücü çalışabilir.' : d.energy < 30 ? 'Çok yorgun, önce dinlensin.' : '';
   return (
     <Sheet
-      open onClose={close} title={mode === 'train' ? 'Ne çalışsın?' : mode === 'sell' ? 'Satışa çıkar' : d.name} note={mode === 'look' ? `${d.age} yaş, ${d.no} numara` : d.name}
+      open onClose={close} title={mode === 'train' ? 'Ne çalışsın?' : mode === 'sell' ? 'Satışa çıkar' : d.name} note={mode === 'look' ? `${d.age} yaş, ${d.no} numara${d.last ? ', son sezonu' : ''}` : d.name}
       foot={!mine || v.phase !== 'racing' ? undefined : mode === 'train' ? <Btn label={`${SKILL_LABEL[skill]} çalıştır`} note={`${TRAIN_HOURS} sa, ${money(trainCost(d))}`} disabled={busy || v.me.money < trainCost(d)} onPress={() => void go({ do: 'train', driverId: d.id, skill }, `${d.name.split(' ')[0]} çalışmaya başladı.`)} />
         : mode === 'sell' ? <><Btn label="Pazara koy" note={money(price)} disabled={busy} onPress={() => void go({ do: 'list', person: d.id, price }, `${d.name} pazarda.`)} /><Btn label="Hemen sat" note={money(quickPrice(d))} kind="quiet" size="s" disabled={busy} onPress={() => void go({ do: 'quickSale', person: d.id }, `${d.name} gitti, ${money(quickPrice(d))} kasada.`)} /></>
           : (
@@ -113,7 +123,7 @@ export function DriverSheet({ d, onClose }: { d: Driver | null; onClose: () => v
             </View>
           </View>
           <Skills d={d} />
-          <View><Line label="Bu sezon" value={`${d.stats.points} puan`} note={`${d.stats.wins} galibiyet, ${d.stats.podiums} podyum, ${d.stats.races} yarış`} last /></View>
+          <View><Line label="Bu sezon" value={`${d.stats.points} puan`} note={`${d.stats.wins} galibiyet, ${d.stats.podiums} podyum, ${d.stats.races} yarış`} last={!winter} />{winter ? <Line label="Kışın" value={winter[0]} note={winter[1]} tone={winter[2]} last /> : null}</View>
         </View>
       )}
       {mode === 'train' && (
