@@ -13,11 +13,12 @@ export const C = {
   good: '#0E7444', bad: '#C8321F', jeton: '#F2B22E', wet: '#2D78D6', /** flags and the safety car, nothing else */ warn: '#FFC21A',
   asphalt: '#2C2D31', asphaltInk2: '#C9CBD0', paint: '#B9BAB4',
   nightInk: '#F6F6F3', nightInk2: '#C3C6CC', up: '#4FD08A', down: '#FF8B7A',
+  /** the pit lane at night, and the one colour that means "this waits for you" */ lane: '#14191B', laneInk2: '#DCE2E4', laneInk3: '#A9B4B9', wait: '#D7F05B', paper: '#F1F3F2',
 } as const;
 export const TYRE: Record<Compound, { c: string; on: string; letter: string }> = {
   soft: { c: '#E5342B', on: '#FFFFFF', letter: 'Y' }, medium: { c: '#F0B400', on: '#17181A', letter: 'O' }, hard: { c: '#E4E6E8', on: '#17181A', letter: 'S' }, inter: { c: '#25A55A', on: '#FFFFFF', letter: 'G' }, wet: { c: '#2D78D6', on: '#FFFFFF', letter: 'I' },
 };
-export const F = { wide: 'Archivo-WideBlack', wideBold: 'Archivo-WideBold', text: 'Archivo-TextRegular', medium: 'Archivo-TextMedium', bold: 'Archivo-TextBold', tight: 'Archivo-TightMedium', tightBold: 'Archivo-TightBold' } as const;
+export const F = { wide: 'Archivo-WideBlack', wideBold: 'Archivo-WideBold', text: 'Archivo-TextRegular', medium: 'Archivo-TextMedium', bold: 'Archivo-TextBold', tight: 'Archivo-TightMedium', tightBold: 'Archivo-TightBold', /** the pit lane's own voice: words somebody says, buttons, numbers */ say: 'Shoulders-Black', big: 'Shoulders-Bold', lean: 'Shoulders-Medium', /** cut out of a board: names of teams, nothing else */ sign: 'NoBills-ExtraBold' } as const;
 export const S = { edge: 16, gap: 12, r: 6 } as const;
 
 export interface TeamTheme {

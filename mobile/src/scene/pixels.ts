@@ -7,7 +7,8 @@ const cache = new Map<unknown, Promise<string | null>>();
 
 async function read(source: unknown): Promise<string | null> {
   if (Platform.OS === 'web') {
-    const uri = typeof source === 'number' ? Asset.fromModule(source).uri : (source as { uri?: string }).uri ?? Image.resolveAssetSource?.(source as number)?.uri;
+    // The browser's bundle hands over a picture as an object and any other file as its bare address.
+    const uri = typeof source === 'string' ? source : typeof source === 'number' ? Asset.fromModule(source).uri : (source as { uri?: string }).uri ?? Image.resolveAssetSource?.(source as number)?.uri;
     if (!uri) return null;
     const blob = await (await fetch(uri)).blob();
     return new Promise((done) => {

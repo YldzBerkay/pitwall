@@ -3,6 +3,7 @@
 import * as THREE from 'three';
 import WIDE from './fonts/wide.ttf';
 import TIGHT from './fonts/tight.ttf';
+import STENCIL from './fonts/stencil.ttf';
 
 const lum = (c) => .2126 * c.r + .7152 * c.g + .0722 * c.b;
 const srgbMul = (c, k) => { const o = c.clone().convertLinearToSRGB().multiplyScalar(k); return o.convertSRGBToLinear(); };
@@ -14,7 +15,7 @@ export function shades(hex) {
   return { wall, floor, line, number, L };
 }
 let ready = null;
-export function fonts() { return (ready ||= Promise.all([['PWWide', WIDE], ['PWTight', TIGHT]].map(async ([n, d]) => { try { const b = atob(d), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); const f = new FontFace(n, a.buffer); await f.load(); document.fonts.add(f); } catch (e) { /* sistem yazisina duser */ } }))); }
+export function fonts() { return (ready ||= Promise.all([['PWWide', WIDE], ['PWTight', TIGHT], ['PWStencil', STENCIL]].map(async ([n, d]) => { try { const b = atob(d), a = new Uint8Array(b.length); for (let i = 0; i < b.length; i++) a[i] = b.charCodeAt(i); const f = new FontFace(n, a.buffer); await f.load(); document.fonts.add(f); } catch (e) { /* sistem yazisina duser */ } }))); }
 
 // Duvardaki dev numara: harfin tam siniriyla kirpilmis doku
 export class WallNumber {

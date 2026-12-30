@@ -43,6 +43,8 @@ Hepsi JSON metnidir. Uygulama `window.postMessage` ile yollar; sayfa `window.Rea
 | `{type:'scene', scene:'studio'}` | Araba tek başına. Parmakla döner, iki parmakla yaklaşır |
 | `{type:'scene', scene:'track', time:'day'\|'night', wet:true\|false, boards:[{text,bg,fg}]}` | Akan yol. `boards` pist kenarı panolarıdır, verilmezse kurgu adlar yazılır |
 | `{type:'scene', scene:'title'}` | Açılış ekranı. Beş kırmızı lamba saniyede bir yanar, sönünce araba çıkar, sıradaki takım çizgisine gelir. Dünya takımın renginden koyulaşır |
+| `{type:'scene', scene:'pit'}` | Lobi: gece pit yolu. Parmakla yana kaydırınca kamera yürür, sağdaki garaja dokununca oraya gider |
+| `{type:'pit', garages:[{key, sign, kind, primary, secondary, accent, pattern, number, parts, person}], at, calm}` | Garajlar soldan sağa. `kind`: `mine`, `strong` (kupa, parlak ışık, kişi yerinden kıpırdamaz), `mid`, `weak` (kepenk yarı inik, araba tekerleksiz sehpada), `empty`, `locked`. `at`: önünde durulan garaj. `calm:true`: yürümez, geçer. Sayfa durduğu garajı `{type:'pit', at}`, ilk hazır kareyi `{type:'pit', shown:true}` ile bildirir |
 | `{type:'title', team, hold, calm}` | `team`: o takımla başlar. `hold:true`: lambalar sönük bekler, insanlar nefes alır. `calm:true`: araba kalkmaz, görüntü eriyerek değişir. Sahne açılmadan da yollanabilir |
 | `... insets:{top,bottom,left,right}` | (her `scene` ile) Uygulamanın dört yandan kapladığı pay, 0..1. Araba arada kalır; yatay ekranda sağdaki panel için `right` verin. Stüdyoda verilmezse üst 130, alt 74 piksel sayılır |
 | `... transparent:true` | (stüdyo) Duvar ve zemin çizilmez, yalnız gölge kalır |

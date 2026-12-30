@@ -37,6 +37,25 @@ export function offersOf(open: OpenLeague[], seed: number): Offer[] {
   });
 }
 
+/** How a team stands on the pit lane: what its garage looks like and how its people behave. */
+export type Strength = 'strong' | 'mid' | 'weak';
+export const strengthOf = (expected: number): Strength => (expected <= 4 ? 'strong' : expected <= 8 ? 'mid' : 'weak');
+
+/** What a team says to somebody it wants. One voice each; none of them could be said by another team. */
+export const CALLS: Record<string, string> = {
+  kestrel: 'Şampiyon biziz. Senden tek isteğimiz, öyle kalmamız.',
+  vespera: 'Taraftar ikinciliği alkışlamaz. Biz de alkışlamayız.',
+  rheinwerk: 'Hesap doğru, araba doğru. Eksik olan sensin.',
+  solaris: 'Bir hafta uçuyoruz, bir hafta yürüyoruz. Bunu düzelt.',
+  nordlys: 'Yağmurda herkes bizi konuşur. Güneşte de konuşsunlar.',
+  montclair: 'Şık kaybetmekten bıktık.',
+  albion: 'Para var, sabır var. Bir patron yok.',
+  kitsune: 'Gridin en genç kadrosu bizde. Gözünü korkutmuyorsa gel.',
+  erguvan: 'Kasa küçük, iddia büyük. Çay bizden.',
+  prairie: 'Daha yeni geldik. Kaybedecek bir şeyimiz yok.',
+  jaguare: 'Arabamız yarım, paramız az. Gel.',
+};
+
 export type LobbyFilter = 'fit' | 'crowd' | 'fresh';
 export function sortOpen(open: OpenLeague[], by: LobbyFilter): OpenLeague[] {
   const age = (l: OpenLeague) => l.round / l.rounds;

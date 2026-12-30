@@ -36,7 +36,7 @@ class Stage {
     c.addEventListener('pointermove', (e) => { const o = P.get(e.pointerId); if (!o) return; const L = e.getCoalescedEvents?.(), q = L && L.length ? L[L.length - 1] : e; far += Math.abs(q.clientX - o.cx) + Math.abs(q.clientY - o.cy); o.cx = q.clientX; o.cy = q.clientY; o.x = X(q); o.y = Y(q); if (P.size === 1) { if (far > 3) S().move?.(o.x, o.y, e.timeStamp); } else S().pinch?.(...two()); });
     const up = (e) => {
       if (!P.has(e.pointerId)) return; P.delete(e.pointerId); if (P.size) { S().pinchEnd?.(); const o = [...P.values()][0]; S().grab?.(o.x, o.y, e.timeStamp); return; } if (multi) S().pinchEnd?.(); S().release?.(e.timeStamp);
-      if (far < 8 && !multi && e.type === 'pointerup') { if (tap && e.timeStamp - tap.t < 320 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 40) { tap = null; S().home?.(); return; } tap = { t: e.timeStamp, x: e.clientX, y: e.clientY }; this.post({ type: 'tap', scene: this.name, x: e.clientX / this.w, y: e.clientY / this.h }); }
+      if (far < 8 && !multi && e.type === 'pointerup' && S().tap?.(X(e), Y(e))) return; if (far < 8 && !multi && e.type === 'pointerup') { if (tap && e.timeStamp - tap.t < 320 && Math.hypot(e.clientX - tap.x, e.clientY - tap.y) < 40) { tap = null; S().home?.(); return; } tap = { t: e.timeStamp, x: e.clientX, y: e.clientY }; this.post({ type: 'tap', scene: this.name, x: e.clientX / this.w, y: e.clientY / this.h }); }
     }; c.addEventListener('pointerup', up); c.addEventListener('pointercancel', up); c.addEventListener('wheel', (e) => { e.preventDefault(); S().wheel?.(X(e), Y(e), Math.exp(-e.deltaY * .0016)); }, { passive: false });
   }
   resize() { const w = Math.max(1, innerWidth), h = Math.max(1, innerHeight); if (w === this.w && h === this.h && this.dpr === devicePixelRatio) return; this.w = w; this.h = h; this.dpr = devicePixelRatio; this._ratio(); this.cur?.resize(w, h); this.wake(); }
@@ -61,6 +61,7 @@ class Stage {
       case 'fit': { if (!PARTS.includes(m.part)) break; const ph = clamp(m.phase | 0, 1, 5); if (S.fit) S.fit(m.part, ph); else { this.car.setPart(m.part, ph); S.dirtyShadow = true; this.wake(3); this.post({ type: 'fitted', part: m.part, phase: ph }); } break; }
       case 'people': this.crowd = { ...this.crowd, ...m }; if (S.people) { S.people(m); S.crowd = this.crowd; } break;       // garaj disindayken akilda tutulur
       case 'title': (S.title ? S : (this.scenes.title ||= new SCENES.title(this))).title(m); break;
+      case 'pit': (S.pit ? S : (this.scenes.pit ||= new SCENES.pit(this))).pit(m); break;       // lobi: garajlar ve hangisinin onunde durulacagi
       case 'part': this.folk.part(m); break;
       case 'aero': this.aeroTo = m.mode === 'straight' ? 1 : 0; this.wake(); break;
       case 'explode': S.explodeTo?.(m.on === false ? 0 : 1); break;

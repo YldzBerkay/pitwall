@@ -262,5 +262,7 @@ export function num(x: number, digits = 0): string {
   const [whole, part] = Math.abs(x).toFixed(digits).split('.');
   return `${x < 0 && Number(Math.abs(x).toFixed(digits)) !== 0 ? '−' : ''}${whole.replace(/\B(?=(\d{3})+(?!\d))/g, '.')}${part ? `,${part}` : ''}`;
 }
+/** The same sum in a sentence: "38 milyon", "38,5 milyon". */
+export const millions = (m: number): string => `${num(m, Number.isInteger(Math.round(m * 10) / 10) ? 0 : 1)} milyon`;
 export const money = (m: number): string => `${num(m, Math.abs(m) >= 100 ? 0 : Math.abs(m) < 10 ? 2 : 1)} M`;
 export type Standing = { key: TeamKey; points: number };

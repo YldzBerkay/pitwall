@@ -13,6 +13,9 @@ import { useSession } from '@/store/session';
 import { C, ThemeContext, themeOf } from '@/theme';
 import { Toasts, say } from '@/ui/toast';
 
+// The browser balances lines only when asked in its own words.
+if (Platform.OS === 'web' && typeof document !== 'undefined') document.head.appendChild(document.createElement('style')).textContent = '[data-denge]{text-wrap:balance}';
+
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
 // Development only: warnings stay in the terminal and do not cover the tab bar. Errors still show.
@@ -22,6 +25,7 @@ export default function Root() {
   const [fonts, broken] = useFonts({
     'Archivo-WideBlack': require('../assets/fonts/Archivo-Wide-Black.ttf'), 'Archivo-WideBold': require('../assets/fonts/Archivo-Wide-Bold.ttf'), 'Archivo-TextRegular': require('../assets/fonts/Archivo-Text-Regular.ttf'),
     'Archivo-TextMedium': require('../assets/fonts/Archivo-Text-Medium.ttf'), 'Archivo-TextBold': require('../assets/fonts/Archivo-Text-Bold.ttf'), 'Archivo-TightMedium': require('../assets/fonts/Archivo-Tight-Medium.ttf'), 'Archivo-TightBold': require('../assets/fonts/Archivo-Tight-Bold.ttf'),
+    'Shoulders-Medium': require('../assets/fonts/Shoulders-Medium.ttf'), 'Shoulders-Bold': require('../assets/fonts/Shoulders-Bold.ttf'), 'Shoulders-Black': require('../assets/fonts/Shoulders-Black.ttf'), 'NoBills-ExtraBold': require('../assets/fonts/NoBills-ExtraBold.ttf'),
   });
   const ready = useSession((s) => s.ready);
   const token = useSession((s) => s.token);
