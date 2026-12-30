@@ -105,9 +105,9 @@ export function Stage({ team, car, sponsors, no, level, night, wet, wall, left, 
       />
       {/* Stands until the car wears this team's colours and the camera has come to rest. */}
       {!shown && (
-        <Animated.View exiting={FadeOut.duration(350)} style={[StyleSheet.absoluteFill, { pointerEvents: 'none' }]}>
+        <Animated.View exiting={FadeOut.duration(350)} style={[StyleSheet.absoluteFill, { pointerEvents: 'none', overflow: 'hidden', /* the page underneath still shows the car it starts with */ backgroundColor: themeOf(team).main }]}>
           <View style={{ position: 'absolute', left: 0, right: 0, bottom: 0, top: '66%', backgroundColor: themeOf(team).floor }} />
-          {CAR_STILL[team] && <Image source={CAR_STILL[team]} style={{ position: 'absolute', left: '-14%', right: '-4%', bottom: '-2%', height: '69%', width: undefined }} resizeMode="contain" />}
+          {CAR_STILL[team] && <Image source={CAR_STILL[team]} style={{ position: 'absolute', left: '-14%', width: '118%', bottom: '-2%', height: '69%' }} resizeMode="contain" />}
         </Animated.View>
       )}
     </View>
