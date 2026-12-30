@@ -2,7 +2,7 @@
 import { useEffect, useState } from 'react';
 import { Image, View } from 'react-native';
 import Animated, { FadeInUp, ZoomIn } from 'react-native-reanimated';
-import { APPROACH, AXIS_LABEL, FACILITY_LABEL, FACILITY_TEXT, PART_LABEL, PART_TEXT, PHASES, SKILL_LABEL, num, phaseOf, stopTime, teamInfo } from '@pitwall/shared';
+import { APPROACH, AXIS_LABEL, FACILITY_LABEL, FACILITY_TEXT, PART_LABEL, PART_TEXT, PHASES, SKILL_LABEL, ek, num, phaseOf, stopTime, teamInfo } from '@pitwall/shared';
 import type { AxisKey, JobResult } from '@pitwall/shared';
 import { haptic } from '@/lib/haptics';
 import { sfx } from '@/lib/sfx';
@@ -18,9 +18,9 @@ import { T } from '@/ui/text';
 
 export function parcelTitle(r: JobResult): string {
   if (r.kind === 'part') return `${PART_LABEL[r.part!]} hazır`;
-  if (r.kind === 'train') return `${r.name!.split(' ')[0]} antrenmanı bitti`;
+  if (r.kind === 'train') return `${ek(r.name!.split(' ')[0], 'in')} antrenmanı bitti`;
   if (r.kind === 'crew') return 'Pit ekibi hazır';
-  if (r.kind === 'build') return `${FACILITY_LABEL[r.facility!]} açıldı`;
+  if (r.kind === 'build') return `${FACILITY_LABEL[r.facility!]} büyüdü`;
   if (r.kind === 'spy') return 'Adamımız döndü';
   return `${r.car! + 1}. araç onarıldı`;
 }
@@ -54,7 +54,7 @@ function Inside({ r }: { r: JobResult }) {
         {d && <Face id={d.face} team={v.me.key} size={92} />}
         <View style={{ flex: 1, gap: 6 }}>
           <T v="h2">{SKILL_LABEL[r.skill!]} {r.to! > r.from! ? `${r.from} yerine ${r.to}` : r.to}</T>
-          <T c={C.ink2}>{r.to! > r.from! ? 'Çalışmanın karşılığı geldi.' : `${num(r.gain!, 2)} puan birikti. Tam puana az kaldı.`}</T>
+          <T c={C.ink2}>{r.to! > r.from! ? 'Çalışmanın karşılığı geldi.' : `${num(r.gain!, 2)} puan birikti. Tam puan olunca sayı artar.`}</T>
         </View>
       </View>
     );

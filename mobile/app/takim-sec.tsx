@@ -43,6 +43,8 @@ export default function PickTeam() {
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per code
   }, [code]);
+  const [dropped] = useState(() => useSession.getState().dropped);
+  useEffect(() => () => { useSession.setState({ dropped: false }); }, []);
   const choose = (key: string) => {
     setColors([themeOf(team).main, themeOf(key).main]);
     mix.value = 0;
@@ -100,7 +102,7 @@ export default function PickTeam() {
           <View style={{ flexDirection: 'row', gap: 8 }}>{TEAMS.slice(0, 6).map((x) => seatOf(x.key, cell))}</View>
           <View style={{ flexDirection: 'row', gap: 8, marginTop: 6, justifyContent: 'center' }}>{TEAMS.slice(6).map((x) => seatOf(x.key, cell))}</View>
           <Btn label={busy ? 'Garaj hazırlanıyor' : taken ? `Bu takım ${seat?.manager ?? 'başkasının'}` : 'Bu takımı al'} kind="light" disabled={busy || taken} onPress={() => void take()} style={{ marginTop: 16, marginHorizontal: 4 }} />
-          <T v="small" c={C.asphaltInk2} style={{ marginTop: 10, marginHorizontal: 4, fontSize: 14 }}>{code ? `${peek?.name ?? 'Lig'}: ${peek ? peek.teams.filter((x) => !x.free).length : 0} kişi seni bekliyor.` : yeni ? 'Ligi bu takımla kuruyorsun, arkadaşların kodla gelir.' : info.expected >= 9 ? 'Zayıf takımı yükseltmek en çok jetonu ve puanı getirir.' : info.expected <= 3 ? 'Kolay başlangıç, ama ikincilik bile hayal kırıklığı.' : 'Orta sıra, her yöne gidebilir.'}</T>
+          <T v="small" c={C.asphaltInk2} style={{ marginTop: 10, marginHorizontal: 4, fontSize: 14 }}>{dropped ? 'Dört gün uğramadın, eski koltuğuna bot oturdu. Kariyerin ve jetonların duruyor.' : code ? `${peek?.name ?? 'Lig'}: ${peek ? peek.teams.filter((x) => !x.free).length : 0} kişi seni bekliyor.` : yeni ? 'Ligi bu takımla kuruyorsun, arkadaşların kodla gelir.' : info.expected >= 9 ? 'Zayıf takımı yükseltmek en çok jetonu ve puanı getirir.' : info.expected <= 3 ? 'Kolay başlangıç, ama ikincilik bile hayal kırıklığı.' : 'Orta sıra, her yöne gidebilir.'}</T>
         </View>
       </Animated.View>
     </ThemeContext.Provider>

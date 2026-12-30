@@ -31,7 +31,10 @@ const shift = (x: unknown, by: number): unknown =>
 const move = async (by: number) => {
   if (by <= 0) return;
   const { rows: s } = await query<{ state: League }>('select state from leagues where id = $1', [row.id]);
-  await query('update leagues set state = $2, due_at = now(), version = version + 1 where id = $1', [row.id, JSON.stringify(shift(s[0].state, by))]);
+  const next = shift(s[0].state, by) as League;
+  // The people did not skip these days, the tool did: nobody loses the seat or the season's reward over it.
+  for (const t of Object.values(next.teams)) if (t.userId) Object.assign(t, { seenAt: Date.now(), activeNow: true, activeRounds: t.activeRounds + (t.activeNow ? 0 : 1) });
+  await query('update leagues set state = $2, due_at = now(), version = version + 1 where id = $1', [row.id, JSON.stringify(next)]);
   await withLeague(row.id, Date.now(), () => undefined);
 };
 const state = async () => (await query<{ state: League }>('select state from leagues where id = $1', [row.id])).rows[0].state;

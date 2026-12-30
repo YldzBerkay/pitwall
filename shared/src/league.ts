@@ -133,7 +133,7 @@ function makeRounds(l: Pick<League, 'seed' | 'config'>, season: number, firstDay
     const w = weather(r, t.rain);
     const near = (x: number) => clamp(Math.round(x + gauss(r) * 9), 6, 94);
     return {
-      n: i + 1, track, day, raceAt, qualiAt: raceAt - QUALI_BEFORE * HOUR, endAt: raceAt + LIGHTS_MS + RACE_MS + 30_000,
+      n: i + 1, track, day, raceAt, qualiAt: raceAt - QUALI_BEFORE * HOUR, endAt: raceAt + LIGHTS_MS + RACE_MS + 12_000,
       practice: PRACTICE_BEFORE.map((h) => raceAt - h * HOUR) as [number, number, number],
       rainChance: w.forecast, wetness: w.wetness,
       ideal: { wing: near(10 + (t.demand.corner - 0.16) * 200), ride: near(25 + (1 - t.walls) * 45), gear: near(92 - (t.demand.straight - 0.08) * 145) },

@@ -9,7 +9,7 @@ import { finishOpenPurchases } from '@/lib/iap';
 import { useLeague } from '@/store/league';
 import { useSession } from '@/store/session';
 import { C, ThemeContext, themeOf } from '@/theme';
-import { Toasts } from '@/ui/toast';
+import { Toasts, say } from '@/ui/toast';
 
 void SplashScreen.preventAutoHideAsync().catch(() => undefined);
 
@@ -26,6 +26,13 @@ export default function Root() {
   useEffect(() => { if (up) void SplashScreen.hideAsync().catch(() => undefined); }, [up]);
   // A purchase that was paid while the phone died is settled at the next start.
   useEffect(() => { if (token) void finishOpenPurchases().then((j) => { if (j !== null) useSession.getState().setJeton(j); }); }, [token]);
+  // One of several teams is gone: say it. With none left, the team page says it.
+  const gone = useSession((s) => s.dropped && (s.home?.leagues.length ?? 0) > 0);
+  useEffect(() => {
+    if (!gone) return;
+    useSession.setState({ dropped: false });
+    say('Bir takımına dört gün uğramadın, koltuğuna bot oturdu.', 'bad');
+  }, [gone]);
   if (!up) return null;
   return (
     <GestureHandlerRootView style={{ flex: 1, backgroundColor: C.sheet }}>
@@ -36,8 +43,8 @@ export default function Root() {
             <Stack.Screen name="index" options={{ animation: 'none' }} />
             <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
             <Stack.Screen name="canli" options={{ animation: 'fade', gestureEnabled: false }} />
-            <Stack.Screen name="sonuc" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
-            <Stack.Screen name="magaza" options={{ presentation: 'modal', animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="sonuc" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
+            <Stack.Screen name="magaza" options={{ presentation: 'fullScreenModal', animation: 'slide_from_bottom' }} />
           </Stack>
           <Toasts />
         </ThemeContext.Provider>

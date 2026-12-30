@@ -18,7 +18,7 @@ import { ENGINEER_NAME } from '@/lib/next';
 import { Bust, Face } from '@/scene/portrait';
 import { RaceMap } from '@/screens/race-map';
 import { useLeague, useView } from '@/store/league';
-import { useSession } from '@/store/session';
+import { serverNow, useSession } from '@/store/session';
 import { C, F, TYRE, themeOf } from '@/theme';
 import { Seg, Tyre } from '@/ui/bits';
 import { Board, Paint } from '@/ui/marks';
@@ -132,7 +132,7 @@ function Tower({ live, frame, me, h }: { live: LiveView; frame: LapFrame | undef
         if (!c) return null;
         const my = c.team === me;
         const out = r[1] < 0;
-        const ink = out ? '#7C8088' : my ? mine.on : C.nightInk;
+        const ink = my ? mine.on : out ? '#7C8088' : C.nightInk;
         const f = { fontFamily: my ? F.tightBold : F.tight, fontSize: 15, lineHeight: h };
         return (
           <View key={r[0]} style={{ flexDirection: 'row', alignItems: 'center', height: h, paddingLeft: 9, paddingRight: 8, backgroundColor: my ? mine.main : 'transparent' }}>
@@ -163,7 +163,7 @@ function Live() {
   const t = themeOf(v.me.key);
   const start = live?.startAt ?? v.race?.startAt ?? 0;
   const waiting = now < start;
-  const flag = FLAG[frame?.flag ?? 'green'];
+  const flag = live?.rows ? { text: 'Damalı bayrak', c: '#F4F4F1' } : FLAG[frame?.flag ?? 'green'];
   const wet = frame?.wet ?? 0;
   const [last, ...older] = lines.slice().reverse();
   const by = PRESENTERS[last?.by ?? 'p1'];
@@ -192,6 +192,14 @@ function Live() {
     router.replace('/sonuc');
   };
   const done = !!live?.rows || over;
+  // The result counts from the end of the round on; until then the league still holds the race before.
+  const settled = over || v.last?.round === live?.round;
+  const endAt = v.rounds.find((r) => r.n === live?.round)?.endAt ?? 0;
+  useEffect(() => {
+    if (!live?.rows || settled) return;
+    const timer = setTimeout(() => void useLeague.getState().load(v.id, true), Math.max(900, endAt - serverNow() + 600));
+    return () => clearTimeout(timer);
+  }, [live?.rows, settled, endAt, v]);
   const panel = (done ? 88 : 184) + Math.max(bottom, 14);
   const space = height - top - 64 - panel - 14;
   const rowH = Math.max(18, Math.min(ROW + 4, Math.floor(space / 22)));
@@ -205,7 +213,7 @@ function Live() {
         <View style={{ width: 28, height: 34, marginLeft: 11, backgroundColor: waiting ? '#E5342B' : flag.c }} />
         <View style={{ flex: 1, marginLeft: 10 }}>
           <T v="strong" c={C.nightInk} numberOfLines={1} adjustsFontSizeToFit style={{ lineHeight: 19 }}>{waiting ? 'Formasyon turu' : flag.text}</T>
-          <T v="small" c={C.nightInk2} numberOfLines={1}>{track.country}, {wet >= 0.7 ? 'sağanak' : wet >= 0.17 ? 'hafif yağmur' : 'pist kuru'}</T>
+          <T v="small" c={C.nightInk2} numberOfLines={1}>{wet >= 0.7 ? 'Sağanak' : wet >= 0.17 ? 'Hafif yağmur' : 'Pist kuru'}</T>
         </View>
         <Tap accessibilityLabel={settings.voice ? 'Sesli anlatımı kapat' : 'Sesli anlatımı aç'} onPress={() => set({ voice: !settings.voice })} style={{ width: 42, height: 44, alignItems: 'center', justifyContent: 'center' }}>{settings.voice ? <Volume2 size={23} color={C.boardInk} /> : <VolumeX size={23} color={C.nightInk2} />}</Tap>
         <Tap accessibilityLabel="Yayını küçült" onPress={leave} style={{ width: 42, height: 44, alignItems: 'center', justifyContent: 'center' }}><Svg width={24} height={24} viewBox="0 0 24 24"><Path d="M5 9l7 7 7-7" fill="none" stroke={C.nightInk} strokeWidth={2.6} /></Svg></Tap>
@@ -224,7 +232,7 @@ function Live() {
             </View>
           </View>
           <View style={{ backgroundColor: t.main, paddingHorizontal: 16, paddingTop: 13, height: panel, gap: 13 }}>
-            {done ? <Btn label="Sonuca bak" kind="light" onPress={() => void finish()} /> : <><Command car={0} live={live} frame={frame} /><Command car={1} live={live} frame={frame} /></>}
+            {done ? <Btn label={settled ? 'Sonuca bak' : 'Hakemler bakıyor'} note={settled ? undefined : `${Math.max(1, Math.ceil((endAt - now) / 1000))} sn`} kind="light" disabled={!settled} onPress={() => void finish()} /> : <><Command car={0} live={live} frame={frame} /><Command car={1} live={live} frame={frame} /></>}
           </View>
         </>
       ) : (

@@ -17,6 +17,8 @@ interface Session {
   drift: number;
   /** The league on the screen. */
   current: string | null;
+  /** The seat was given to a bot while the player was away; said once, then forgotten. */
+  dropped: boolean;
   settings: Settings;
   /** Things that are shown once. */
   seen: string[];
@@ -51,7 +53,7 @@ export const useSession = create<Session>()(
         return r;
       };
       return {
-        ready: false, secret: null, token: null, home: null, drift: 0, current: null, settings: { sound: true, voice: false, haptics: true, calm: false, notify: true }, seen: [],
+        ready: false, secret: null, token: null, home: null, drift: 0, current: null, dropped: false, settings: { sound: true, voice: false, haptics: true, calm: false, notify: true }, seen: [],
         startAsGuest: async (name) => {
           const secret = get().secret ?? random();
           set({ secret });
@@ -67,8 +69,9 @@ export const useSession = create<Session>()(
           const t0 = Date.now();
           const r = await ask<Home>('/home');
           if (r.ok) {
-            const still = r.data.leagues.some((l: Card) => l.id === get().current);
-            set({ home: r.data, drift: r.data.now - (t0 + Date.now()) / 2, current: still ? get().current : r.data.leagues[0]?.id ?? null });
+            const was = get().current;
+            const still = r.data.leagues.some((l: Card) => l.id === was);
+            set({ dropped: get().dropped || (!!was && !still), home: r.data, drift: r.data.now - (t0 + Date.now()) / 2, current: still ? get().current : r.data.leagues[0]?.id ?? null });
           }
           return r;
         },

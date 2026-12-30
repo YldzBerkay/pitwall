@@ -31,7 +31,7 @@ function Mine({ r }: { r: RaceResultRow }) {
   return (
     <View style={{ paddingTop: 6 }}>
       <View style={{ height: 118, flexDirection: 'row', alignItems: 'center' }}>
-        <T c={t.on} style={{ fontFamily: F.wide, fontSize: out ? 50 : r.pos > 9 ? 108 : 122, lineHeight: 122, letterSpacing: out ? -1.5 : -6 }}>{out ? (r.status === 'mechanical' ? 'arıza' : 'kaza') : r.pos}</T>
+        <T c={t.on} style={{ fontFamily: F.wide, fontSize: out ? 50 : r.pos > 9 ? 100 : 122, lineHeight: 122, letterSpacing: out ? -1.5 : -5, paddingRight: 8 }}>{out ? (r.status === 'mechanical' ? 'arıza' : 'kaza') : r.pos}</T>
         <View style={{ position: 'absolute', right: 0, width: w, height: w * 0.52, justifyContent: 'center' }}>
           <View style={{ position: 'absolute', right: 0, top: 0, bottom: 0, width: w * 0.42, borderColor: t.on, borderRightWidth: 4, borderTopWidth: 4, borderBottomWidth: 4 }} />
           {CAR_TOP[r.team] && <Image source={CAR_TOP[r.team]} resizeMode="contain" style={{ width: w * 0.95, height: w * 0.42, opacity: out ? 0.5 : 1 }} />}

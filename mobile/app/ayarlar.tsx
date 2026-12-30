@@ -33,6 +33,7 @@ function Settings() {
     setAsk(null);
     if (!r.ok) return say(r.text, 'bad');
     useLeague.getState().clear();
+    useSession.getState().open(null);
     await useSession.getState().refresh();
     if (router.canDismiss()) router.dismissAll();
     router.replace('/');
