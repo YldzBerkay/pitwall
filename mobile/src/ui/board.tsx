@@ -29,7 +29,7 @@ export function Thing({ name, color, width, height, style, children }: { name: '
 }
 
 /** One figure on its plate. A new one is pushed in from the right, like on the wall. */
-function Plate({ ch, w, push }: { ch: string; w: number; push?: boolean }) {
+export function Plate({ ch, w, push }: { ch: string; w: number; push?: boolean }) {
   const t = useTheme();
   const h = w * 1.385;
   const calm = useSession((s) => s.settings.calm);

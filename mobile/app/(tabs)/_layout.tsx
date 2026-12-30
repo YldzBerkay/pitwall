@@ -3,6 +3,7 @@ import { Redirect, Tabs, useRouter, useSegments } from 'expo-router';
 import { AppState, View } from 'react-native';
 import { PLACES, PlaceBar } from '@/ui/bar';
 import { useLeague } from '@/store/league';
+import { useOpen } from '@/store/open';
 import { useSession } from '@/store/session';
 import { useDesk } from '@/screens/desk-store';
 import { StageLayer } from '@/screens/stage-layer';
@@ -32,6 +33,8 @@ function useFresh(): void {
   const id = useSession((s) => s.current);
   const view = useLeague((s) => s.view);
   useEffect(() => { if (id) void useLeague.getState().load(id, true); }, [id]);
+  // So that the lobby has its offers ready when one walks out of the garage.
+  useEffect(() => { void useOpen.getState().load(); }, []);
   useEffect(() => {
     if (!id || !view) return;
     const now = Date.now() + useSession.getState().drift;

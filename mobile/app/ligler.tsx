@@ -50,8 +50,8 @@ export default function Leagues() {
       <Page pad cap={C.lane} head={<Head title="Ligler" note="Renkli kareler boş koltuklar" style={{ backgroundColor: C.lane }} />}>
         <Seg items={[{ key: 'fit', label: 'Sana uygun' }, { key: 'crowd', label: 'Kalabalık' }, { key: 'fresh', label: 'Yeni başlayan' }]} value={by} onChange={setBy} />
         <Animated.View key={by} entering={FadeInDown.duration(160)} style={{ marginTop: 6 }}>
-          {rows.map((x, i) => <LeagueRow key={x.code} l={x} now={now} first={i === 0} onPress={() => router.push({ pathname: '/takim-sec', params: { code: x.code } })} />)}
-          {list && rows.length === 0 && <View style={{ paddingVertical: 20, gap: 14 }}><T style={{ fontFamily: F.lean, fontSize: 18, lineHeight: 24 }}>Bu akşam açık lig yok. İlk koltuğa sen otur, ligi biz açalım.</T><Btn label="Yeni ligde başla" onPress={() => router.push('/takim-sec')} /></View>}
+          {rows.map((x, i) => <LeagueRow key={x.code} l={x} now={now} first={i === 0} onPress={() => router.push({ pathname: '/lobi', params: { lig: x.code } })} />)}
+          {list && rows.length === 0 && <View style={{ paddingVertical: 20, gap: 14 }}><T style={{ fontFamily: F.lean, fontSize: 18, lineHeight: 24 }}>Bu akşam açık lig yok. İlk koltuğa sen otur, ligi biz açalım.</T><Btn label="Yeni ligde başla" onPress={() => router.push('/lobi?bolum=yeni')} /></View>}
         </Animated.View>
       </Page>
     </ThemeContext.Provider>

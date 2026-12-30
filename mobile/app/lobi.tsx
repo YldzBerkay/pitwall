@@ -3,15 +3,17 @@
  * "Takımların" are the garages you hold, each in a league of its own. "Yeni
  * takım al" are teams with a free seat in other leagues, each with somebody at
  * the door who wants you, and the ways into a league you already know: a
- * friend's code, the whole list, one of your own. Open without an account too;
- * the name is asked for under the contract.
+ * friend's code, the whole list, one of your own. Called into one league, or
+ * founding one, the lane holds that league's free garages and nothing else.
+ * Open without an account too; the name is asked for under the contract.
  */
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ScrollView, View } from 'react-native';
 import { useFocusEffect, useLocalSearchParams, useRouter } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { ChevronLeft } from 'lucide-react-native';
 import Animated, { FadeIn } from 'react-native-reanimated';
-import { CALLS, num, offersOf, seasonGoal, strengthOf, teamInfo } from '@pitwall/shared';
+import { CALLS, TEAMS, millions, num, offersOf, seasonGoal, strengthOf, teamInfo } from '@pitwall/shared';
 import type { Offer, OpenLeague } from '@pitwall/shared';
 import { get } from '@/api/client';
 import type { Card, Peek } from '@/api/types';
@@ -19,18 +21,20 @@ import { nextIn } from '@/lib/cards';
 import { ENGINEER_NAME } from '@/lib/next';
 import { PitScene } from '@/scene/pit';
 import type { PitGarage } from '@/scene/pit';
+import type { Founding } from '@/lib/join';
+import { CodePanel } from '@/screens/code-panel';
 import { Contract } from '@/screens/contract';
 import { You } from '@/screens/you';
 import { useLeague } from '@/store/league';
+import { useOpen } from '@/store/open';
 import { serverNow, useSession } from '@/store/session';
 import { C, F, onNight } from '@/theme';
 import { useLayout } from '@/ui/layout';
 import { Shade } from '@/ui/shade';
-import { Sheet } from '@/ui/sheet';
-import { Btn, Tap } from '@/ui/tap';
+import { Tap } from '@/ui/tap';
 import { EVEN, T } from '@/ui/text';
 import { useNow, when } from '@/ui/time';
-import { Field } from './basla';
+import { say } from '@/ui/toast';
 
 const WHITE = '#FFFFFF';
 const zone = () => -new Date().getTimezoneOffset();
@@ -68,7 +72,7 @@ function Lane({ stops, at, onGo, width }: { stops: Stop[]; at: number; onGo: (i:
   );
 }
 
-type Part = 'mine' | 'new';
+type Part = 'mine' | 'new' | 'guest' | 'found';
 /** The two halves of the lobby: what is yours, and what could be. */
 function Parts({ value, count, onChange }: { value: Part; count: string; onChange: (p: Part) => void }) {
   const one = (p: Part, label: string, more?: string) => {
@@ -92,36 +96,47 @@ export default function Lobby() {
   const now = useNow(30_000);
   const { token, home, current, refresh, dropped } = useSession();
   const view = useLeague((s) => s.view);
-  const [list, setList] = useState<OpenLeague[] | null>(null);
+  const { list, guest, trouble } = useOpen();
   const [peeks, setPeeks] = useState<Record<string, Peek>>({});
   const [ask, setAsk] = useState(false);
-  const [code, setCode] = useState('');
   const [here, setHere] = useState<string | null>(null);
-  const asked = useLocalSearchParams<{ bolum?: string }>().bolum;
-  const [picked, setPart] = useState<Part>(asked === 'yeni' ? 'new' : 'mine');
+  const { bolum, lig, yeni } = useLocalSearchParams<{ bolum?: string; /** the code of a league one goes to */ lig?: string; /** the league about to be founded */ yeni?: string }>();
+  const [picked, setPart] = useState<Part>(yeni ? 'found' : lig ? 'guest' : bolum === 'yeni' ? 'new' : 'mine');
+  const founding = useMemo(() => (yeni ? (JSON.parse(yeni) as Founding) : undefined), [yeni]);
   const [paper, setPaper] = useState<Offer | null>(null);
-  const load = useCallback(() => { void get<{ leagues: OpenLeague[] }>(`/league/open?utcOffset=${zone()}`).then((r) => setList((old) => (r.ok ? r.data.leagues : old ?? []))); }, []);
+  const [late, setLate] = useState(false);
   useFocusEffect(useCallback(() => {
+    const load = () => void useOpen.getState().load();
     load();
     if (useSession.getState().token) void useSession.getState().refresh();
     const timer = setInterval(load, 30_000);
-    return () => clearInterval(timer);
-  }, [load]));
+    // Nobody stands before an empty lane because an answer is slow: the teams that open a new league are always there.
+    const wait = setTimeout(() => setLate(true), 1600);
+    return () => { clearInterval(timer); clearTimeout(wait); };
+  }, []));
+  useEffect(() => {
+    if (!lig || guest?.code === lig) return;
+    void get<Peek>(`/league/peek?code=${lig}`).then((r) => {
+      if (r.ok) return useOpen.setState({ guest: r.data });
+      say(r.text, 'bad');
+      setPart('new');
+    });
+  }, [lig, guest?.code]);
   useEffect(() => { if (token && !home) void refresh(); }, [token, home, refresh]);
   const day = Math.floor((serverNow() + zone() * 60_000) / 86_400_000);
   const mine = useMemo(() => home?.leagues ?? [], [home?.leagues]);
   const free = home ? home.slots - mine.length : 1;
   // Whoever holds no team yet sees only the teams that can be had.
-  const part: Part = mine.length ? picked : 'new';
+  const part: Part = picked === 'guest' || picked === 'found' ? picked : mine.length ? picked : 'new';
   const change = (p: Part) => { setPart(p); setHere(null); };
   // The offers hold still while the lobby is open: a league that fills up in the meantime says so when it is signed.
-  const [offers, setOffers] = useState<Offer[] | null>(null);
-  if (!offers && list && (!token || home)) {
-    const [strong, mid, weak] = offersOf(list.filter((x) => !mine.some((q) => q.name === x.name)), day);
-    setOffers([mid, weak, strong]);
+  const [offers, setOffers] = useState<{ of: 'list' | 'late'; three: Offer[] } | null>(null);
+  if ((!offers || (offers.of === 'late' && !paper)) && (list || (late && !offers)) && (!token || home)) {
+    const [strong, mid, weak] = offersOf((list ?? []).filter((x) => !mine.some((q) => q.name === x.name)), day);
+    setOffers({ of: list ? 'list' : 'late', three: [mid, weak, strong] });
   }
   useEffect(() => {
-    for (const o of offers ?? []) if (o.league && !peeks[o.league.code]) { const k = o.league.code; void get<Peek>(`/league/peek?code=${k}`).then((r) => { if (r.ok) setPeeks((p) => ({ ...p, [k]: r.data })); }); }
+    for (const o of offers?.three ?? []) if (o.league && !peeks[o.league.code]) { const k = o.league.code; void get<Peek>(`/league/peek?code=${k}`).then((r) => { if (r.ok) setPeeks((p) => ({ ...p, [k]: r.data })); }); }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- once per offer
   }, [offers]);
 
@@ -151,7 +166,7 @@ export default function Lobby() {
     ...closed,
   ];
   const wanted: Stop[] = offers === null ? [] : free <= 0 ? closed : [
-    ...offers.map((o): Stop => {
+    ...offers.three.map((o): Stop => {
       const t = teamInfo(o.team);
       const goal = seasonGoal(t.expected);
       const league = o.league;
@@ -170,7 +185,21 @@ export default function Lobby() {
       };
     })()] : []),
   ];
-  const stops = part === 'mine' ? owned : wanted;
+  // One league, garage by garage: the free ones of a friend's, or all eleven of one's own.
+  const inLeague = (team: string, league: OpenLeague | null, place?: number): Stop => {
+    const t = teamInfo(team);
+    const seat = guest?.teams.find((x) => x.key === team);
+    const goal = (league && seat?.goal) || seasonGoal(t.expected);
+    return {
+      garage: { key: `koltuk-${team}`, team, kind: strengthOf(t.expected), sign: t.short }, label: t.short, sub: goal === 1 ? 'hedef şampiyonluk' : `hedef ilk ${goal}`, offer: { team, league },
+      who: `${t.name}, koltuk boş`, say: `\u201C${CALLS[team]}\u201D`,
+      facts: `Araba 11 takım içinde ${t.expected === 11 ? 'sonuncu' : `${t.expected}. sırada`}${place ? `, şampiyonada ${place}.` : ''}. Kasada ${millions((league && seat?.money) || t.money)} var.`, button: 'Sözleşmeye bak', go: () => setPaper({ team, league }),
+    };
+  };
+  const people = guest?.teams.filter((x) => x.manager).length ?? 0;
+  const theirs: Stop[] = part !== 'guest' || !guest ? [] : free <= 0 ? closed : guest.teams.filter((x) => x.free).sort((a, b) => a.expected - b.expected).map((x) => inLeague(x.key, { code: guest.code, name: guest.name, humans: people, free: [], round: guest.round, rounds: guest.rounds, raceAt: guest.raceAt, track: guest.track, near: true }, guest.round > 1 ? x.position : undefined));
+  const all11: Stop[] = part !== 'found' ? [] : free <= 0 ? closed : TEAMS.slice().sort((a, b) => a.expected - b.expected).map((x) => inLeague(x.key, null));
+  const stops = part === 'mine' ? owned : part === 'guest' ? theirs : part === 'found' ? all11 : wanted;
   const start = Math.max(0, stops.findIndex((s) => s.garage.key === current));
   const found = stops.findIndex((s) => s.garage.key === here);
   const at = found >= 0 ? found : start;
@@ -188,6 +217,9 @@ export default function Lobby() {
   // The ways into a league one already knows belong to the search for a team, and stand only there.
   const ways = part === 'new' && free > 0;
   const way = (label: string, go: () => void) => <Tap accessibilityLabel={label} onPress={go} style={{ height: 44, paddingHorizontal: 14, borderRadius: 4, borderWidth: 1.5, borderColor: 'rgba(255,255,255,0.45)', alignItems: 'center', justifyContent: 'center' }}><T c={WHITE} numberOfLines={1} style={{ fontFamily: F.big, fontSize: 18, lineHeight: 22 }}>{label}</T></Tap>;
+  // Inside one league the way back stands where the two halves of the lobby were.
+  const visit = part === 'guest' ? { name: guest?.name ?? 'Lig aranıyor', text: guest ? `${people} oyuncu, ${guest.round}. yarış ${when(guest.raceAt, now)}` : '' } : part === 'found' && founding ? { name: founding.name, text: `Her gün ${founding.raceHour}.00. Takımını seç` } : null;
+  const leave = () => { if (part === 'found' && router.canGoBack()) return router.back(); setPart('new'); setHere(null); };
   const code6 = way('Kodla katıl', () => setAsk(true));
   const all = way('Bütün ligler', () => router.push('/ligler'));
   return (
@@ -208,13 +240,19 @@ export default function Lobby() {
           {home && <You lobby />}
         </View>
       </View>
-      {home && <View style={{ position: 'absolute', left: l.left + edge, top: top + 46 }}>{mine.length ? <Parts value={part} count={`${mine.length}/${home.slots}`} onChange={change} /> : <T c={WHITE} accessibilityRole="header" style={{ marginTop: 6, fontFamily: F.say, fontSize: 23, lineHeight: 28 }}>Takımını seç</T>}</View>}
+      {visit ? (
+        <Tap accessibilityLabel={`${visit.name}. ${visit.text}. Geri`} onPress={leave} style={{ position: 'absolute', left: l.left + edge - 8, top: top + 48, minHeight: 48, maxWidth: l.wide ? side + 10 : l.width - 40, flexDirection: 'row', alignItems: 'center', gap: 4 }}>
+          <ChevronLeft size={26} color={WHITE} strokeWidth={2.6} />
+          <View style={{ flexShrink: 1 }}><T c={WHITE} numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ fontFamily: F.say, fontSize: 23, lineHeight: 26 }}>{visit.name}</T><T c={C.laneInk2} numberOfLines={1} maxFontSizeMultiplier={1.1} style={{ fontFamily: F.lean, fontSize: 16.5, lineHeight: 20 }}>{visit.text}</T></View>
+        </Tap>
+      ) : home && <View style={{ position: 'absolute', left: l.left + edge, top: top + 46 }}>{mine.length ? <Parts value={part} count={`${mine.length}/${home.slots}`} onChange={change} /> : <T c={WHITE} accessibilityRole="header" style={{ marginTop: 6, fontFamily: F.say, fontSize: 23, lineHeight: 28 }}>Takımını seç</T>}</View>}
 
       <View style={{ position: 'absolute', left: l.left + edge, width: width - edge * (l.wide ? 1 : 2), bottom: Math.max(l.bottom - 8, 12), pointerEvents: 'box-none' }}>
         {s ? (
           <>
             <Animated.View key={s.garage.key} entering={FadeIn.duration(260)} style={{ pointerEvents: 'box-none' }}>
               <View style={{ pointerEvents: 'none', minHeight: l.wide ? 0 : 108, justifyContent: 'flex-end' }}>
+                {trouble && !list && part === 'new' ? <T c={C.wait} style={{ fontFamily: F.big, fontSize: 17, lineHeight: 22, marginBottom: 6 }}>Sunucuya ulaşamıyorum, denemeye devam ediyorum.</T> : null}
                 {dropped && at === 0 && !mine.length && <T c={C.wait} style={{ fontFamily: F.big, fontSize: 17, lineHeight: 22, marginBottom: 6 }}>Dört gün uğramadın, koltuğuna bot oturdu. Kariyerin duruyor.</T>}
                 {s.who ? <T c={C.laneInk2} numberOfLines={1} style={{ fontFamily: F.big, fontSize: 18, lineHeight: 23, marginBottom: 2 }}>{s.who}</T> : null}
                 <T c={WHITE} {...EVEN} accessibilityRole="header" style={{ fontFamily: F.say, fontSize: low ? 22 : 26, lineHeight: low ? 25 : 29, maxWidth: 340 }}>{s.say}</T>
@@ -225,13 +263,16 @@ export default function Lobby() {
             <Lane stops={stops} at={at} width={width} onGo={(i) => setHere(stops[i].garage.key)} />
             {!l.wide && ways && <View style={{ flexDirection: 'row', gap: 10, marginTop: 10, marginBottom: 4 }}><View style={{ flex: 1 }}>{code6}</View><View style={{ flex: 1 }}>{all}</View></View>}
           </>
-        ) : null}
+        ) : (
+          <View style={{ gap: 16, paddingBottom: 4 }}>
+            <T c={WHITE} style={{ fontFamily: F.say, fontSize: 26, lineHeight: 30 }}>Telsizden cevap bekleniyor</T>
+            {ways && !l.wide ? <View style={{ flexDirection: 'row', gap: 10 }}><View style={{ flex: 1 }}>{code6}</View><View style={{ flex: 1 }}>{all}</View></View> : null}
+          </View>
+        )}
       </View>
 
-      {paper && <Contract key={paper.team} offer={paper} peek={paper.league ? peeks[paper.league.code] ?? null : null} others={mine.length === 1 ? teamInfo(mine[0].team).name : null} onClose={() => setPaper(null)} onDone={() => { if (router.canDismiss()) router.dismissAll(); router.replace('/garaj'); }} />}
-      <Sheet open={ask} onClose={() => setAsk(false)} title="Lig kodu" note="Arkadaşının paylaştığı altı harf." foot={<Btn label="Ligi bul" disabled={code.trim().length !== 6} onPress={() => { setAsk(false); router.push({ pathname: '/takim-sec', params: { code: code.trim().toUpperCase() } }); }} />}>
-        <Field label="Kod" value={code} onChangeText={(x) => setCode(x.toUpperCase())} autoCapitalize="characters" autoCorrect={false} autoFocus maxLength={6} style={{ fontFamily: F.wide, fontSize: 26, letterSpacing: 3, minHeight: 62 }} />
-      </Sheet>
+      {paper && <Contract key={paper.team} offer={paper} found={part === 'found' ? founding : undefined} peek={part === 'guest' ? guest : paper.league ? peeks[paper.league.code] ?? null : null} others={mine.length === 1 ? teamInfo(mine[0].team).name : null} onClose={() => setPaper(null)} onDone={() => { useOpen.setState({ guest: null }); if (router.canDismiss()) router.dismissAll(); router.replace('/garaj'); }} />}
+      {ask && <CodePanel onClose={() => setAsk(false)} onFound={(p) => { useOpen.setState({ guest: p }); setAsk(false); setHere(null); setPart('guest'); }} />}
     </View>
   );
 }

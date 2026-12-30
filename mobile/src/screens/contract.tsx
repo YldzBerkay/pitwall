@@ -12,6 +12,7 @@ import type { Offer } from '@pitwall/shared';
 import type { Peek } from '@/api/types';
 import { haptic } from '@/lib/haptics';
 import { NAMES, cleanName, takeSeat } from '@/lib/join';
+import type { Founding } from '@/lib/join';
 import { useSession } from '@/store/session';
 import { C, F } from '@/theme';
 import { contrast } from '@/theme/color';
@@ -30,7 +31,7 @@ export function signColours(team: string): { bg: string; ink: string } {
 const big = (s: string): string => s.charAt(0).toLocaleUpperCase('tr') + s.slice(1);
 const from = (n: number): string => (n === 3 || n === 4 || n === 5 ? '\u2019te' : n === 6 || n === 9 || n === 10 ? '\u2019da' : '\u2019de');
 
-export function Contract({ offer, peek, others: had, onClose, onDone }: { offer: Offer; peek: Peek | null; /** a team that stays */ others: string | null; onClose: () => void; onDone: () => void }) {
+export function Contract({ offer, peek, found, others: had, onClose, onDone }: { offer: Offer; /** the league that opens with this signature */ found?: Founding; peek: Peek | null; /** a team that stays */ others: string | null; onClose: () => void; onDone: () => void }) {
   const l = useLayout();
   const info = teamInfo(offer.team);
   const board = signColours(offer.team);
@@ -50,16 +51,16 @@ export function Contract({ offer, peek, others: had, onClose, onDone }: { offer:
   const clean = cleanName(name);
   const terms: [string, string][] = [
     ['Kasa', millions(seat?.money ?? info.money)],
-    ['Lig', offer.league ? `${offer.league.name}, 11 takım, ${offer.league.humans} oyuncu` : 'Yeni açılıyor, ilk oyuncu sensin'],
+    ['Lig', offer.league ? `${offer.league.name}, 11 takım, ${offer.league.humans} oyuncu` : found ? `${found.name}, sen kuruyorsun` : 'Yeni açılıyor, ilk oyuncu sensin'],
     ...(seat ? [['Sürücüler', seat.drivers.map((d) => lastName(d.name)).join(' ve ')] as [string, string]] : []),
-    ['İlk yarış', offer.league ? big(when(offer.league.raceAt)) : 'Lig açılınca belli olur'],
+    ['İlk yarış', offer.league ? big(when(offer.league.raceAt)) : found ? `Her gün ${found.raceHour}.00` : 'Lig açılınca belli olur'],
   ];
   const sign = async () => {
     if (state !== 'open' || clean.length < 3) return;
     setState('busy');
     haptic.light();
     pen.value = withTiming(1, { duration: 620, easing: Easing.inOut(Easing.quad) });
-    const wrong = await takeSeat({ team: offer.team, code: offer.league?.code, name: clean });
+    const wrong = await takeSeat({ team: offer.team, code: offer.league?.code, name: clean, found });
     if (wrong) {
       pen.value = withTiming(0, { duration: 200 });
       setState('open');

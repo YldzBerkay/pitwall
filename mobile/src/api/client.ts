@@ -5,6 +5,8 @@ import Constants from 'expo-constants';
 export type Answer<T> = { ok: true; data: T } | { ok: false; status: number; error: string; text: string };
 
 const TIMEOUT_MS = 12_000;
+/** A question can be asked twice: the first try gives up early, because a phone that has just changed networks waits for a road that is gone. */
+const QUICK_MS = 4_500;
 
 /** Where the server is: `EXPO_PUBLIC_API` in a real build, otherwise the machine that runs Metro. */
 export const API: string = (() => {
@@ -36,8 +38,13 @@ export const useToken = (t: string | null): void => { token = t; };
 export const whenSignedOut = (fn: () => void): void => { onLost = fn; };
 
 export async function call<T>(method: 'GET' | 'POST' | 'PATCH', path: string, body?: unknown): Promise<Answer<T>> {
+  if (method !== 'GET') return once<T>(method, path, body, TIMEOUT_MS);
+  const first = await once<T>(method, path, body, QUICK_MS);
+  return first.ok || first.status ? first : once<T>(method, path, body, TIMEOUT_MS);
+}
+async function once<T>(method: string, path: string, body: unknown, ms: number): Promise<Answer<T>> {
   const stop = new AbortController();
-  const timer = setTimeout(() => stop.abort(), TIMEOUT_MS);
+  const timer = setTimeout(() => stop.abort(), ms);
   const sent = token;
   try {
     const res = await fetch(API + path, {

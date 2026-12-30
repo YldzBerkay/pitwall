@@ -8,6 +8,8 @@ import { num, teamInfo } from '@pitwall/shared';
 import { get } from '@/api/client';
 import { FIRST, TitleScene } from '@/scene/title';
 import { useLeague } from '@/store/league';
+import { CodePanel } from '@/screens/code-panel';
+import { useOpen } from '@/store/open';
 import { useSession } from '@/store/session';
 import { C, F, ThemeContext, themeOf } from '@/theme';
 import { useLayout } from '@/ui/layout';
@@ -42,7 +44,6 @@ export default function Start() {
   const { signIn } = useSession();
   const [team, setTeam] = useState(FIRST);
   const [ask, setAsk] = useState<'code' | 'account' | null>(null);
-  const [code, setCode] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
@@ -102,9 +103,6 @@ export default function Start() {
             <View style={{ position: 'absolute', left: 20, right: 20, bottom: Math.max(l.bottom - 8, 10) }}>{buttons}</View>
           </>
         )}
-        <Sheet open={ask === 'code'} onClose={() => setAsk(null)} title="Lig kodu" note="Arkadaşının paylaştığı altı harf." foot={<Btn label="Ligi bul" disabled={code.trim().length !== 6} onPress={() => { setAsk(null); router.push({ pathname: '/takim-sec', params: { code: code.trim().toUpperCase() } }); }} />}>
-          <Field label="Kod" value={code} onChangeText={(x) => setCode(x.toUpperCase())} autoCapitalize="characters" autoCorrect={false} autoFocus maxLength={6} style={{ fontFamily: F.wide, fontSize: 29.5, letterSpacing: 3, minHeight: 62 }} />
-        </Sheet>
         <Sheet open={ask === 'account'} onClose={() => setAsk(null)} title="Tekrar hoş geldin" note="Bağladığın e-posta ve şifreyle takımların geri gelir." foot={<Btn label={busy ? 'Açılıyor' : 'Garaja dön'} disabled={busy || !email.includes('@') || password.length < 8} onPress={() => void enter()} />}>
           <View style={{ gap: 14 }}>
             <Field label="E-posta" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
@@ -112,6 +110,7 @@ export default function Start() {
             {error ? <T v="strong" c={C.bad} accessibilityLiveRegion="polite">{error}</T> : null}
           </View>
         </Sheet>
+        {ask === 'code' && <CodePanel onClose={() => setAsk(null)} onFound={(p) => { useOpen.setState({ guest: p }); setAsk(null); router.push({ pathname: '/lobi', params: { lig: p.code } }); }} />}
       </View>
     </ThemeContext.Provider>
   );

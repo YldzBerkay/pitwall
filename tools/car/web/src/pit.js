@@ -8,7 +8,7 @@ import { Actor, Feet } from './folk.js';
 import { studioEnv } from './env.js';
 import { fonts } from './paint.js';
 
-const M = 5.1, W = 4.5, H = 2.75, D = 5.2, N = 12;      // garaj araligi, kapi eni ve boyu, oda derinligi, en cok garaj
+const M = 5.1, W = 4.5, H = 2.75, D = 5.2, N = 14;      // garaj araligi, kapi eni ve boyu, oda derinligi, en cok garaj
 // kamera: garaja gore yeri, bakisi. on: kisi sana gelince durdugu yer; kapi: beklerken durdugu yer
 const EYE = [-2.9, 1.5, 6.2], YAW = 33 * Math.PI / 180, DOOR = [-.9, 1.3];
 const KIND = {
@@ -107,7 +107,7 @@ export class Pit {
   }
   // insanlar yakindan uzaga sirayla yuklenir
   async _people() {
-    const L = this.list, tok = (this.ptok = (this.ptok || 0) + 1), want = L.map((q) => q.person || null); this.hosts.forEach((h, i) => { if (h && h.id !== want[i]) { this.scene.remove(h.a.p.object); h.a.p.dispose(); this.hosts[i] = null; } }); const order = L.map((q, i) => i).filter((i) => want[i]).sort((a, b) => Math.abs(a - this.goal) - Math.abs(b - this.goal) || a - b);
+    const L = this.list, tok = (this.ptok = (this.ptok || 0) + 1), want = L.map((q) => q.person || null); this.hosts.forEach((h, i) => { if (h && h.id !== want[i]) { this.scene.remove(h.a.p.object); h.a.p.dispose(); this.hosts[i] = null; } }); const order = L.map((q, i) => i).filter((i) => want[i] && Math.abs(i - this.goal) < 3).sort((a, b) => Math.abs(a - this.goal) - Math.abs(b - this.goal) || a - b);
     for (const i of order) {
       const q = L[i], k = KIND[q.kind] || KIND.mid; if (!this.hosts[i]) { let p = null; try { p = await this.st.folk.make(want[i]); } catch (e) { this.st.post({ type: 'error', message: 'insan: ' + (e && e.message || e) }); } if (!p) continue; if (this.ptok !== tok) { p.dispose(); return; } const a = new Actor(p, 'host', { x: 0, z: 0 }); this.hosts[i] = { id: want[i], a, i, pos: null, yaw: 0, clip: '' }; p.update(.016); try { await this.st.renderer.compileAsync(p.object, this.cam, this.scene); } catch {} if (this.ptok !== tok) return; this.scene.add(p.object); }
       const h = this.hosts[i]; h.k = k; h.a.p.dress({ primary: q.primary || '#5E6064', secondary: q.secondary || '#C9CBCD', accent: q.accent || '#fff' }); h.pos = null; if (!this.peopleIn) { this.peopleIn = true; this._shown(); } this.st.wake(3);
@@ -126,7 +126,7 @@ export class Pit {
   _clip(h, n, fade, speed) { const p = h.a.p; if (!p.clips.includes(n)) n = 'idle_a'; if (h.clip === n) return; const cold = h.clip === ''; h.clip = n; const once = n === 'talk'; p.play(n, { fade: cold ? 0 : fade, speed: Number.isFinite(speed) ? speed : 1, loop: !once }); if (n === 'talk') p.talk(null); }
 
   // --- yurumek
-  go(i, jump) { i = clamp(Math.round(i), 0, Math.max(0, this.list.length - 1)); const was = this.goal; this.goal = i; if (jump || this.calm) { this.t = i; this.v = 0; this.first = false; } if (was !== i || this.first) this.st.post({ type: 'pit', at: i }); this.first = false; this.st.wake(3); }
+  go(i, jump) { i = clamp(Math.round(i), 0, Math.max(0, this.list.length - 1)); const was = this.goal; this.goal = i; if (jump || this.calm) { this.t = i; this.v = 0; this.first = false; } if (was !== i && this._key) this._people(); if (was !== i || this.first) this.st.post({ type: 'pit', at: i }); this.first = false; this.st.wake(3); }
   grab(x, y, t) { this.held = { x, t0: this.t, last: x, lt: t, v: 0 }; } 
   move(x, y, t) { const h = this.held; if (!h) return; const k = this.w / this.h > 1 ? 1.05 : .74, dt = Math.max(8, t - h.lt); h.v = h.v * .6 - (x - h.last) * k / dt * 1000 * .4; h.last = x; h.lt = t; const n = this.list.length - 1; let q = h.t0 - (x - h.x) * k; if (q < 0) q *= .25; if (q > n) q = n + (q - n) * .25; this.t = q; this.v = 0; this.moved = true; this.st.wake(); }
   release() { const h = this.held; this.held = null; if (!h || !this.moved) return; this.moved = false; const from = Math.round(h.t0), way = this.t - from + h.v * .16, to = Math.abs(way) < .16 ? from : Math.abs(way) > 1.25 ? Math.round(this.t + h.v * .16) : from + Math.sign(way); this.v = h.v; this.go(to); }

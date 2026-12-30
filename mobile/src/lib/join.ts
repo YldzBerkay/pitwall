@@ -7,13 +7,14 @@ export const NAMES = ['Geç Fren', 'Son Viraj', 'Taze Lastik', 'Sessiz Telsiz', 
 export const cleanName = (name: string): string => name.trim().replace(/\s+/g, ' ');
 
 /** Returns what went wrong, or null when the garage is open. `name` is only asked of somebody new. */
-export async function takeSeat({ team, code, name }: { team: string; code?: string; name?: string }): Promise<string | null> {
+export interface Founding { name: string; raceHour: number; length: string; fair: boolean; pay: string }
+export async function takeSeat({ team, code, name, found }: { team: string; code?: string; name?: string; /** the league does not exist yet: it opens with this seat */ found?: Founding }): Promise<string | null> {
   if (!useSession.getState().token) {
     useLeague.getState().clear();
     const r = await useSession.getState().startAsGuest(name ?? NAMES[0]);
     if (!r.ok) return r.text;
   }
-  const r = code ? await post<{ id: string }>('/league/join', { code, team }) : await post<{ id: string }>('/league/quick', { team, utcOffset: -new Date().getTimezoneOffset() });
+  const r = found ? await post<{ id: string }>('/league/create', { ...found, team, utcOffset: -new Date().getTimezoneOffset() }) : code ? await post<{ id: string }>('/league/join', { code, team }) : await post<{ id: string }>('/league/quick', { team, utcOffset: -new Date().getTimezoneOffset() });
   if (!r.ok) return r.text;
   // `refresh` keeps the league on the screen only if it already knows it: it is named again afterwards.
   useSession.getState().open(r.data.id);

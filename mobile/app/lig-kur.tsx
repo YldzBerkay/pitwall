@@ -46,7 +46,7 @@ function NewLeague() {
           <T c={C.ink2} style={{ marginTop: 10 }}>{fair === 'y' ? 'Kimse beklemeyi jetonla kısaltamaz.' : 'Herkes yarış başına en çok iki kez kısaltabilir.'}</T>
         </Part>
         <View style={{ marginTop: 28, gap: 8 }}>
-          <Btn label="Takımını seç" note={ads ? `${home.ads.ticketOf} reklam hazır` : `${home.prices.league} jeton`} disabled={!ok} onPress={() => router.push({ pathname: '/takim-sec', params: { yeni: JSON.stringify({ name: name.trim(), raceHour: hour, length, fair: fair === 'y', pay: ads ? 'ads' : 'jeton' }) } })} />
+          <Btn label="Takımını seç" note={ads ? `${home.ads.ticketOf} reklam hazır` : `${home.prices.league} jeton`} disabled={!ok} onPress={() => router.push({ pathname: '/lobi', params: { yeni: JSON.stringify({ name: name.trim(), raceHour: hour, length, fair: fair === 'y', pay: ads ? 'ads' : 'jeton' }) } })} />
           <T v="small" c={C.ink2} center>{ads || rich ? 'Ödeme lig açılınca alınır.' : `Bunun için ${home.prices.league} jeton ya da ${home.ads.ticketOf - home.ads.ticket} reklam daha gerekiyor.`}</T>
           {!ads && !rich && <Btn label="Mağazaya git" kind="quiet" onPress={() => router.push('/magaza')} />}
         </View>
