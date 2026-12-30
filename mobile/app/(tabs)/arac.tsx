@@ -111,8 +111,8 @@ function Develop({ part, way, setWay, lean, onLean, wish, mean, free }: { part: 
   const add = running ? levelsOf(me.car[part], mean * ((APPROACH[running.approach!].lo + APPROACH[running.approach!].hi) / 2)) : open ? levelsOf(me.car[part], mean * ((x.lo + x.hi) / 2)) : 0;
   return (
     <View style={{ backgroundColor: C.card }}>
-      <View style={{ paddingHorizontal: S.edge, paddingTop: 12, paddingBottom: 8 }}>
-        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 6 }}>
+      <View style={{ paddingHorizontal: S.edge, paddingTop: 5, paddingBottom: 3 }}>
+        <View style={{ flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginBottom: 1 }}>
           <T style={{ fontFamily: F.say, fontSize: 25, lineHeight: 30 }}>{level}. seviye</T>
           <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
             <T c={trust < 60 ? C.bad : C.ink2} style={{ fontFamily: trust < 60 ? F.big : F.lean, fontSize: 17 }}>{trust < 60 ? 'arıza riski yüksek' : free > 0 ? `${free} mekanik boşta` : 'mekanikler çalışıyor'}</T>
@@ -125,7 +125,7 @@ function Develop({ part, way, setWay, lean, onLean, wish, mean, free }: { part: 
         <View style={{ paddingHorizontal: S.edge, paddingBottom: 14, borderTopWidth: 1, borderTopColor: C.line }}><JobLine job={running} note="Bir mekanik çalışıyor" /></View>
       ) : open ? (
         <>
-          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6, paddingHorizontal: S.edge, paddingTop: 4, paddingBottom: 12 }}>{APPROACHES.map((k) => <Way key={k} a={k} part={part} on={way === k} pick={() => setWay(k)} mean={mean} />)}</View>
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6, paddingHorizontal: S.edge, paddingTop: 3, paddingBottom: 10 }}>{APPROACHES.map((k) => <Way key={k} a={k} part={part} on={way === k} pick={() => setWay(k)} mean={mean} />)}</View>
           <View style={{ paddingHorizontal: S.edge, paddingTop: 12, paddingBottom: 12, borderTopWidth: 1, borderTopColor: C.line, gap: 8 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}><T style={{ fontFamily: F.say, fontSize: 20, lineHeight: 24 }}>Neye güç versin?</T><T c={C.ink2} style={lean17}>sıradaki pistler: {wish ? SIDE_LABEL[part][wish > 0 ? 1 : 0].toLocaleLowerCase('tr') : 'fark etmez'}</T></View>
             <Seg items={[{ key: '-1', label: a }, { key: '0', label: 'İkisine de' }, { key: '1', label: b }]} value={String(lean)} onChange={(k) => onLean(Number(k) as Lean)} />
