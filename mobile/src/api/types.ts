@@ -11,7 +11,7 @@ export interface Home {
   now: number; profile: Profile; avatar: AvatarLook | null; slots: number; maxSlots: number; leagues: Card[]; rank: { rank: Rank; index: number; next: Rank | null; share: number }; streak: { streak: number; streak_day: string | null };
   ads: { left: number; jetonLeft: number; ticket: number; ticketOf: number }; prices: { league: number; slot: number; packs: Pack[] };
 }
-export type SetupWord = 'kusursuz' | 'iyi' | 'idare eder' | 'uzak';
+export type SetupWord = 'bilinmiyor' | 'kusursuz' | 'iyi' | 'idare eder' | 'uzak';
 export interface LeagueBody { code: string; setup: SetupWord; dailyMoney: number; view: LeagueView; jeton?: number }
 export interface LiveBody { live: LiveView | null; step: 0 | 1 | 2; round: number }
 export interface Peek {

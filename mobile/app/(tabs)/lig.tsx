@@ -93,6 +93,9 @@ function Road() {
   const road = useRef<ScrollView>(null);
   const w = 72;
   const today = v.phase === 'racing' ? v.round : v.rounds.length + 1;
+  const dayOf = (at: number) => Math.floor((at + v.config.utcOffset * 60_000) / DAY);
+  const next = v.rounds[today - 1];
+  const word = next && dayOf(next.raceAt) > dayOf(serverNow()) ? 'Yarın' : 'Bugün';
   useEffect(() => { road.current?.scrollTo({ x: Math.max(0, (today - 3) * w), animated: false }); }, [today]);
   return (
     <ScrollView ref={road} horizontal showsHorizontalScrollIndicator={false}>
@@ -104,7 +107,7 @@ function Road() {
             return (
               <View key={r.n} style={{ width: w, height: 66, alignItems: 'center', paddingTop: 12, opacity: r.n > today ? 0.62 : 1 }}>
                 {now && <Paint color={t.on} full />}
-                <T c={t.on} style={{ fontFamily: F.wideBold, fontSize: now ? 17 : 20, lineHeight: 25 }}>{now ? 'Bugün' : h ? `${Math.min(...h.pos)}.` : r.n > today ? '·' : '-'}</T>
+                <T c={t.on} style={{ fontFamily: F.wideBold, fontSize: now ? 15 : 20, lineHeight: 25 }}>{now ? word : h ? `${Math.min(...h.pos)}.` : r.n > today ? '·' : '-'}</T>
                 <T c={t.on} numberOfLines={1} style={{ fontFamily: F.tight, fontSize: 13.5, lineHeight: 17, maxWidth: w - 8 }}>{trackOf(r.track).country}</T>
               </View>
             );

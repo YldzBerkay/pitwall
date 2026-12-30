@@ -10,7 +10,7 @@ import { useLeague, useView } from '@/store/league';
 import { serverNow } from '@/store/session';
 import { C, S, useTheme } from '@/theme';
 import { TeamMark } from '@/ui/bits';
-import { Head, Part } from '@/ui/screen';
+import { Head, Part, TopCap } from '@/ui/screen';
 import { Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { span } from '@/ui/time';
@@ -76,6 +76,7 @@ function Bulletin() {
           )}
         </View>
       </ScrollView>
+      <TopCap />
     </View>
   );
 }

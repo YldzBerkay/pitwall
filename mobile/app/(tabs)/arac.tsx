@@ -130,7 +130,7 @@ export default function CarScreen() {
       ) : level < MAX_LEVEL && v.phase === 'racing' ? (
         <View style={{ backgroundColor: C.card, paddingTop: 20, paddingBottom: 20 }}>
           <View style={{ flexDirection: 'row', alignItems: 'baseline', justifyContent: 'space-between', paddingHorizontal: S.edge, paddingBottom: 10 }}><T v="h2">Tezgâha iş ver</T><T v="small" c={C.ink2} style={{ fontSize: 14 }}>{full ? 'Tezgâhlar dolu' : `${free} tezgâh boş`}</T></View>
-          <View style={{ paddingLeft: S.edge + 130, paddingRight: S.edge + 84, height: 22 }}>{goal < scale && <T style={{ position: 'absolute', left: S.edge + 130, fontFamily: F.tightBold, fontSize: 13.5, lineHeight: 18 }}>Beklenen puan, çizgi {level + 1}. seviye</T>}</View>
+          <View style={{ paddingLeft: S.edge + 130, paddingRight: S.edge + 84, height: 22 }}>{goal < scale && <T numberOfLines={1} style={{ position: 'absolute', left: S.edge + 130, width: 230, fontFamily: F.tightBold, fontSize: 13.5, lineHeight: 18 }}>Beklenen puan, çizgi {level + 1}. seviye</T>}</View>
           {(['bold', 'normal', 'safe'] as Approach[]).map((a) => <Way key={a} a={a} part={part} on={way === a} pick={() => setWay(a)} mean={mean} scale={scale} goal={goal} />)}
           <View style={{ paddingHorizontal: S.edge, borderTopWidth: 1, borderTopColor: C.line, paddingTop: 13, gap: 12 }}>
             <T c={C.ink2}>{x.text}</T>

@@ -158,8 +158,8 @@ export default function Garage() {
   const router = useRouter();
   const [pulling, setPulling] = useState(false);
   const scroll = useAnimatedScrollHandler((e) => { stageScroll.value = e.contentOffset.y; });
-  const jobs = v.me.jobs.length;
-  // Once there is something to wait for, a reminder makes sense.
+  // A bot may have left work on the benches; only the player's own first job is worth a question.
+  const jobs = v.me.started;
   useEffect(() => {
     if (!jobs || useSession.getState().seen.includes('notices')) return;
     useSession.getState().mark('notices');

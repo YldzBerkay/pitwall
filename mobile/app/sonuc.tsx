@@ -15,7 +15,7 @@ import { useLeague, useView } from '@/store/league';
 import { useSession } from '@/store/session';
 import { C, F, S, useTheme } from '@/theme';
 import { Kerb } from '@/ui/marks';
-import { Band, Empty, Head } from '@/ui/screen';
+import { Band, Empty, Head, TopCap } from '@/ui/screen';
 import { Btn, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { say } from '@/ui/toast';
@@ -82,6 +82,7 @@ function Result() {
     void useSession.getState().refresh();
   };
   return (
+    <View style={{ flex: 1 }}>
     <ScrollView style={{ flex: 1, backgroundColor: t.second }} bounces={false} showsVerticalScrollIndicator={false}>
       <Head title={`${track.name} bitti`} close small right={<T c={t.on} v="small" style={{ fontSize: 14 }}>Hedef ilk {target}, {met ? 'tuttu' : 'kaçtı'}</T>}>{mine.map((r) => <Mine key={r.car} r={r} />)}</Head>
       <Band style={{ paddingTop: 14, paddingBottom: 18 }}><Podium rows={s.rows.slice(0, 3)} /></Band>
@@ -121,6 +122,8 @@ function Result() {
         <Btn label="Bülteni oku" onPress={() => router.replace('/bulten')} />
       </View>
     </ScrollView>
+    <TopCap />
+    </View>
   );
 }
 

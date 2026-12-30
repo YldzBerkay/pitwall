@@ -27,7 +27,7 @@ const PROGRAM: { key: Program; label: string; text: string }[] = [
   { key: 'parts', label: 'Parça denemesi', text: 'Tezgâhtaki parça yolda denenir, biraz gelişim puanı kazanır.' },
 ];
 const DIAL: Record<SetupKey, { label: string; ends: [string, string] }> = { wing: { label: 'Kanat açısı', ends: ['Düzlük hızı', 'Viraj tutuşu'] }, ride: { label: 'Yükseklik', ends: ['Bordürde rahat', 'Yere yakın'] }, gear: { label: 'Vites oranı', ends: ['Son hız', 'Kalkış'] } };
-const WORD = { kusursuz: 'Araba kusursuz. Bir daha dokunma.', iyi: 'Ayar iyi, küçük bir pay kaldı.', 'idare eder': 'İdare eder. Bir seans daha bandı daraltır.', uzak: 'Araba piste oturmadı, ayar turu şart.' };
+const WORD = { bilinmiyor: 'Bu bir tahmin. İlk seanstan sonra doğrusunu söylerim.', kusursuz: 'Araba kusursuz. Bir daha dokunma.', iyi: 'Ayar iyi, küçük bir pay kaldı.', 'idare eder': 'İdare eder. Bir seans daha bandı daraltır.', uzak: 'Araba piste oturmadı, ayar turu şart.' };
 
 /** The circuit painted on the team's wall, and below it what it asks for, each share as wide as it weighs. */
 function Hero() {

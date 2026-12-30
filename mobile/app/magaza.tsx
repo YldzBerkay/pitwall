@@ -13,7 +13,7 @@ import { CoinStack } from '@/scene/coins';
 import { C, F, S, useTheme } from '@/theme';
 import { Coin } from '@/ui/bits';
 import { Kerb, Paint } from '@/ui/marks';
-import { Band, Head } from '@/ui/screen';
+import { Band, Head, TopCap } from '@/ui/screen';
 import { Btn, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
 import { say } from '@/ui/toast';
@@ -58,6 +58,7 @@ function Shop() {
   const ready = ads.ticket >= ads.ticketOf;
   const w = (width - S.edge * 2 - 3 * 10) / 4;
   return (
+    <View style={{ flex: 1 }}>
     <ScrollView style={{ flex: 1, backgroundColor: C.sheet }} bounces={false} showsVerticalScrollIndicator={false} contentContainerStyle={{ paddingBottom: bottom + 24 }}>
       <Head title="Mağaza" close right={<View style={{ flexDirection: 'row', alignItems: 'center', gap: 8 }}><Coin size={24} /><T c={t.on} style={{ fontFamily: F.wideBold, fontSize: 24, lineHeight: 29 }}>{num(jeton)}</T></View>} style={{ paddingBottom: 0 }}>
         <View style={{ marginHorizontal: -S.edge, paddingHorizontal: S.edge, paddingTop: 22 }}>
@@ -100,6 +101,8 @@ function Shop() {
       </Band>
       <T c={C.ink2} style={{ paddingHorizontal: S.edge, paddingTop: 18 }}>Jeton silinmez ve arabanı hızlandırmaz: yalnız zaman ve yer kazandırır. Sezon sonu, lider primi ve yedi günlük seri de jeton getirir.</T>
     </ScrollView>
+    <TopCap />
+    </View>
   );
 }
 const Film = ({ color }: { color: string }) => <Svg width={24} height={18} viewBox="0 0 24 18"><Path d="M3 0h18a3 3 0 0 1 3 3v12a3 3 0 0 1-3 3H3a3 3 0 0 1-3-3V3a3 3 0 0 1 3-3zM9.5 4.6v8.8l7.4-4.4z" fill={color} fillRule="evenodd" /></Svg>;

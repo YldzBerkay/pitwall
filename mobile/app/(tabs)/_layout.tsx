@@ -6,6 +6,7 @@ import { useLeague } from '@/store/league';
 import { useSession } from '@/store/session';
 import { StageLayer } from '@/screens/stage-layer';
 import { C } from '@/theme';
+import { TopCap } from '@/ui/screen';
 
 function Bar({ state, navigation }: { state: { index: number; routes: { key: string; name: string }[] }; navigation: { emit: (e: { type: 'tabPress'; target: string; canPreventDefault: true }) => { defaultPrevented: boolean }; navigate: (name: string) => void } }) {
   const live = useLeague((s) => s.view?.step === 2);
@@ -60,6 +61,7 @@ export default function Layout() {
         {PLACES.map((x) => <Tabs.Screen key={x.name} name={x.name} />)}
       </Tabs>
       <StageLayer tab={tab} />
+      <TopCap split={tab === 'kadro'} />
     </View>
   );
 }

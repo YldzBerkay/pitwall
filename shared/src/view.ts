@@ -118,7 +118,9 @@ export function liveOf(l: League, now: number, from: number, team: TeamKey | nul
 }
 
 /** How close the settings are, in words the engineer would use; never the number itself. */
-export function setupWord(l: League, key: TeamKey): 'kusursuz' | 'iyi' | 'idare eder' | 'uzak' {
+export function setupWord(l: League, key: TeamKey): 'bilinmiyor' | 'kusursuz' | 'iyi' | 'idare eder' | 'uzak' {
+  // Before the first run nobody knows; saying it here would give the answer away.
+  if (l.teams[key].knowledge.setup <= 0) return 'bilinmiyor';
   const q = setupQuality(l.teams[key].plan, l.rounds[Math.min(l.now, l.rounds.length - 1)]);
   return q > 0.95 ? 'kusursuz' : q > 0.85 ? 'iyi' : q > 0.7 ? 'idare eder' : 'uzak';
 }

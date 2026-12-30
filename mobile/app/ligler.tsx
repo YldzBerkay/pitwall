@@ -43,7 +43,7 @@ function Leagues() {
   const go = async (id: string) => {
     open(id);
     await useLeague.getState().load(id);
-    router.dismissAll?.();
+    if (router.canDismiss()) router.dismissAll();
     router.replace('/garaj');
   };
   const free = home.slots - home.leagues.length;

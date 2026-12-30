@@ -31,6 +31,19 @@ export function Head({ title, note, right, back = true, children, close, small, 
   );
 }
 
+/** Keeps the clock and the battery readable while a page scrolls: a strip of the team's wall, unseen until then. */
+export function TopCap({ split }: { split?: boolean }) {
+  const t = useTheme();
+  const { top } = useSafeAreaInsets();
+  if (!top) return null;
+  return (
+    <View style={{ position: 'absolute', top: 0, left: 0, right: 0, height: top - 4, flexDirection: 'row', pointerEvents: 'none' }}>
+      <View style={{ flex: 1, backgroundColor: t.main }} />
+      {split && <View style={{ flex: 1, backgroundColor: t.floor }} />}
+    </View>
+  );
+}
+
 export function Body({ children, onPull, pulling, pad = true, contentContainerStyle, ...rest }: ScrollViewProps & { onPull?: () => void; pulling?: boolean; pad?: boolean }) {
   const { bottom } = useSafeAreaInsets();
   return (

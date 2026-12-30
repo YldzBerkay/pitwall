@@ -1,6 +1,6 @@
 /** The first screen. A name is enough to begin; an address can come later. */
-import { useState } from 'react';
-import { KeyboardAvoidingView, Platform, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
+import { useEffect, useRef, useState } from 'react';
+import { Keyboard, KeyboardAvoidingView, Platform, ScrollView, TextInput, View, useWindowDimensions } from 'react-native';
 import { useRouter } from 'expo-router';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useLeague } from '@/store/league';
@@ -34,6 +34,12 @@ export default function Start() {
   const [password, setPassword] = useState('');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
+  const page = useRef<ScrollView>(null);
+  // The field and the button stay in sight above the keyboard.
+  useEffect(() => {
+    const sub = Keyboard.addListener('keyboardDidShow', () => page.current?.scrollToEnd({ animated: true }));
+    return () => sub.remove();
+  }, []);
   const clean = name.trim();
   const ok = mode === 'signin' ? email.includes('@') && password.length >= 8 : mode === 'guest' ? clean.length >= 3 : clean.length >= 3 && email.includes('@') && password.length >= 8;
   const go = async () => {
@@ -51,11 +57,11 @@ export default function Start() {
   };
   return (
     <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={{ flex: 1, backgroundColor: t.main }}>
-      <ScrollView bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
-        <View style={{ flex: 1, minHeight: Math.max(330, height * 0.5), paddingTop: top + 20, paddingHorizontal: S.edge + 4 }}>
+      <ScrollView ref={page} bounces={false} keyboardShouldPersistTaps="handled" contentContainerStyle={{ flexGrow: 1 }}>
+        <View style={{ flex: 1, paddingTop: top + 20, paddingHorizontal: S.edge + 4 }}>
           <T c={t.on} accessibilityRole="header" style={{ fontFamily: F.wide, fontSize: 58, lineHeight: 56, letterSpacing: -2.4 }}>Pit{'\n'}Wall</T>
           <T c={alpha('#FFFFFF', 0.86)} style={{ marginTop: 12, fontSize: 17, lineHeight: 24, maxWidth: 300 }}>Bir yarış takımı al. Her akşam aynı saatte, arkadaşlarına karşı yarış.</T>
-          <Lineup />
+          <Lineup scale={height < 700 ? 0.7 : 1} />
         </View>
         <View style={{ backgroundColor: C.sheet, paddingHorizontal: S.edge, paddingTop: 22, paddingBottom: bottom + 18, gap: 14 }}>
           {mode !== 'signin' && <Field label="Patronun adı" placeholder="Örneğin Berkay" value={name} onChangeText={setName} maxLength={16} autoCapitalize="words" autoCorrect={false} returnKeyType="done" onSubmitEditing={() => ok && !busy && void go()} />}

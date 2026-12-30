@@ -11,7 +11,7 @@ import { useLeague, useView } from '@/store/league';
 import { serverNow } from '@/store/session';
 import { C, F, S, useTheme } from '@/theme';
 import { Line, PaintTabs } from '@/ui/bits';
-import { Empty, Head } from '@/ui/screen';
+import { Empty, Head, TopCap } from '@/ui/screen';
 import { Sheet } from '@/ui/sheet';
 import { Btn, Tap } from '@/ui/tap';
 import { T } from '@/ui/text';
@@ -90,6 +90,7 @@ function Market() {
         {list.length === 0 && <View style={{ paddingHorizontal: S.edge }}><Empty title="Bugün kimse yok" text="Pazar her yarıştan sonra yenilenir. Yarın sabah uğra." /></View>}
         <T c={C.ink2} style={{ padding: S.edge }}>{tab === 'driver' ? 'Koyu şerit bugünkü gücü, açık şerit varabileceği yer. ' : ''}Pazar her yarıştan sonra yenilenir. İlk alan kapar, öteki takımlar da bakıyor.</T>
       </ScrollView>
+      <TopCap />
       <Sheet open={!!m} onClose={() => setOpen(null)} title={p?.name} note={p ? (p.kind === 'driver' ? `${p.age} yaş, ${mood((p as Driver).form)}` : `${ROLE_LABEL[p.role]}, ${p.age} yaş`) : ''} foot={m && p ? <><Btn label={full && p.kind === 'driver' ? 'Kadroda yer yok' : 'Satın al'} note={money(m.price)} disabled={busy || v.me.money < m.price || (full && p.kind === 'driver') || v.phase !== 'racing'} onPress={() => void buy()} />{v.me.money < m.price ? <T v="small" c={C.bad}>Bütçen {money(m.price - v.me.money)} eksik.</T> : null}</> : null}>
         {p && m && (
           <View style={{ gap: 16 }}>

@@ -34,14 +34,14 @@ function Settings() {
     if (!r.ok) return say(r.text, 'bad');
     useLeague.getState().clear();
     await useSession.getState().refresh();
-    router.dismissAll?.();
+    if (router.canDismiss()) router.dismissAll();
     router.replace('/');
   };
   const out = () => {
     setAsk(null);
     signOut();
     useLeague.getState().clear();
-    router.dismissAll?.();
+    if (router.canDismiss()) router.dismissAll();
     router.replace('/basla');
   };
   return (

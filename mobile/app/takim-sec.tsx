@@ -66,7 +66,7 @@ export default function PickTeam() {
     useSession.getState().open(r.data.id);
     await useLeague.getState().load(r.data.id);
     setBusy(false);
-    router.dismissAll?.();
+    if (router.canDismiss()) router.dismissAll();
     router.replace('/garaj');
   };
   const seatOf = (key: string, w: number) => {
