@@ -48,6 +48,7 @@ export const hhmm = (at: number): string => {
 export function when(at: number, now = serverNow()): string {
   const [a, b] = [new Date(at), new Date(now)];
   const days = Math.round((new Date(a.getFullYear(), a.getMonth(), a.getDate()).getTime() - new Date(b.getFullYear(), b.getMonth(), b.getDate()).getTime()) / 86_400_000);
+  if (at < now) return 'şu an';
   if (days === 0) return `${a.getHours() >= 17 ? 'bu akşam' : 'bugün'} ${hhmm(at)}`;
   return days === 1 ? `yarın ${hhmm(at)}` : `${span(at - now)} sonra`;
 }

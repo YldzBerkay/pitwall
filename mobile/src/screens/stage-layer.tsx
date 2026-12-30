@@ -24,7 +24,7 @@ export interface StageBox { wide: boolean; left: number; width: number; height: 
 export function useStageBox(tab: 'garaj' | 'arac'): StageBox {
   const l = useLayout();
   if (l.wide) return { wide: true, left: l.rail, width: columnsOf(l, true, STAGE_SHARE).head, height: l.height };
-  return { wide: false, left: 0, width: l.width, height: Math.round(tab === 'garaj' ? Math.max(430, l.height - BAR - Math.max(l.bottom, 10) - RAIL_H) : Math.min(390, Math.max(296, l.height * 0.37))) };
+  return { wide: false, left: 0, width: l.width, height: Math.round(tab === 'garaj' ? Math.max(430, l.height - BAR - Math.max(l.bottom, 10) - RAIL_H) : Math.min(400, Math.max(296, l.height * 0.345) + Math.min(l.top, 40))) };
 }
 /** Height of the way between the places, the home indicator's strip not counted. */
 export const BAR = 58;

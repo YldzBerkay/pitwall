@@ -112,6 +112,6 @@ export function nextMoment(v: LeagueView, now: number): { label: string; at: num
   const r = v.rounds[v.round - 1];
   if (v.step === 0) return { label: 'Sıralamaya', at: r.qualiAt };
   if (v.step === 1 || now < (v.race?.startAt ?? r.raceAt)) return { label: 'Yarışa', at: v.race?.startAt ?? r.raceAt };
-  return { label: 'Damalı bayrağa', at: r.endAt - 12_000 };
+  return { label: 'Bitişe', at: r.endAt - 12_000 };
 }
 export const ENGINEER_NAME = ENGINEER.name.split(' ')[0];

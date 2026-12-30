@@ -123,8 +123,7 @@ function Develop({ part, way, setWay, lean, onLean, wish, mean, free }: { part: 
         <View style={{ paddingHorizontal: S.edge, paddingBottom: 14, borderTopWidth: 1, borderTopColor: C.line }}><JobLine job={running} note="Bir mekanik çalışıyor" /></View>
       ) : open ? (
         <>
-          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6, paddingHorizontal: S.edge, paddingTop: 4 }}>{APPROACHES.map((k) => <Way key={k} a={k} part={part} on={way === k} pick={() => setWay(k)} mean={mean} />)}</View>
-          <T c={way === 'grey' ? C.bad : C.ink2} style={{ ...lean17, paddingHorizontal: S.edge, paddingTop: 7, paddingBottom: 10 }}>{tell(way)}</T>
+          <View accessibilityRole="radiogroup" style={{ flexDirection: 'row', gap: 6, paddingHorizontal: S.edge, paddingTop: 4, paddingBottom: 12 }}>{APPROACHES.map((k) => <Way key={k} a={k} part={part} on={way === k} pick={() => setWay(k)} mean={mean} />)}</View>
           <View style={{ paddingHorizontal: S.edge, paddingTop: 12, paddingBottom: 12, borderTopWidth: 1, borderTopColor: C.line, gap: 8 }}>
             <View style={{ flexDirection: 'row', justifyContent: 'space-between', alignItems: 'baseline' }}><T style={{ fontFamily: F.say, fontSize: 20, lineHeight: 24 }}>Neye güç versin?</T><T c={C.ink2} style={lean17}>sıradaki pistler: {wish ? SIDE_LABEL[part][wish > 0 ? 1 : 0].toLocaleLowerCase('tr') : 'fark etmez'}</T></View>
             <Seg items={[{ key: '-1', label: a }, { key: '0', label: 'İkisine de' }, { key: '1', label: b }]} value={String(lean)} onChange={(k) => onLean(Number(k) as Lean)} />
@@ -264,7 +263,7 @@ export default function CarScreen() {
   return (
     <StagePage tab="arac" foot={open ? (
       <View style={{ paddingHorizontal: S.edge, paddingTop: 8, paddingBottom: 10, gap: 4 }}>
-        {me.money < cost || full ? <T c={me.money < cost ? C.bad : C.ink2} numberOfLines={1} style={lean17}>{me.money < cost ? `${money(cost - me.money)} eksik` : canQueue ? 'Sıraya eklenen iş, biri bitince başlar.' : 'Sırada yer yok.'}</T> : null}
+        <T c={me.money < cost || way === 'grey' ? C.bad : C.ink2} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} style={lean17}>{me.money < cost ? `${money(cost - me.money)} eksik` : full && !canQueue ? 'Sırada yer yok.' : tell(way)}</T>
         {full ? <Btn label="Sıraya ekle" note={canQueue ? `${time}, ${money(cost)}` : ' '} disabled={!canQueue || busy} onPress={() => void start(true)} /> : <Btn label="Geliştir" note={`${time}, ${money(cost)}`} disabled={busy || me.money < cost} onPress={() => void start(false)} />}
       </View>
     ) : null}>
