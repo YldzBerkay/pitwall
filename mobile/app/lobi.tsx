@@ -53,7 +53,7 @@ const wordOf = (c: Card): string => {
 /** The lane as a map: one mark per garage, in the team's colour, the one you stand at painted thick. */
 function Lane({ stops, at, onGo, width }: { stops: Stop[]; at: number; onGo: (i: number) => void; width: number }) {
   const scroll = useRef<ScrollView>(null);
-  const cell = Math.max(74, (width - 32) / Math.max(1, stops.length));
+  const cell = Math.max(84, (width - 32) / Math.max(1, stops.length));
   useEffect(() => { scroll.current?.scrollTo({ x: Math.max(0, cell * (at - 1.4)), animated: true }); }, [at, cell]);
   return (
     <ScrollView ref={scroll} horizontal showsHorizontalScrollIndicator={false} accessibilityRole="tablist" style={{ flexGrow: 0, marginHorizontal: -20 }} contentContainerStyle={{ paddingLeft: 20, paddingRight: 12 }}>
