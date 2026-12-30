@@ -6,6 +6,7 @@ import { ChevronsUpDown } from 'lucide-react-native';
 import { WHO, money, teamInfo } from '@pitwall/shared';
 import { ENGINEER_NAME, nextMoment, nextStep } from '@/lib/next';
 import { useLeague, useView } from '@/store/league';
+import { useSession } from '@/store/session';
 import { C, F, S, useTheme } from '@/theme';
 import { BOARD_BODY, HangingBoard, pieces } from '@/ui/board';
 import { useColumn } from '@/ui/layout';
@@ -55,6 +56,9 @@ export function GarageOverlay({ height }: { height: number }) {
   const width = useColumn();
   const now = useNow(1000);
   const elsewhere = useWaitingElsewhere(v.id);
+  const jeton = useSession((s) => s.home?.profile.jeton ?? 0);
+  // What the money and the player's plate leave for the name; a long league gives way with three dots.
+  const plate = Math.max(110, width - S.edge - 14 - (money(v.me.money).length * 10.6 + 18) - (String(jeton).length * 11 + 88));
   const step = nextStep(v, now);
   const moment = nextMoment(v, now);
   const room = garageRoom(width, height, top);
@@ -65,10 +69,10 @@ export function GarageOverlay({ height }: { height: number }) {
       {/* The team's colour is inside the game: whose garage this is, and its money. The night plate is the player: the same in every league. */}
       <View style={{ position: 'absolute', top: top + 2, left: S.edge, right: 0, flexDirection: 'row', alignItems: 'center', gap: 4, pointerEvents: 'box-none' }}>
         <View style={{ flex: 1, alignItems: 'flex-start', pointerEvents: 'box-none' }}>
-          <Tap accessibilityLabel={`${teamInfo(v.me.key).name}, ${v.config.name} ligi. Takım değiştir${elsewhere ? `, ${elsewhere} takımında bekleyen iş var` : ''}`} onPress={() => useDesk.setState({ teams: true })} style={{ height: 48, borderRadius: 6, backgroundColor: t.nav, paddingLeft: 11, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
+          <Tap accessibilityLabel={`${teamInfo(v.me.key).name}, ${v.config.name} ligi. Takım değiştir${elsewhere ? `, ${elsewhere} takımında bekleyen iş var` : ''}`} onPress={() => useDesk.setState({ teams: true })} style={{ height: 48, maxWidth: plate, borderRadius: 6, backgroundColor: t.nav, paddingLeft: 11, paddingRight: 6, flexDirection: 'row', alignItems: 'center', gap: 5 }}>
             <View style={{ flexShrink: 1 }}>
-              <T c="#FFFFFF" numberOfLines={1} maxFontSizeMultiplier={1.05} style={{ fontFamily: F.say, fontSize: 20, lineHeight: 22 }}>{teamInfo(v.me.key).name}</T>
-              <T c="#FFFFFF" numberOfLines={1} maxFontSizeMultiplier={1.05} style={{ fontFamily: F.lean, fontSize: 15.5, lineHeight: 18 }}>{v.config.name}, {v.table.indexOf(v.me.key) + 1}. sıra</T>
+              <T c="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.05} style={{ fontFamily: F.say, fontSize: 20, lineHeight: 22 }}>{plate < 168 ? teamInfo(v.me.key).short : teamInfo(v.me.key).name}</T>
+              <T c="#FFFFFF" numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8} maxFontSizeMultiplier={1.05} style={{ fontFamily: F.lean, fontSize: 15.5, lineHeight: 18 }}>{v.config.name}, {v.table.indexOf(v.me.key) + 1}. sıra</T>
             </View>
             <ChevronsUpDown size={19} color="#FFFFFF" strokeWidth={2.4} />
             {elsewhere > 0 && <View style={{ position: 'absolute', right: -5, top: -5, minWidth: 20, height: 20, borderRadius: 10, paddingHorizontal: 5, backgroundColor: C.wait, alignItems: 'center', justifyContent: 'center' }}><T c={C.lane} maxFontSizeMultiplier={1} style={{ fontFamily: F.say, fontSize: 15, lineHeight: 18 }}>{elsewhere}</T></View>}

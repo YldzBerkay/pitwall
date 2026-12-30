@@ -26,12 +26,12 @@ Beşi de takım patronu olduğunu, gündüz hazırlık akşam yarış düzenini,
 |---|---|---|
 | Yarış ekranı kalabalık: 22 satır, harita, spiker, telsiz, iki pilot | 5 | **düzeldi**: harita, iki sürücü ve aynı anda tek soru; sıralama bir düğmenin arkasında |
 | "Yarış" sayfası çok uzun, asıl iş en altta | 5 | **düzeldi**: plan onayı hep altta duruyor, plan ayardan önce geliyor |
-| Jeton, "puan", "Güven 82", "Bandın içinde", tezgâh ne demek | 5 | kısmen: "Doğru aralıkta" oldu; jeton, puan ve Güven için ilk görüldüğünde tek cümle bekliyor |
+| Jeton, "puan", "Güven 82", "Bandın içinde", tezgâh ne demek | 5 | büyük ölçüde: "Güven" artık "Sağlamlık", parça puanı "gelişim", "Doğru aralıkta"; jeton için ilk görüldüğünde tek cümle bekliyor |
 | Sıralamanın solundaki köşeli çizgiler, Y / O / S harfleri, "yalnız sen" | 5 | **düzeldi**, ekranda yok |
 | "Değiştir" planı açmıyor, uzun sayfaya atıyor | 4 | **düzeldi**, plan en üstte açılıyor |
 | "Hedef ilk 2" sezon, "ilk 3" yarış hedefi; çelişki sanılıyor | 3 | **düzeldi**, tabelada "sezon hedefi" yazıyor |
 | Yarış bitince "Şu an yayın yok" yazıyor, sonuç bir dokunuş uzakta | 3 | **düzeldi**, ekran sonuca kendisi geçiyor |
-| Karar kartına basınca bir şey olmuyor, düğmeler alttaki çubuğun arkasında | 3 | bekliyor |
+| Karar kartına basınca bir şey olmuyor, düğmeler alttaki çubuğun arkasında | 3 | kart yenilendi: soranın adı ve görevi, sonuçlar işaretle; yeniden denenmedi |
 | Lastiğin ne kadar dayanacağı yarışta görünmüyor | 2 | **düzeldi**, kaç tur dayanacağı yazıyor |
 | Izgarada 4. sıradaki 3.'den hızlı görünüyor | 2 | **düzeldi**, yuvarlama hatasıydı |
 | "Araçlar mühürlü" iken parça takılabiliyor | 2 | **düzeldi**, söz değişti |
