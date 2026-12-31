@@ -31,25 +31,25 @@ Nerede görünür: Kadro (iki sürücü yan yana), sürücü sayfası, pazar, ra
 
 ## Ölçüm
 
-30 sezon, 540 yarış, takımları botlar yönetti.
+40 sezon, 720 yarış, takımları botlar yönetti.
 
 | Pole'ü alan | Yarışı kazanma |
 |---|---|
 | Sıralama ustası | %33 |
-| Diğerleri | %48 |
-| Yarış ustası | %63 (yalnız 38 yarış) |
-| Hepsi | %41 |
+| Diğerleri | %45 |
+| Yarış ustası | %49 (yalnız 39 yarış, 8 puan oynayabilir) |
+| Hepsi | %40 |
 
 | Takım arkadaşına karşı | Sıralamada | Yarışta |
 |---|---|---|
 | Tek turda belirgin hızlı | %62 | %44 |
-| Yarışta belirgin hızlı | %36 | %57 |
+| Yarışta belirgin hızlı | %35 | %57 |
 
 ## Bilerek gerçekten farklı olanlar
 
 İyi yöneten kazanmalı. Bu iki şey istek üzerine böyle:
 
-- **Son takım yükselebilir.** Her gün ilgilenen biriyle 11. takım kısa sezonda ortalama 5,6. oluyor.
+- **Son takım yükselebilir.** Her gün ilgilenen biriyle 11. takım kısa sezonda ortalama 5,3. oluyor (24 lig, en iyi 2.).
 - **Farklar sezon içinde kapanır, kimse alıp yürümez.** 12 lig, 18 yarış, her gün ilgilenen oyuncu: 4. takım ortalama 2,3. bitiriyor ve 12 ligin 6'sında şampiyon; 5. takım ortalama 3,3. ve 12 ligin 2'sinde şampiyon. Günde bir giren aynı 5. takımla ortalama 6. oluyor.
 
 Gerçekle öteki farklar (2023-2025): pole'den kazanma gerçekte %46-67, sezonda kazanan sürücü 3-7 (oyunda 8), takım arkadaşları arası fark %0,5-0,6 (oyunda %0,3). Geçiş sayısı, pit sayısı, yarış dışı kalanlar ve güvenlik aracı oranı gerçeğe yakın.
