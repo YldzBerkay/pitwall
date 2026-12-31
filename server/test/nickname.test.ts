@@ -46,6 +46,7 @@ describe('validateBase', () => {
   it('a space does not help a blocked word through', () => {
     assert.equal(validateBase('a d m i n'), 'blocked');
     assert.equal(validateBase('Pit Wall'), 'blocked');
+    assert.equal(validateBase('RPM'), 'blocked');
     assert.equal(validateBase('Turbo amk'), 'blocked');
   });
 

@@ -1,4 +1,6 @@
-# Pit Wall
+# RPM
+
+Mağaza adı "RPM: Online Race Manager". Klasör, paket kimliği ve `@pitwall/shared` eski çalışma adını (Pit Wall) taşır; oyuncu bunları görmez.
 
 Arkadaşlarınla oynanan yarış takımı menajerliği. Bir takım alırsın, günde üç dört kez birer dakika garaja uğrarsın, her akşam aynı saatte lig arkadaşlarınla beş dakikalık canlı yarış koşulur. Boş takımları botlar yönetir.
 

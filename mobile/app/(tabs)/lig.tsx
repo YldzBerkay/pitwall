@@ -92,7 +92,7 @@ export default function LeagueScreen() {
   useEffect(() => { if (asked === 'paddock') setTab('paddock'); }, [asked]);
   const waiting = v.vote && !v.vote.mine ? 1 : 0;
   const humans = v.teams.filter((x) => x.human).length;
-  const invite = humans < 11 ? <Btn label="Arkadaşını çağır" note={code} kind={page.wide ? 'light' : 'quiet'} size={page.wide ? 's' : 'm'} onPress={() => void Share.share({ message: `Pit Wall'da ${v.config.name} liginde yarışıyorum. Kodla gel, bir takım al: ${code}` }).catch(() => undefined)} /> : null;
+  const invite = humans < 11 ? <Btn label="Arkadaşını çağır" note={code} kind={page.wide ? 'light' : 'quiet'} size={page.wide ? 's' : 'm'} onPress={() => void Share.share({ message: `RPM'de ${v.config.name} liginde yarışıyorum. Kodla gel, bir takım al: ${code}` }).catch(() => undefined)} /> : null;
   const tabs = <PaintTabs up={page.wide} items={[{ key: 'teams', label: 'Puan' }, { key: 'speed', label: 'Hız' }, { key: 'paddock', label: waiting ? `Padok ${waiting}` : 'Padok' }, { key: 'drivers', label: 'Sürücüler' }, { key: 'calendar', label: 'Takvim' }]} value={tab} onChange={setTab} />;
   const sub = `${v.season}. sezon, ${humans} kişi`;
   return (

@@ -1,6 +1,6 @@
 {
   "expo": {
-    "name": "Pit Wall",
+    "name": "RPM",
     "slug": "pit-wall",
     "version": "0.2.0",
     "orientation": "default",
@@ -32,7 +32,7 @@
       "bundler": "metro",
       "output": "single",
       "favicon": "./assets/favicon.png",
-      "name": "Pit Wall"
+      "name": "RPM"
     },
     "plugins": [
       "./plugins/with-scene",

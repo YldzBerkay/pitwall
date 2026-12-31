@@ -125,7 +125,7 @@ function Settings() {
           </View>
           <Tap accessibilityLabel="Hesabımı sil" onPress={() => { setWord(''); setAsk('delete'); }} style={{ minHeight: 48, marginTop: 6, justifyContent: 'center', alignItems: 'center' }}><T v="strong" c={C.bad}>Hesabımı sil</T></Tap>
         </Part>
-        <T v="small" c={C.ink2} style={{ marginTop: 24 }}>Pit Wall bağımsız bir oyundur. Buradaki takımlar, sürücüler, markalar ve pistler kurgudur; hiçbir yarış serisiyle bağı yoktur.</T>
+        <T v="small" c={C.ink2} style={{ marginTop: 24 }}>RPM bağımsız bir oyundur. Buradaki takımlar, sürücüler, markalar ve pistler kurgudur; hiçbir yarış serisiyle bağı yoktur.</T>
       </Page>
       <TeamsSheet open={teams} onClose={() => setTeams(false)} onEntered={() => { if (router.canDismiss()) router.dismissAll(); router.replace('/garaj'); }} />
       <Sheet open={ask === 'leave' || ask === 'out'} onClose={() => setAsk(null)} title={ask === 'leave' ? 'Takımı bırakıyor musun?' : 'Oturumu kapat'} foot={<Btn label={ask === 'leave' ? 'Evet, bırak' : 'Kapat'} kind="bad" onPress={ask === 'leave' ? () => void leave() : out} />}>

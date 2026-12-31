@@ -1,5 +1,7 @@
 # İsim araştırması
 
+**Karar (31 Aralık 2026): RPM.** Mağazada "RPM: Online Race Manager", telefonda "RPM".
+
 31 Aralık 2026. App Store (ABD, İngiltere, Türkiye, Almanya, İtalya, Brezilya, Avustralya) ve Google Play arandı.
 
 ## "Pit Wall" kalabalık
@@ -24,4 +26,4 @@ App Store'da bu adı taşıyan en az 10 uygulama var. Google Play'de de en az 10
 
 ## Bakılmayan
 
-Marka kaydı kesin olarak kontrol edilmedi. Karar verilince TÜRKPATENT ve EUIPO'da 9. ve 41. sınıfta "RPM" aranmalı.
+Marka kaydı kesin olarak kontrol edilmedi. Mağazaya çıkmadan TÜRKPATENT ve EUIPO'da 9. ve 41. sınıfta "RPM" aranmalı.

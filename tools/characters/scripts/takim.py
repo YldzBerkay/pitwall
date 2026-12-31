@@ -37,7 +37,7 @@ def work(src, name, b):
         trim = soft_(gold & ~near_, .6); B.dye(trim, "A"); m2 = np.median(lin(warm).max(-1)[trim > .8]); B.tone = np.where(trim > .3, np.clip(lin(warm).max(-1) / m2, .7, 1.2), B.tone)
         # shoulders in the second colour, a line of the third under them
         over = sm((sleeve - .25) / .5); edge = ((z - (A["z"] - .078 * k)) + .16 * np.maximum(A["x"] - q, 0)) * (1 - over) + (.090 * k - al) * over; w = dyed * step(edge, .0009); w = np.where((edge > -.02), w, 0); collar_ = np.zeros(on.shape, bool); B.dye(w * (jacket * 1.), "S"); ln = line(edge, .0017) * dyed * ~collar_ * jacket; B.dye(ln, "A"); B.H += .0006 * np.exp(-(edge / .004) ** 2) * dyed * ~collar_ - .0010 * line(edge + .0030, .0008) * dyed * ~collar_
-        ink, _ = text("PIT WALL", -x, z - A["z"] + .146 * k, .026 * k); f = jacket & (ny > .3) & (sleeve < .3); B.dye(ink * f * dyed, "S"); B.H += .0004 * ink * f
+        ink, _ = text("RPM", -x, z - A["z"] + .146 * k, .042 * k); f = jacket & (ny > .3) & (sleeve < .3); B.dye(ink * f * dyed, "S"); B.H += .0004 * ink * f
     u, v = (x - c[0]) / np.sqrt(max(.75, np.abs(np.median(N[(np.linalg.norm(P - c, axis=1) < .02)][:, 1])))), z - c[2]; badge(Masked(B, near_), u, v, r)
     # relief: what was there, without the old marks, and the new ones
     PP = R["P"]

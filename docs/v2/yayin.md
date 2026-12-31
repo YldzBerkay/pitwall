@@ -23,7 +23,7 @@ Mağazadan önce: veritabanı yedeği açılmalı, [reklam listesi](reklam.md) t
 
 Derleme profili hazır: `mobile/eas.json`, adı `test`. Kalanlar Apple hesabını istiyor:
 
-1. [App Store Connect](https://appstoreconnect.apple.com) içinde yeni uygulama: ad "Pit Wall" (alınmışsa başka bir ad), paket kimliği `com.yberkayarda.pit-wall`, dil Türkçe.
+1. [App Store Connect](https://appstoreconnect.apple.com) içinde yeni uygulama: ad "RPM: Online Race Manager" (24 harf; alınmışsa "RPM: Race Team Manager"), paket kimliği `com.yberkayarda.pit-wall`, dil Türkçe.
 2. `mobile` klasöründe `eas init`, sonra `eas build --platform ios --profile test --auto-submit`. Apple girişini sorar, imzayı kendisi kurar.
 3. TestFlight'ta arkadaşlar: aynı ekipten olanlar hemen, dışarıdan gelenler ilk sürümün kısa Apple incelemesinden sonra.
 

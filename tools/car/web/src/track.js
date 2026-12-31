@@ -56,7 +56,7 @@ export class Track {
   }
   // pist kenari panolari: varsayilan kurgu; uygulama {type:'scene', boards:[{text,bg,fg}]} ile degistirir
   _drawAds(g) {
-    const D = [['PIT WALL', '#17181A', '#ffffff'], ['MERIDIAN', '#0B5FD9', '#ffffff'], ['VOLTA', '#F2B22E', '#17181A'], ['KORVEX', '#ffffff', '#C8321F'], ['HALDEN', '#0E6B45', '#ffffff'], ['ORBIT', '#C8321F', '#ffffff']].map((q) => ({ text: q[0], bg: q[1], fg: q[2] })), L = this.boards?.length ? this.boards : D;
+    const D = [['RPM', '#17181A', '#ffffff'], ['MERIDIAN', '#0B5FD9', '#ffffff'], ['VOLTA', '#F2B22E', '#17181A'], ['KORVEX', '#ffffff', '#C8321F'], ['HALDEN', '#0E6B45', '#ffffff'], ['ORBIT', '#C8321F', '#ffffff']].map((q) => ({ text: q[0], bg: q[1], fg: q[2] })), L = this.boards?.length ? this.boards : D;
     for (let k = 0; k < 6; k++) { const q = L[k % L.length], y = k * 64; g.fillStyle = q.bg || '#17181A'; g.fillRect(0, y, 1024, 64); g.fillStyle = q.fg || '#fff'; g.font = 'italic 700 52px PWTight,"Avenir Next Condensed","Roboto Condensed","sans-serif-condensed",Arial,sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; for (let i = 0; i < 3; i++) g.fillText(String(q.text).toUpperCase(), 171 + i * 341, y + 35, 300); }
   }
   _blur() { // hizda donen jantin bulanikligi: dort teker tek cizim, kemikleri arabadan
