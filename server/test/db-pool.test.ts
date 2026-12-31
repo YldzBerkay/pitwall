@@ -1,6 +1,6 @@
 import { describe, it, after } from 'node:test';
 import assert from 'node:assert/strict';
-import { query, getPool, closePool, withTransaction, isLocalConnection } from '../src/db/pool.ts';
+import { query, getPool, closePool, waitForDb, withTransaction, isLocalConnection } from '../src/db/pool.ts';
 
 describe('db pool', () => {
   after(async () => { await closePool(); });
@@ -116,5 +116,13 @@ describe('isLocalConnection', () => {
 
   it('fails safe (treats as remote) when the string cannot be parsed as a URL', () => {
     assert.equal(isLocalConnection('host=localhost dbname=pitwall user=pitwall'), false);
+  });
+
+  it('waits for a database that is still coming up, but not for ever', async () => {
+    let asked = 0;
+    await waitForDb(1000, 5, async () => { if (++asked < 4) throw new Error('the database system is shutting down'); });
+    assert.equal(asked, 4);
+    await assert.rejects(waitForDb(40, 10, async () => { throw new Error('kapalı'); }), /kapalı/);
+    await waitForDb();
   });
 });

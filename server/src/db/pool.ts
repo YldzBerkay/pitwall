@@ -39,6 +39,8 @@ export function getPool(): Pool {
   pool = new Pool({
     connectionString,
     max: Number(process.env.PG_POOL_MAX ?? 10),
+    // A database that is moving or restarting may take a connection and never answer: give up and ask again.
+    connectionTimeoutMillis: 8000,
     // Railway'in yönetilen Postgres'i TLS ister ama sertifikayı kendi CA'sıyla
     // imzalar; yerelde TLS yok.
     ssl: isLocalConnection(connectionString) ? undefined : { rejectUnauthorized: false },
@@ -63,6 +65,25 @@ export function query<R extends QueryResultRow = QueryResultRow>(
   // call), so widening the readonly type to satisfy its signature is sound —
   // don't start mutating `params` in a future refactor without re-checking.
   return getPool().query<R>(text, params as unknown[]);
+}
+
+/**
+ * Waits until the database answers. At the start both come up together, and a database under maintenance refuses for a minute
+ * or two: a server that gives up at once is restarted a few times and then stays down.
+ */
+export async function waitForDb(limitMs = 180_000, gapMs = 2000, ask: () => Promise<unknown> = () => query('select 1')): Promise<void> {
+  const until = Date.now() + limitMs;
+  for (let told = false; ; ) {
+    try {
+      await ask();
+      return;
+    } catch (err) {
+      if (Date.now() + gapMs >= until) throw err;
+      if (!told) console.warn('[pit-wall] waiting for the database:', (err as Error).message);
+      told = true;
+      await new Promise((r) => { setTimeout(r, gapMs); });
+    }
+  }
 }
 
 /** Runs `fn` inside a transaction, rolling back on any throw. */

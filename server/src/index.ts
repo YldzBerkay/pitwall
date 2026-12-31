@@ -9,7 +9,7 @@
 import { createServer } from 'node:http';
 import { registerAuthRoutes } from './auth/routes.ts';
 import { runMigrations } from './db/migrate.ts';
-import { closePool } from './db/pool.ts';
+import { closePool, waitForDb } from './db/pool.ts';
 import { CORS_HEADERS } from './http/respond.ts';
 import { Router } from './http/router.ts';
 import { registerIdentityRoutes } from './identity/routes.ts';
@@ -57,6 +57,7 @@ export function startClock(): () => Promise<void> {
 
 if (import.meta.url === `file://${process.argv[1]}`) {
   const port = Number(process.env.PORT ?? 8787);
+  await waitForDb();
   await runMigrations();
   const server = buildServer(buildRouter());
   const stopClock = startClock();
