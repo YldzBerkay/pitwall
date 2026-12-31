@@ -111,11 +111,52 @@ describe('lig', () => {
     advance(l, roundNow(l).endAt);
     assert.equal(l.results.length, 1);
   });
-  it('insan kalmayan lig kapanır, günlerdir gelmeyen takımını bırakır', () => {
+  it('tek oyuncu haftalarca gelmese de takımı onda kalır, lig kapanmaz', () => {
     const l = league(12);
     join(l, 'prairie', 'u1', 'Kayıp', START);
-    advance(l, START + 7 * DAY);
+    advance(l, START + 60 * DAY);
+    assert.equal(l.teams.prairie.userId, 'u1');
+    assert.ok(l.season > 1);
+    assert.notEqual(l.phase, 'closed');
+    assert.ok(Number.isFinite(nextDue(l)));
+  });
+  it('son yarış günü ve kış arasında girmeyen, "Kalıyorum" demeyen tek oyuncu yeni sezonda yerindedir', () => {
+    const l = league(12);
+    join(l, 'prairie', 'u1', 'Kayıp', START);
+    for (let i = 0; i < 17; i++) {
+      act(l, 'prairie', { do: 'read' }, roundNow(l).day + 10 * HOUR);
+      advance(l, roundNow(l).endAt);
+    }
+    advance(l, roundNow(l).endAt);
+    assert.equal(l.phase, 'break');
+    advance(l, l.nextSeasonAt!);
+    assert.equal(l.season, 2);
+    assert.equal(l.teams.prairie.userId, 'u1');
+  });
+  it('başka oyuncu varken günlerdir gelmeyen takımını bırakır', () => {
+    const l = league(12);
+    join(l, 'prairie', 'u1', 'Kayıp', START);
+    join(l, 'kitsune', 'u2', 'Gelen', START);
+    for (let day = 1; day <= 7; day++) {
+      l.teams.kitsune.seenAt = START + day * DAY;
+      advance(l, START + day * DAY);
+    }
     assert.equal(l.teams.prairie.userId, null);
+    assert.equal(l.teams.kitsune.userId, 'u2');
+  });
+  it('herkes birden kaybolursa en son girenin koltuğu durur', () => {
+    const l = league(12);
+    join(l, 'kitsune', 'u1', 'Sonra giden', START);
+    join(l, 'prairie', 'u2', 'Önce giden', START);
+    l.teams.kitsune.seenAt = START + DAY;
+    advance(l, START + 10 * DAY);
+    assert.equal(l.teams.kitsune.userId, 'u1');
+    assert.equal(l.teams.prairie.userId, null);
+  });
+  it('herkes kendisi bırakırsa lig sezon sonunda kapanır', () => {
+    const l = league(12);
+    join(l, 'prairie', 'u1', 'Giden', START);
+    leave(l, l.teams.prairie, START, 'left');
     advance(l, START + 24 * DAY);
     assert.equal(l.phase, 'closed');
     assert.equal(nextDue(l), Infinity);

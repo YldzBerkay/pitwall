@@ -592,11 +592,7 @@ function settle(l: League, at: number): void {
   chatter(l, top[0].team, at);
   quarter(l, round.n, at);
 
-  // Players who have not been seen for days hand over to a bot; the seat opens for somebody else.
-  for (const t of teamList(l)) {
-    if (!t.userId) continue;
-    if (at - t.seenAt > ABSENT_ROUNDS * DAY && t.userId !== l.owner) leave(l, t, at, 'absent');
-  }
+  dropAbsent(l, at, ABSENT_ROUNDS * DAY, (t) => t.userId === l.owner);
 
   l.race = null;
   l.step = 0;
@@ -657,6 +653,23 @@ export function leave(l: League, t: TeamState, at: number, why: 'absent' | 'left
   l.bids = l.bids.filter((b) => b.from !== t.key);
 }
 
+/**
+ * Players who have not been seen for longer than `limit` hand over to a bot; the seat opens for
+ * somebody else. The last player keeps the seat however long they are away: absence never empties
+ * a league, and so never closes one.
+ */
+function dropAbsent(l: League, at: number, limit: number, spare: (t: TeamState) => boolean): void {
+  // Longest away first: when everybody is gone, the one seen last is the one who stays.
+  const held = teamList(l).filter((t) => t.userId).sort((a, b) => a.seenAt - b.seenAt);
+  let left = held.length;
+  for (const t of held) {
+    if (left < 2) break;
+    if (at - t.seenAt <= limit || spare(t)) continue;
+    leave(l, t, at, 'absent');
+    left--;
+  }
+}
+
 export function join(l: League, key: TeamKey, userId: string, manager: string, at: number): boolean {
   const t = l.teams[key];
   if (!t || t.userId || teamList(l).some((x) => x.userId === userId) || l.phase === 'closed') return false;
@@ -694,7 +707,7 @@ function endSeason(l: League, at: number): void {
 
 function newSeason(l: League, at: number): void {
   const table = standings(l);
-  for (const t of table) if (t.userId && !t.stay && at - t.seenAt > 2 * DAY) leave(l, t, at, 'absent');
+  dropAbsent(l, at, 2 * DAY, (t) => t.stay);
   if (!table.some((t) => t.userId)) {
     l.phase = 'closed';
     return;

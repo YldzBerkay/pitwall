@@ -29,7 +29,7 @@ Seansı kaçıran cezalandırılmaz: açılan seans sıralamaya kadar açık kal
 | Normal (herkese açık ligler) | 18 | 18 gün |
 | Tam takvim | 24 | 24 gün |
 
-Son yarıştan sonra bir gün kış arası var. **Aynı ligde ikinci sezon varsayılandır:** kalmak isteyen "Kalıyorum" der ya da son iki günde görünmüş olur. Araç yeniden çizilir (öğrendiğinin küçük payı kalır), bütçe sıfırlanır, tesislerin çoğu, sürücülerin ve kupa dolabın kalır.
+Son yarıştan sonra bir gün kış arası var. **Aynı ligde ikinci sezon varsayılandır:** kalmak isteyen "Kalıyorum" der ya da son iki günde görünmüş olur. Ligin son oyuncusu hiç görünmese de koltuğunu korur: devamsızlık bir ligi kapatmaz, lig yalnız herkes kendisi bırakırsa kapanır. Araç yeniden çizilir (öğrendiğinin küçük payı kalır), bütçe sıfırlanır, tesislerin çoğu, sürücülerin ve kupa dolabın kalır.
 
 ## 4. Güçlenme
 
