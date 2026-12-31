@@ -60,7 +60,8 @@ export default function Root() {
       <SafeAreaProvider>
         <ThemeContext.Provider value={theme}>
           <StatusBar style={theme.on === '#FFFFFF' ? 'light' : 'dark'} hidden={side} />
-          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.sheet }, animation: 'slide_from_right' }}>
+          {/* Back is a swipe from the left edge only: from iOS 26 it would start anywhere, and take the finger that walks the pit lane, turns a car or moves a slider. */}
+          <Stack screenOptions={{ headerShown: false, contentStyle: { backgroundColor: C.sheet }, animation: 'slide_from_right', fullScreenGestureEnabled: false }}>
             <Stack.Screen name="index" options={{ animation: 'none' }} />
             <Stack.Screen name="(tabs)" options={{ animation: 'fade' }} />
             <Stack.Screen name="basla" options={{ animation: 'fade' }} />

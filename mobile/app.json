@@ -15,6 +15,7 @@
       "supportsTablet": true,
       "bundleIdentifier": "com.yberkayarda.pit-wall",
       "infoPlist": {
+        "CFBundleName": "RPM",
         "ITSAppUsesNonExemptEncryption": false,
         "NSLocalNetworkUsageDescription": "Denemede oyun sunucusu aynı ağdaki bilgisayardadır."
       }
