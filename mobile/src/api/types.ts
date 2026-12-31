@@ -9,7 +9,7 @@ export interface Card {
 }
 export interface Home {
   now: number; /** the account has a key besides this phone */ linked: boolean; profile: Profile; avatar: AvatarLook | null; slots: number; maxSlots: number; leagues: Card[]; rank: { rank: Rank; index: number; next: Rank | null; share: number }; streak: { streak: number; streak_day: string | null };
-  ads: { left: number; jetonLeft: number; ticket: number; ticketOf: number }; prices: { league: number; slot: number; packs: Pack[] };
+  ads: { left: number; jetonLeft: number; /** ads for a league of one's own still open today */ leagueLeft?: number; ticket: number; ticketOf: number }; prices: { league: number; slot: number; packs: Pack[] };
 }
 export type SetupWord = 'bilinmiyor' | 'kusursuz' | 'iyi' | 'idare eder' | 'uzak';
 export interface LeagueBody { code: string; setup: SetupWord; dailyMoney: number; view: LeagueView; jeton?: number }

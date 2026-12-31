@@ -13,7 +13,7 @@ import { moveJeton } from '../src/store/wallet.ts';
 
 let server: Server;
 let base = '';
-let ssv: { transactionId: string; userId: string; customData: string } | null = null;
+let ssv: { transactionId: string; userId: string; customData: string | null; adUnit?: string } | null = null;
 const receipts = new Map<string, number>([['ok-1', 550]]);
 
 interface Me { token: string; id: string; name: string }
@@ -41,9 +41,10 @@ before(async () => {
   process.env.SESSION_SECRET ??= 'test-secret-that-is-long-enough-000';
   process.env.EMAIL_HASH_PEPPER ??= 'test-pepper';
   delete process.env.ADS_TRUST_CLIENT;
+  process.env.ADMOB_REWARDED_AD_UNITS = 'ca-app-pub-1/4242';
   await runMigrations();
   server = buildServer(buildRouter({
-    verifySsv: async () => (ssv ? { ok: true, rewardAmount: 1, ...ssv } : { ok: false, reason: 'invalid_signature' }),
+    verifySsv: async () => (ssv ? { ok: true, rewardAmount: 1, adUnit: '4242', ...ssv } : { ok: false, reason: 'invalid_signature' }),
     verifyReceipt: async ({ receipt }) => (receipts.has(receipt) ? { ok: true, sku: 'x', transactionId: receipt, jeton: receipts.get(receipt)! } : { ok: false, reason: 'no' }),
   }));
   await new Promise<void>((r) => { server.listen(0, '127.0.0.1', r); });
@@ -156,6 +157,42 @@ describe('lig', () => {
     assert.equal((await call(b, 'POST', '/league/create', { ...make, team: 'nordlys', pay: 'ads' })).status, 201);
     assert.equal((await call(b, 'GET', '/league/ticket')).body.ads, 0);
     assert.equal((await call(null, 'GET', '/ads/ssv?x=1')).status, 400);
+  });
+  it('reklam: yalnız kendi birimimiz öder, yan yana açılan reklamlar sınırı aşamaz', async () => {
+    const me = await guest();
+    const jeton = async () => (await call(me, 'GET', '/home')).body.profile.jeton as number;
+    const before = await jeton();
+    // The phone brings the number of an ad it loaded earlier; the same number does not open twice.
+    const own = '11111111-2222-4333-8444-' + String(Date.now()).slice(-12).padStart(12, '0');
+    assert.equal((await call(me, 'POST', '/ads/start', { placement: 'jeton', id: own })).body.id, own);
+    assert.equal((await call(me, 'POST', '/ads/start', { placement: 'jeton', id: own })).status, 409);
+    assert.equal((await call(me, 'POST', '/ads/start', { placement: 'jeton', id: 'x' })).status, 400);
+    // A well signed callback of somebody else's AdMob account.
+    ssv = { transactionId: `yabanci-${me.id}`, userId: me.id, customData: own, adUnit: '9999' };
+    assert.equal((await call(null, 'GET', '/ads/ssv')).status, 200);
+    assert.equal(await jeton(), before);
+    // The console's test of the address carries neither player nor view.
+    ssv = { transactionId: `konsol-${me.id}`, userId: '', customData: null };
+    assert.equal((await call(null, 'GET', '/ads/ssv')).status, 200);
+    // Five views opened before the first is watched: only the day's three are paid.
+    const ids = [own];
+    for (let i = 0; i < 4; i++) ids.push((await call(me, 'POST', '/ads/start', { placement: 'jeton' })).body.id);
+    for (const [i, id] of ids.entries()) {
+      ssv = { transactionId: `yan-${me.id}-${i}`, userId: me.id, customData: id };
+      assert.equal((await call(null, 'GET', '/ads/ssv')).status, 200);
+    }
+    ssv = null;
+    assert.equal(await jeton(), before + 6);
+    assert.equal((await call(me, 'POST', '/ads/report')).body.ok, true);
+    assert.equal((await call(await guest(), 'POST', '/ads/report')).body.ok, false);
+    assert.equal((await call(me, 'POST', '/ads/fail', { placement: 'jeton', fault: 'load no-fill' })).status, 200);
+    // Without our units on the list nothing is offered and nothing is taken.
+    const list = process.env.ADMOB_REWARDED_AD_UNITS;
+    delete process.env.ADMOB_REWARDED_AD_UNITS;
+    assert.equal((await call(me, 'GET', '/home')).body.ads.left, 0);
+    assert.equal((await call(me, 'POST', '/ads/start', { placement: 'league' })).body.error, 'ads_off');
+    assert.equal((await call(null, 'GET', '/ads/ssv')).status, 503);
+    process.env.ADMOB_REWARDED_AD_UNITS = list;
   });
   it('jeton reklamı günde üç kez öder', async () => {
     const me = await guest();

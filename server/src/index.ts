@@ -15,6 +15,7 @@ import { Router } from './http/router.ts';
 import { registerIdentityRoutes } from './identity/routes.ts';
 import { registerLeagueRoutes } from './league/routes.ts';
 import { sweep } from './league/store.ts';
+import { adsWork, trustClient } from './store/ads.ts';
 import { registerStoreRoutes } from './store/routes.ts';
 import type { StoreDeps } from './store/routes.ts';
 
@@ -24,7 +25,7 @@ export function buildRouter(deps: StoreDeps = {}): Router {
   registerIdentityRoutes(router);
   registerLeagueRoutes(router);
   registerStoreRoutes(router, deps);
-  router.get('/health', async () => ({ status: 200, body: { ok: true, now: Date.now() } }));
+  router.get('/health', async () => ({ status: 200, body: { ok: true, now: Date.now(), ...(trustClient() ? { warnings: ['ADS_TRUST_CLIENT'] } : adsWork() ? {} : { warnings: ['ADMOB_REWARDED_AD_UNITS'] }) } }));
   return router;
 }
 

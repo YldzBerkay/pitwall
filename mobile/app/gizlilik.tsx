@@ -12,7 +12,7 @@ export default function Privacy() {
         <Part first title="Ne tutuyoruz"><P>Seçtiğin padok adı, takımların, yarış sonuçların, jeton hareketlerin ve karakterin. Bağlarsan e-posta adresinin yalnız geri çevrilemeyen özeti ve şifrenin özeti. E-postanın kendisi sunucuda durmaz.</P></Part>
         <Part title="Ne tutmuyoruz"><P>Konumunu, rehberini, fotoğraflarını istemeyiz. İnternet adresin yalnız bölge önermek ve hesap açma hızını sınırlamak için o anda okunur, kaydedilmez.</P></Part>
         <Part title="Kim görür"><P>Lig arkadaşların padok adını, takımını ve sonuçlarını görür. Telsizde yalnız hazır sözler vardır, kimse sana serbest yazı gönderemez.</P></Part>
-        <Part title="Reklam ve satın alma"><P>Reklamlar yalnız sen istersen açılır ve Google tarafından gösterilir. Telefonun izin sorar; hayır dersen reklam kişiselleştirilmez. Ödemeyi App Store ya da Google Play alır, kart bilgin bize gelmez.</P></Part>
+        <Part title="Reklam ve satın alma"><P>Reklamlar yalnız sen istersen açılır ve Google tarafından gösterilir. Kişiselleştirilmez, seni başka uygulamalarda izlemeyiz. Google reklamı seçmek ve sahte izlemeyi önlemek için telefonunun türünü ve bulunduğun şehri görebilir. Uygunsuz bir reklam görürsen Ayarlar sayfasından bildir. Ödemeyi App Store ya da Google Play alır, kart bilgin bize gelmez.</P></Part>
         <Part title="Silmek"><P>Ayarlar, Hesabımı sil. Hesabın, jetonların ve kariyerin hemen silinir, eski lig tablolarında adının yerine Eski patron yazar. Geri alınamaz.</P></Part>
       </View>
     </Page>

@@ -5,7 +5,7 @@ import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { JETON_PER_AD, PACKS, num } from '@pitwall/shared';
 import { post } from '@/api/client';
-import { watchAd } from '@/lib/ads';
+import { useAdReady, watchAd } from '@/lib/ads';
 import { buy, storePrices } from '@/lib/iap';
 import { useSession } from '@/store/session';
 import { CoinStack } from '@/scene/coins';
@@ -27,6 +27,7 @@ function Shop() {
   const [prices, setPrices] = useState<Record<string, string>>({});
   const [busy, setBusy] = useState<string | null>(null);
   useEffect(() => { void storePrices(PACKS.map((p) => p.sku)).then(setPrices); }, []);
+  useAdReady(!!home && (home.ads.jetonLeft > 0 || (home.ads.leagueLeft ?? 1) > 0));
   if (!home) return null;
   const { jeton } = home.profile;
   const { ads } = home;
@@ -74,7 +75,7 @@ function Shop() {
       </Head>}>
       <Band style={{ flexDirection: 'row', alignItems: 'center', gap: 14, paddingTop: 16, paddingBottom: 16 }}>
         <View style={{ flex: 1 }}><T v="h2">Bedava {JETON_PER_AD} jeton</T><T v="small" c={C.ink2} style={{ fontSize: 14 }}>{ads.jetonLeft ? `Bugün ${ads.jetonLeft} reklam hakkın var` : 'Bugünkü hakkın doldu, yarın yine gel'}</T></View>
-        <Btn label={busy === 'jeton' ? 'Açılıyor' : 'İzle'} kind="quiet" size="s" wide={false} icon={<Film color={ads.jetonLeft ? C.ink : C.ink3} />} disabled={!!busy || ads.jetonLeft <= 0} onPress={() => void film('jeton')} style={{ paddingHorizontal: 24 }} />
+        <Btn label={busy === 'jeton' ? 'Yükleniyor' : 'İzle'} kind="quiet" size="s" wide={false} icon={<Film color={ads.jetonLeft ? C.ink : C.ink3} />} disabled={!!busy || ads.jetonLeft <= 0} onPress={() => void film('jeton')} style={{ paddingHorizontal: 24 }} />
       </Band>
       <Band tone="asphalt" style={{ marginTop: 8 }}>
         <View style={{ padding: 18 }}>
@@ -86,7 +87,7 @@ function Shop() {
           <View style={{ gap: 10, marginTop: 18 }}>
             {ready ? <Btn label="Ligi kur" kind="light" onPress={() => router.push('/lig-kur')} /> : (
               <>
-                <Btn label={busy === 'league' ? 'Açılıyor' : 'Reklam izle'} note={`${ads.ticketOf - ads.ticket} kaldı`} kind="light" disabled={!!busy} onPress={() => void film('league')} />
+                <Btn label={busy === 'league' ? 'Reklam yükleniyor' : 'Reklam izle'} note={ads.leagueLeft === 0 ? 'yarın devam' : `${ads.ticketOf - ads.ticket} kaldı`} kind="light" disabled={!!busy || ads.leagueLeft === 0} onPress={() => void film('league')} />
                 <Tap accessibilityLabel={`${home.prices.league} jetonla hemen kur`} disabled={jeton < home.prices.league} onPress={() => router.push('/lig-kur')} style={{ height: 50, borderRadius: 6, borderWidth: 2, borderColor: jeton < home.prices.league ? '#6A6D73' : '#FFFFFF', flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9 }}><T v="h3" c={jeton < home.prices.league ? C.asphaltInk2 : '#FFFFFF'}>Hemen kur</T><Coin size={18} /><T v="row" c={jeton < home.prices.league ? C.asphaltInk2 : '#FFFFFF'}>{home.prices.league}</T></Tap>
               </>
             )}

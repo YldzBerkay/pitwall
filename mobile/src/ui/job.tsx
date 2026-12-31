@@ -6,7 +6,7 @@ import type { Job, LeagueView } from '@pitwall/shared';
 import { Clapperboard } from 'lucide-react-native';
 import { post } from '@/api/client';
 import type { LeagueBody } from '@/api/types';
-import { watchAd } from '@/lib/ads';
+import { useAdReady, watchAd } from '@/lib/ads';
 import { useLeague, useView } from '@/store/league';
 import { useSession } from '@/store/session';
 import { C, useTheme } from '@/theme';
@@ -66,6 +66,7 @@ export function SkipSheet({ job, open, onClose }: { job: Job; open: boolean; onC
   const adsLeft = Math.min(AD_SKIPS_PER_RACE - v.me.adSkips, home?.ads.left ?? 0);
   const skipsLeft = v.config.fair ? 0 : SKIPS_PER_RACE - v.me.skips;
   const id = v.id;
+  useAdReady(open && left > 0 && adsLeft > 0);
   const ad = async () => {
     if (!home) return;
     setBusy('ad');
@@ -89,7 +90,7 @@ export function SkipSheet({ job, open, onClose }: { job: Job; open: boolean; onC
   return (
     <Sheet open={open && left > 0} onClose={onClose} title={jobTitle(job, v)} note={`${span(left)} kaldı. Beklemek ücretsiz.`}>
       <View style={{ gap: 12, paddingBottom: 6 }}>
-        <Btn label={busy === 'ad' ? 'Açılıyor' : 'Reklam izle, 30 dk kısalt'} note={`${Math.max(0, adsLeft)} hak`} kind="quiet" icon={<Clapperboard size={20} color={adsLeft > 0 ? C.ink : C.ink3} />} disabled={!!busy || adsLeft <= 0} onPress={ad} />
+        <Btn label={busy === 'ad' ? 'Reklam yükleniyor' : 'Reklam izle, 30 dk kısalt'} note={`${Math.max(0, adsLeft)} hak`} kind="quiet" icon={<Clapperboard size={20} color={adsLeft > 0 ? C.ink : C.ink3} />} disabled={!!busy || adsLeft <= 0} onPress={ad} />
         {v.config.fair ? <T v="small" c={C.ink2}>Bu ligde jetonla kısaltma kapalı.</T> : (
           <Btn label={busy === 'jeton' ? 'Bitiriliyor' : 'Şimdi bitir'} note={`${price} jeton`} kind="dark" icon={<Coin size={20} />} disabled={!!busy || skipsLeft <= 0 || jeton < price} onPress={pay} />
         )}

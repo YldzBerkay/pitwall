@@ -1,5 +1,5 @@
 /** Wallet, shop, ads and the account's own page. */
-import { ADS_PER_DAY, JETON_ADS_PER_DAY, LEAGUE_ADS, LEAGUE_PRICE, MAX_SLOTS, PACKS, SLOT_PRICE, rankOf } from '@pitwall/shared';
+import { ADS_PER_DAY, JETON_ADS_PER_DAY, LEAGUE_ADS, LEAGUE_ADS_PER_DAY, LEAGUE_PRICE, MAX_SLOTS, PACKS, SLOT_PRICE, rankOf } from '@pitwall/shared';
 import { loadUser } from '../auth/userRepo.ts';
 import { query, withTransaction } from '../db/pool.ts';
 import type { RouteResult, Router } from '../http/router.ts';
@@ -7,7 +7,7 @@ import { publicProfile } from '../identity/routes.ts';
 import { AuthError, linkPassword } from '../auth/service.ts';
 import { cardsFor, signedIn } from '../league/routes.ts';
 import { deleteAccount, leagueAds } from '../league/service.ts';
-import { PLACEMENTS, adCounts, rewardAd, startAd } from './ads.ts';
+import { PLACEMENTS, adCounts, adsWork, failAd, ourUnit, reportAd, rewardAd, startAd, trustClient } from './ads.ts';
 import type { Placement } from './ads.ts';
 import { verifyReceipt as realVerifyReceipt } from './receipts.ts';
 import type { VerifyReceiptInput, VerifyReceiptResult } from './receipts.ts';
@@ -21,7 +21,8 @@ export interface StoreDeps {
 }
 const err = (status: number, error: string, text?: string): RouteResult => ({ status, body: { error, ...(text ? { text } : {}) } });
 const str = (x: unknown): string => (typeof x === 'string' ? x : '');
-const trustClient = (): boolean => process.env.ADS_TRUST_CLIENT === '1';
+
+const UUID = /^[0-9a-f]{8}-(?:[0-9a-f]{4}-){3}[0-9a-f]{12}$/i;
 
 export function registerStoreRoutes(router: Router, deps: StoreDeps = {}): void {
   const verifySsv = deps.verifySsv ?? realVerifySsv;
@@ -41,7 +42,7 @@ export function registerStoreRoutes(router: Router, deps: StoreDeps = {}): void 
       status: 200,
       body: {
         now, linked: !!linked, profile: publicProfile(fresh), avatar: rows[0].avatar, slots: rows[0].slots, maxSlots: MAX_SLOTS, leagues, rank: rankOf(fresh.xp), streak: c[0] ?? { streak: 0, streak_day: null },
-        ads: { left: Math.max(0, ADS_PER_DAY - ads.all), jetonLeft: Math.max(0, Math.min(JETON_ADS_PER_DAY - ads.jeton, ADS_PER_DAY - ads.all)), ticket: ticket.length, ticketOf: LEAGUE_ADS },
+        ads: { left: adsWork() ? Math.max(0, ADS_PER_DAY - ads.all) : 0, jetonLeft: adsWork() ? Math.max(0, Math.min(JETON_ADS_PER_DAY - ads.jeton, ADS_PER_DAY - ads.all)) : 0, leagueLeft: adsWork() ? Math.max(0, LEAGUE_ADS_PER_DAY - ads.league) : 0, ticket: ticket.length, ticketOf: LEAGUE_ADS },
         prices: { league: LEAGUE_PRICE, slot: SLOT_PRICE, packs: PACKS },
       },
     };
@@ -104,25 +105,43 @@ export function registerStoreRoutes(router: Router, deps: StoreDeps = {}): void 
   router.post('/ads/start', signedIn(async (ctx, user) => {
     const placement = str(ctx.body.placement) as Placement;
     if (!PLACEMENTS.includes(placement)) return err(400, 'invalid');
-    const res = await startAd(user.id, placement, str(ctx.body.league) || null, str(ctx.body.job) || null, Date.now());
-    if ('error' in res) return err(409, res.error, res.error === 'ad_limit' ? 'Bugünkü reklam hakkın doldu.' : 'Bunun için reklam izlenemiyor.');
+    const own = str(ctx.body.id);
+    if (own && !UUID.test(own)) return err(400, 'invalid');
+    const res = await startAd(user.id, placement, str(ctx.body.league) || null, str(ctx.body.job) || null, Date.now(), own || null);
+    if ('error' in res) return err(409, res.error, res.error === 'ad_limit' ? 'Bugünkü reklam hakkın doldu.' : res.error === 'ads_off' ? 'Reklamlar şu an kapalı.' : 'Bunun için reklam izlenemiyor.');
     return { status: 200, body: res };
   }));
 
   /** The app asks whether the reward has arrived; in local work it may also bring the news itself. */
   router.post('/ads/claim', signedIn(async (ctx, user) => {
     const id = str(ctx.body.id);
-    if (!/^[0-9a-f-]{36}$/i.test(id)) return err(400, 'invalid');
+    if (!UUID.test(id)) return err(400, 'invalid');
     if (trustClient()) await rewardAd(id, user.id, `client:${id}`, Date.now());
     const { rows } = await query<{ done: boolean }>('select done_at is not null as done from ad_views where id = $1 and user_id = $2', [id, user.id]);
     return { status: 200, body: { done: rows[0]?.done === true } };
   }));
 
-  // Google repeats a callback until it hears 200, so a known or useless one is answered 200 as well. Only a bad signature is refused.
+  /** An ad that did not come, and why. Nothing is given or taken. */
+  router.post('/ads/fail', signedIn(async (ctx, user) => {
+    const placement = str(ctx.body.placement) as Placement;
+    if (!PLACEMENTS.includes(placement)) return err(400, 'invalid');
+    await failAd(user.id, placement, str(ctx.body.fault));
+    return { status: 200, body: {} };
+  }));
+
+  router.post('/ads/report', signedIn(async (_ctx, user) => ({ status: 200, body: { ok: await reportAd(user.id) } })));
+
+  // Google repeats a callback until it hears 200, so a known or useless one is answered 200 as well: the console's own test, an ad of
+  // somebody else, a view that is paid already. Only a bad signature is refused, and everything while our own ads are not listed.
   router.get('/ads/ssv', async (ctx) => {
+    if (!adsWork()) return err(503, 'ads_off');
     const res = await verifySsv(ctx.url.search);
     if (!res.ok) return err(400, 'rejected');
-    if (res.customData && /^[0-9a-f-]{36}$/i.test(res.userId)) await rewardAd(res.customData, res.userId, res.transactionId, Date.now());
+    if (!ourUnit(res.adUnit)) {
+      console.warn('ads: signed callback of an ad unit that is not in ADMOB_REWARDED_AD_UNITS');
+      return { status: 200, body: {} };
+    }
+    if (res.customData && UUID.test(res.userId)) await rewardAd(res.customData, res.userId, res.transactionId, Date.now());
     return { status: 200, body: {} };
   });
 }

@@ -3,6 +3,7 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { FACILITIES, PRESENTERS, TASKS, WHO, drivenOr, lastName, money, openZones, repairCost, repairHours } from '@pitwall/shared';
+import { warmAds } from '@/lib/ads';
 import { askForNotices } from '@/lib/notices';
 import { Bust } from '@/scene/portrait';
 import { Ballot, ChoiceCard, Offers } from '@/screens/paddock';
@@ -121,6 +122,8 @@ export default function Garage() {
   const [pulling, setPulling] = useState(false);
   // A bot may have left work on the benches; only the player's own first job is worth a question.
   const jobs = v.me.started;
+  // The ad network starts here, quietly, so that the first film is quick when somebody asks for one.
+  useEffect(() => { warmAds(); }, []);
   useEffect(() => {
     if (!jobs || useSession.getState().seen.includes('notices')) return;
     useSession.getState().mark('notices');

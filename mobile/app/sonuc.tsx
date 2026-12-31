@@ -7,7 +7,7 @@ import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { PRESENTERS, WHO, brandOf, lapTime, lastName, teamInfo, millions, money, num, numEk, racePointsXp, raceTarget, rankOf, trackOf } from '@pitwall/shared';
 import type { RaceResultRow } from '@pitwall/shared';
-import { watchAd } from '@/lib/ads';
+import { useAdReady, watchAd } from '@/lib/ads';
 import { CAR_TOP } from '@/scene/assets';
 import { LivePodium } from '@/scene/cast';
 import { Bust, Person } from '@/scene/portrait';
@@ -90,6 +90,7 @@ function Result() {
   const [all, setAll] = useState(false);
   const [busy, setBusy] = useState(false);
   const s = v.last;
+  useAdReady(v.me.raceAd > 0 && (home?.ads.left ?? 0) > 0);
   if (!s) return <View style={{ flex: 1, backgroundColor: C.sheet }}><Head title="Sonuç" close /><Band tone="sheet"><Empty title="Henüz yarış yok" text="İlk yarıştan sonra sonuç burada görünür." /></Band></View>;
   const track = trackOf(s.track);
   const mine = s.rows.filter((r) => r.team === v.me.key).sort((a, b) => a.pos - b.pos);
@@ -149,7 +150,7 @@ function Result() {
       {book.length > 0 && (
         <Band title="Kazanç" right={<T style={{ fontFamily: F.wide, fontSize: 29.5, lineHeight: 35}}>{money(total)}</T>}>
           {book.map((q) => <View key={q.l} style={{ flexDirection: 'row', justifyContent: 'space-between', gap: 12, paddingVertical: 13, borderTopWidth: 1, borderTopColor: C.line }}><T numberOfLines={2} style={{ flex: 1, fontSize: 16, lineHeight: 22 }}>{q.l}<T c={C.ink2} style={{ fontSize: 16 }}>{q.n}</T></T><T v="row" c={q.x < 0 ? C.bad : C.ink} style={{ fontSize: 17 }}>{num(q.x, 2)}</T></View>)}
-          {v.me.raceAd > 0 && <Btn label={busy ? 'Açılıyor' : 'Primi büyüt: reklam izle'} note={`+${money(v.me.raceAd)}`} kind="quiet" disabled={busy || (home?.ads.left ?? 0) <= 0} onPress={() => void boost()} style={{ marginTop: 8 }} />}
+          {v.me.raceAd > 0 && <Btn label={busy ? 'Reklam yükleniyor' : 'Primi büyüt: reklam izle'} note={`+${money(v.me.raceAd)}`} kind="quiet" disabled={busy || (home?.ads.left ?? 0) <= 0} onPress={() => void boost()} style={{ marginTop: 8 }} />}
         </Band>
       )}
       {rank && (

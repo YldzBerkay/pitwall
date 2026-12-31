@@ -40,11 +40,13 @@ function open() {
 const beds: Partial<Record<BedName, { p: AudioPlayer; now: number; to: number }>> = {};
 let fade: ReturnType<typeof setInterval> | null = null;
 let away = false;
+/** Somebody else's film is on: the game keeps quiet. */
+let hushed = false;
 /** Beds come and go slowly; one that is not wanted any more stops altogether. */
 function mix() {
   let busy = false;
   for (const b of Object.values(beds)) {
-    const to = away || !on() ? 0 : b.to;
+    const to = away || hushed || !on() ? 0 : b.to;
     if (Math.abs(b.now - to) < 0.02) { if (to === 0 && b.now > 0) { b.now = 0; try { b.p.volume = 0; b.p.pause(); } catch { /* gone */ } } continue; }
     b.now += Math.sign(to - b.now) * 0.06;
     b.now = Math.max(0, Math.min(1, b.now));
@@ -60,7 +62,7 @@ useSession.subscribe((s, was) => { if (s.settings.sound !== was.settings.sound) 
 export const sfx = {
   /** From its start. Safe to call at any time: a sound never gets in the way of the game. */
   play(name: SfxName) {
-    if (!on() || away) return;
+    if (!on() || away || hushed) return;
     const now = Date.now();
     if (now - (last[name] ?? 0) < (REST[name] ?? 90)) return;
     last[name] = now;
@@ -85,6 +87,7 @@ export const sfx = {
     setTimeout(() => (who === 'selin' ? this.one('miril1', 'miril2', 'miril3', 'miril4') : this.one('mirilx1', 'mirilx2', 'mirilx3', 'mirilx4')), 330);
     setTimeout(() => this.play('telsizkapa'), 1380);
   },
+  hush(on: boolean) { hushed = on; move(); },
   /** A bed under a screen: 0 takes it away. */
   bed(name: BedName, level: number) {
     if (Platform.OS === 'web') return;

@@ -231,6 +231,8 @@ export const START_JETON = 60;
 export const LEAGUE_PRICE = 200;
 export const LEAGUE_ADS = 5;
 export const LEAGUE_ADS_HOURS = 72;
+/** One free league a day at most: the network looks at who watches without end. */
+export const LEAGUE_ADS_PER_DAY = LEAGUE_ADS;
 export const SLOT_PRICE = 300;
 export const FREE_SLOTS = 2;
 export const MAX_SLOTS = 4;

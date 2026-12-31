@@ -1,8 +1,9 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { Pressable, Switch, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { teamInfo } from '@pitwall/shared';
 import { post } from '@/api/client';
+import { adChoices, openAdChoices } from '@/lib/ads';
 import { useLeague } from '@/store/league';
 import { useSession } from '@/store/session';
 import { C, useTheme } from '@/theme';
@@ -54,6 +55,14 @@ function Settings() {
     if (!r.ok) return say(r.text, 'bad');
     useSession.setState({ secret: null, guest: null });
     out();
+  };
+  // Google's page for the answer about ads: only where the law asks for it.
+  const [choices, setChoices] = useState(false);
+  useEffect(() => { void adChoices().then(setChoices); }, []);
+  const report = async () => {
+    const r = await post<{ ok: boolean }>('/ads/report');
+    if (!r.ok) return say(r.text, 'bad');
+    say(r.data.ok ? 'Teşekkürler. Son izlediğin reklamı inceleyeceğiz.' : 'Son bir günde izlediğin reklam yok.', r.data.ok ? 'good' : 'plain');
   };
   const leave = async () => {
     if (!view) return;
@@ -111,6 +120,8 @@ function Settings() {
           <View style={{ gap: 10 }}>
             <Btn label="Nasıl oynanır" kind="quiet" size="s" onPress={() => router.push('/nasil')} />
             <Btn label="Gizlilik" kind="quiet" size="s" onPress={() => router.push('/gizlilik')} />
+            <Btn label="Uygunsuz reklamı bildir" kind="quiet" size="s" onPress={() => void report()} />
+            {choices && <Btn label="Reklam izinlerin" kind="quiet" size="s" onPress={() => void openAdChoices()} />}
           </View>
           <Tap accessibilityLabel="Hesabımı sil" onPress={() => { setWord(''); setAsk('delete'); }} style={{ minHeight: 48, marginTop: 6, justifyContent: 'center', alignItems: 'center' }}><T v="strong" c={C.bad}>Hesabımı sil</T></Tap>
         </Part>

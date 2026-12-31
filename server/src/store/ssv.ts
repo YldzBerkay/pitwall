@@ -64,7 +64,7 @@ interface KeysResponse {
 }
 
 export type SsvVerifyResult =
-  | { ok: true; transactionId: string; userId: string; rewardAmount: number; customData: string | null }
+  | { ok: true; transactionId: string; /** Empty in the test AdMob's console sends when the address is saved. */ userId: string; rewardAmount: number; customData: string | null; adUnit: string }
   | { ok: false; reason: string };
 
 let keysUrl = DEFAULT_KEYS_URL;
@@ -212,10 +212,7 @@ export async function verifySsvCallback(rawQueryString: string): Promise<SsvVeri
       // trusted even if the signature otherwise checks out.
       return { ok: false, reason: 'missing_transaction_id' };
     }
-    const userId = fields.get('user_id');
-    if (!userId) {
-      return { ok: false, reason: 'missing_user_id' };
-    }
+    const userId = fields.get('user_id') ?? '';
     const rewardAmountRaw = fields.get('reward_amount');
     const rewardAmount = rewardAmountRaw === undefined ? NaN : Number(rewardAmountRaw);
     if (!Number.isFinite(rewardAmount) || !Number.isInteger(rewardAmount) || rewardAmount <= 0) {
@@ -248,7 +245,7 @@ export async function verifySsvCallback(rawQueryString: string): Promise<SsvVeri
       return { ok: false, reason: 'invalid_signature' };
     }
 
-    return { ok: true, transactionId, userId, rewardAmount, customData: fields.get('custom_data') ?? null };
+    return { ok: true, transactionId, userId, rewardAmount, customData: fields.get('custom_data') ?? null, adUnit: fields.get('ad_unit') ?? '' };
   } catch {
     // Belt and suspenders: this function must never throw, no matter what
     // garbage is thrown at it.
