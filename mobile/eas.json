@@ -1,0 +1,11 @@
+{
+  "cli": { "version": ">= 16.0.0", "appVersionSource": "remote" },
+  "build": {
+    "test": {
+      "distribution": "store",
+      "autoIncrement": true,
+      "env": { "EXPO_PUBLIC_API": "https://pitwall-oyun.up.railway.app" }
+    }
+  },
+  "submit": { "test": {} }
+}

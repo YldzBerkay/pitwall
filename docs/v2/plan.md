@@ -94,3 +94,4 @@ Denenmeyenler: gerçek iPhone, Android, gerçek satın alma ve reklam, sunucunun
 - Motor: sürücü başına 2, 3 ya da 4 hak (10, 18, 24 yarış). Fazlası 10 sıra ceza, sonrakiler 5.
 - [Sürücü tarzları ve gerçek F1 ile karşılaştırma](surucu-tarzlari.md).
 - [Reklam denetimi ve yayın listesi](reklam.md).
+- [Sunucu ve TestFlight](yayin.md).
