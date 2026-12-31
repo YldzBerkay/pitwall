@@ -95,3 +95,4 @@ Denenmeyenler: gerçek iPhone, Android, gerçek satın alma ve reklam, sunucunun
 - [Sürücü tarzları ve gerçek F1 ile karşılaştırma](surucu-tarzlari.md).
 - [Reklam denetimi ve yayın listesi](reklam.md).
 - [Sunucu ve TestFlight](yayin.md).
+- [İsim araştırması](isim.md).
