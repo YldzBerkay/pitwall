@@ -1,7 +1,7 @@
 /** A driver, in full: who, how good at what, how tired, and what can be done. */
 import { useState } from 'react';
 import { View } from 'react-native';
-import { DECLINE_FROM, SKILLS, SKILL_LABEL, TRAIN_ENERGY, TRAIN_HOURS, driverValue, money, num, overall, quickPrice, saleChance, trainCost, trainGain, winterCost, yearOf } from '@pitwall/shared';
+import { DECLINE_FROM, SKILLS, SKILL_LABEL, STYLE, TRAIN_ENERGY, TRAIN_HOURS, driverValue, money, num, overall, qualiPace, quickPrice, racePace, saleChance, styleOf, trainCost, trainGain, winterCost, yearOf } from '@pitwall/shared';
 import type { Driver, SkillKey } from '@pitwall/shared';
 import { Face, Person } from '@/scene/portrait';
 import { useLeague, useView } from '@/store/league';
@@ -15,15 +15,29 @@ import { say } from '@/ui/toast';
 
 export const mood = (form: number): string => (form >= 70 ? 'Uçuyor' : form >= 57 ? 'Formda' : form >= 43 ? 'Normal' : form >= 30 ? 'Düşüşte' : 'Dipte');
 
+/** Speed is two things: one lap, and a whole race. The rest are the skills as they are. */
+export const powers = (d: Driver): { key: string; label: string; value: number }[] => [
+  { key: 'quali', label: 'Sıralama hızı', value: Math.min(99, qualiPace(d)) },
+  { key: 'race', label: 'Yarış hızı', value: Math.min(99, Math.round(racePace(d))) },
+  ...SKILLS.filter((k) => k !== 'pace').map((k) => ({ key: k, label: SKILL_LABEL[k], value: d.skills[k] })),
+];
+
+/** What kind of driver this is, in a name and a sentence. */
+export function Style({ d }: { d: Driver }) {
+  const t = useTheme();
+  const s = STYLE[styleOf(d)];
+  return <View style={{ gap: 1 }}><T c={t.ink} style={{ fontFamily: F.say, fontSize: 21, lineHeight: 25 }}>{s.label}</T><T c={C.ink2}>{s.text}</T></View>;
+}
+
 export function Skills({ d, team }: { d: Driver; team?: string }) {
   const t = useTheme();
   void team;
   return (
     <View style={{ flexDirection: 'row', flexWrap: 'wrap', columnGap: 18, rowGap: 10 }}>
-      {SKILLS.map((k) => (
-        <View key={k} style={{ width: '46%', flexGrow: 1, gap: 4 }}>
-          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T v="small" c={C.ink2}>{SKILL_LABEL[k]}</T><T v="cell">{d.skills[k]}</T></View>
-          <Bar value={(d.skills[k] - 40) * 1.7} height={5} color={t.ink} />
+      {powers(d).map((p) => (
+        <View key={p.key} style={{ width: '46%', flexGrow: 1, gap: 4 }}>
+          <View style={{ flexDirection: 'row', justifyContent: 'space-between' }}><T v="small" c={C.ink2}>{p.label}</T><T v="cell">{p.value}</T></View>
+          <Bar value={(p.value - 40) * 1.7} height={5} color={t.ink} />
         </View>
       ))}
     </View>
@@ -122,8 +136,9 @@ export function DriverSheet({ d, onClose }: { d: Driver | null; onClose: () => v
               <T c={C.ink2}>Yarış başına {money(d.wage)} maaş.</T>
             </View>
           </View>
+          <Style d={d} />
           <Skills d={d} />
-          <View><Line label="Bu sezon" value={`${d.stats.points} puan`} note={`${d.stats.wins} galibiyet, ${d.stats.podiums} podyum, ${d.stats.races} yarış`} last={!winter} />{winter ? <Line label="Kışın" value={winter[0]} note={winter[1]} tone={winter[2]} last /> : null}</View>
+          <View><Line label="Bu sezon" value={`${d.stats.points} puan`} note={`${d.stats.poles} pole, ${d.stats.wins} galibiyet, ${d.stats.podiums} podyum, ${d.stats.races} yarış`} last={!winter} />{winter ? <Line label="Kışın" value={winter[0]} note={winter[1]} tone={winter[2]} last /> : null}</View>
         </View>
       )}
       {mode === 'train' && (

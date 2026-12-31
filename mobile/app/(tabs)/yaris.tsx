@@ -3,7 +3,7 @@ import { View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import Svg, { Circle, Path } from 'react-native-svg';
 import { useLayout, usePage } from '@/ui/layout';
-import { SETUP, WHO, lapTime, lastName, outlineOf, raceTarget, seatDrivers, teamInfo, trackOf } from '@pitwall/shared';
+import { SETUP, WHO, lapTime, lastName, outlineOf, qualiPace, racePace, raceTarget, seatDrivers, teamInfo, trackOf } from '@pitwall/shared';
 import type { DriverPlan, QualiRisk, SetupKey } from '@pitwall/shared';
 import { ENGINEER_NAME } from '@/lib/next';
 import { Bust } from '@/scene/portrait';
@@ -69,13 +69,17 @@ function Weather() {
   const c = wet ? C.wet : '#B97A00';
   const wear = track.wear > 0.7 ? 'lastiği yorar' : track.wear > 0.45 ? 'lastiği orta yorar' : 'lastiği korur';
   const pass = track.passing > 0.6 ? 'geçmek kolay' : track.passing > 0.3 ? 'geçmek zor' : 'geçmek çok zor';
+  // Where nobody passes, one lap decides; where everybody does, the race does.
+  const [p, q] = seatDrivers(v.me);
+  const by = track.passing <= 0.3 ? qualiPace : track.passing > 0.6 ? racePace : null;
+  const suits = by && p && q && Math.abs(by(p) - by(q)) >= 2 ? `Burada ${by === qualiPace ? 'sıralama' : 'yarış hızı'} önemli, en hızlın ${lastName((by(p) > by(q) ? p : q).name)}. ` : '';
   return (
     <Band style={{ flexDirection: 'row', alignItems: 'center', gap: 18, paddingTop: 18, paddingBottom: 18 }}>
       <View style={{ flexDirection: 'row', alignItems: 'center', gap: 6 }}>
         <Svg width={34} height={34} viewBox="0 0 24 24">{wet ? <Path d="M12 2.5c4 5.2 6.6 8.6 6.6 12a6.6 6.6 0 0 1-13.2 0c0-3.4 2.6-6.8 6.6-12z" fill={c} /> : <><Circle cx={12} cy={12} r={5.2} fill={c} /><Path d="M12 1.5v3.4M12 19.1v3.4M1.5 12h3.4M19.1 12h3.4M4.6 4.6L7 7M17 17l2.4 2.4M4.6 19.4L7 17M17 7l2.4-2.4" stroke={c} strokeWidth={2.4} /></>}</Svg>
         <T c={c} style={{ fontFamily: F.wide, fontSize: 43.5, lineHeight: 51}}>%{rain}</T>
       </View>
-      <T style={{ flex: 1 }}>{wet ? 'yağmur ihtimali' : 'yağmur, kuru görünüyor'}. Pist {wear}, {pass}. <T v="strong">Hedefin: bir aracın ilk {raceTarget(v.me.goal)}.</T></T>
+      <T style={{ flex: 1 }}>{wet ? 'yağmur ihtimali' : 'yağmur, kuru görünüyor'}. Pist {wear}, {pass}. {suits}<T v="strong">Hedefin: bir aracın ilk {raceTarget(v.me.goal)}.</T></T>
     </Band>
   );
 }

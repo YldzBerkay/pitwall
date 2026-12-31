@@ -8,6 +8,7 @@
  * what has already been driven.
  */
 import { trackScore } from './car';
+import { qualiPace, racePace } from './style';
 import { trackOf } from './tracks';
 import type { Track } from './tracks';
 import { engineLoss, engineRisk } from './economy';
@@ -56,6 +57,8 @@ export function tyreLoss(c: Compound, age: number, wear: number, scale: number):
   return FRESH[c] + (DEG[c] * age * wear) / scale + over * over * 0.00042 + over * 0.0006;
 }
 
+/** Share of a lap the leader gains from driving in clean air, with nobody's turbulence on the wings and the tyres. */
+const CLEAN_AIR = 0.0012;
 /** Seconds a stop costs more when nobody looks where the car comes out. */
 const TRAFFIC = 4.2;
 /** A good strategist makes the tyres last: from 5% more wear without one to 5% less with the best. */
@@ -71,10 +74,10 @@ export function wetLoss(c: Compound, w: number): number {
 export const tyreFor = (w: number): 'dry' | 'inter' | 'wet' => (w < 0.17 ? 'dry' : w < 0.7 ? 'inter' : 'wet');
 
 /** The part of the lap time that does not change during the race, as a share above the ideal lap. */
-export function basePace(e: Pick<Entry, 'axes' | 'driver' | 'setup' | 'condition'>, track: Track): number {
+export function basePace(e: Pick<Entry, 'axes' | 'driver' | 'setup' | 'condition'>, track: Track, pace = racePace(e.driver)): number {
   const d = e.driver;
   const tired = d.energy < 60 ? (60 - d.energy) * 0.00005 : 0;
-  return K_CAR * (100 - trackScore(e.axes, track)) + K_DRIVER * (100 - d.skills.pace) - (d.form - 50) * 0.000018 + (1 - e.setup) * 0.0062 + (100 - e.condition) * 0.00005 + tired;
+  return K_CAR * (100 - trackScore(e.axes, track)) + K_DRIVER * (100 - pace) - (d.form - 50) * 0.000018 + (1 - e.setup) * 0.0062 + (100 - e.condition) * 0.00005 + tired;
 }
 
 /** New parts break more often than proven ones. 82, the usual trust of a car that has run a while, counts as one. */
@@ -187,7 +190,7 @@ export function runQuali(entries: Entry[], track: Track, seed: number, wet: numb
     const noise = gauss(r) * 0.0019 * (1.55 - e.driver.skills.focus / 100);
     const wetPart = wet * (0.1 + (100 - e.driver.skills.wet) * 0.0005);
     const crashed = r() < QUALI_RISK[e.quali] * (0.6 + track.walls * 0.8) * (1.5 - e.driver.skills.focus / 130) * (1 + wet);
-    const time = track.lapSec * (0.965 + basePace(e, track) * 1.05 + dayForm(seed, e) + noise + QUALI_TIME[e.quali] + wetPart - part * 0.0016);
+    const time = track.lapSec * (0.965 + basePace(e, track, qualiPace(e.driver)) * 1.05 + dayForm(seed, e) + noise + QUALI_TIME[e.quali] + wetPart - part * 0.0016);
     return { time: crashed ? track.lapSec * 1.09 + e.car * 0.01 : time, crashed };
   };
   const out: QualiRow[] = [];
@@ -337,6 +340,7 @@ export function runRace(recipe: RaceRecipe, orders: readonly LiveOrder[] = [], u
         x.cost.plan += L * (PACE_TIME[x.mode] + tyreLoss(x.compound, x.age, x.wear, scale));
         x.cost.wet += L * match;
       }
+      if (!neutral && lap > 1 && x === order[0]) time -= L * CLEAN_AIR;
       time += L * d[0] * 0.0015 * (1.6 - skills.focus / 100);
       // A tyre that is driven past its end lets go sooner or later.
       const dead = isDry(x.compound) ? clamp((x.age - (LIFE[x.compound] * scale) / x.wear - 2) / 8, 0, 2) : 0;

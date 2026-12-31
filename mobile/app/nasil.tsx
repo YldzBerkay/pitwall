@@ -11,7 +11,8 @@ import { T } from '@/ui/text';
 const CARDS: { t: string; b: string }[] = [
   { t: 'Bir gün', b: 'Günde üç kez bir dakika gir: parça geliştir, antrenmana çık, günün kararını ver. Sıralama 20.00, yarış 21.00. Yarış beş dakika sürer.' },
   { t: 'Araba', b: 'Altı parça var, her biri 20 seviye. Bir parçayı geliştirirken neye güç vereceğini seç: viraj, düzlük, lastik. Sıradaki pistler ne istiyorsa onu seçmek kazandırır. Yeni parça antrenmanda denenince arıza riski düşer.' },
-  { t: 'Motorlar', b: 'Sürücü başına sezonda 3 motor hakkın var. Motor eskidikçe güç düşer, arıza artar. Hakkın bitince yeni motor 10 sıra ceza getirir. Yeni motoru düzlüğü uzun pistlerde kullan.' },
+  { t: 'Sürücüler', b: 'Her sürücünün bir tarzı var. Sıralama ustası önden başlar ama yarışta yerini korumakta zorlanır. Yarış ustası geriden gelir. Geçmenin zor olduğu pistte sıralama hızı, kolay olduğu pistte yarış hızı önemlidir.' },
+  { t: 'Motorlar', b: 'Motor eskidikçe güç düşer, arıza artar. Motor sayfasında kaç hakkın kaldığı ve motorun kaç yarış daha gideceği yazar. Hakkın bitince yeni motor 10 sıra ceza getirir.' },
   { t: 'Zayıf takım', b: 'Son sıralardaki takımlar arabasını daha hızlı geliştirir. Her gün girersen sezon ortasında üst sıraları yakalarsın.' },
   { t: 'Rakipler', b: `Rakibin parçalarını görmek için casus gönder. Sürücüsüne teklif yap ya da takas et. Lig kuralları için oy ver.` },
   { t: 'Riskli geliştirme', b: `Riskli iş daha çok geliştirir. Üç yarış içinde yakalanırsan parça silinir, ${money(GREY_FINE)} ceza gelir. Rakibinden şüphelenirsen itiraz et.` },

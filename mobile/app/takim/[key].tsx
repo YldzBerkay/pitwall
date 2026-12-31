@@ -4,6 +4,7 @@ import { Image, View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
 import { BOSSES,
   AXES, AXIS_LABEL, BOT_LABEL, INTEL_RACES, LOOK_WORD, PARTS, PART_LABEL, PHASE_LEVELS, PROTEST_COST, SIDE_LABEL, SPY_CHANCE, SPY_COST, SPY_HOURS, VEIL_COST, axesOf, difficulty, money, overall, teamInfo,
+  STYLE, styleOf,
 } from '@pitwall/shared';
 import type { Driver, PartKey } from '@pitwall/shared';
 import { CAR_STILL } from '@/scene/assets';
@@ -68,7 +69,7 @@ function TeamPage() {
               {x.seats.map((d, i) => (
                 <Tap key={d.id} disabled={isMe || !racing} accessibilityLabel={`${d.name}, ${overall(d)}${isMe ? '' : '. Teklif ver'}`} onPress={() => setWant(d)} style={{ flexDirection: 'row', alignItems: 'center', gap: 13, minHeight: 72, borderTopWidth: i ? 1 : 0, borderTopColor: C.line }}>
                   <Face id={d.face} team={x.key} size={56} />
-                  <View style={{ flex: 1 }}><T v="h3" numberOfLines={1}>{d.name}</T><T v="small" c={C.ink2}>{d.age} yaş, {d.stats.points} puan{d.injured ? ', sakat' : d.last ? ', son sezonu' : d.rookie === v.season ? ', çaylak' : ''}</T></View>
+                  <View style={{ flex: 1 }}><T v="h3" numberOfLines={1}>{d.name}</T><T v="small" c={C.ink2}>{d.age} yaş, {d.stats.points} puan{styleOf(d) !== 'even' ? `, ${STYLE[styleOf(d)].label.toLocaleLowerCase('tr')}` : ''}{d.injured ? ', sakat' : d.last ? ', son sezonu' : d.rookie === v.season ? ', çaylak' : ''}</T></View>
                   <T v="num" c={t.ink}>{overall(d)}</T>{!isMe && racing && <Go color={C.ink2} size={18} />}
                 </Tap>
               ))}

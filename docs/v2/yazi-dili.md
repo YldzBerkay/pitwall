@@ -30,6 +30,8 @@ Dayanak: Apple ve Material yazı kılavuzları (kısa, fiilli düğme, zekice ol
 | pit ekibinin çalışması | pit antrenmanı | pit çalışması |
 | takımı bırakan sürücü | emekli oldu | kaskını astı |
 | takımların tablosu | Puan; arabaların gücü: Hız | Takımlar |
+| tek turdaki hız, yarıştaki hız | sıralama hızı, yarış hızı | tempo, pace |
+| sürücünün karakteri | tarz: sıralama ustası, yarış ustası | profil, stil |
 
 ## Motor kuralı
 

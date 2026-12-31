@@ -3,10 +3,10 @@ import { View } from 'react-native';
 import { useRouter } from 'expo-router';
 import Svg, { Path } from 'react-native-svg';
 import { useLayout, usePage } from '@/ui/layout';
-import { CREW_HOURS, ROLES, ROLE_LABEL, ROLE_TEXT, SKILLS, SKILL_LABEL, crewCost, driverValue, lastName, money, num, overall, seatDrivers, stopTime } from '@pitwall/shared';
+import { CREW_HOURS, ROLES, ROLE_LABEL, ROLE_TEXT, SKILL_LABEL, STYLE, crewCost, driverValue, lastName, money, num, overall, seatDrivers, stopTime, styleOf } from '@pitwall/shared';
 import type { Driver, StaffRole } from '@pitwall/shared';
 import { Bust, Face } from '@/scene/portrait';
-import { DriverSheet } from '@/screens/driver';
+import { DriverSheet, powers } from '@/screens/driver';
 import { Plaque, MarketStrip } from '@/screens/market-strip';
 import { Offers } from '@/screens/paddock';
 import { useLeague, useView } from '@/store/league';
@@ -22,15 +22,20 @@ import { span, useNow } from '@/ui/time';
 /** Two drivers against each other: the better one of each pair is painted. */
 function Pair({ a, b }: { a: Driver; b: Driver }) {
   const t = useTheme();
-  const rows = [...SKILLS.map((k) => ({ l: SKILL_LABEL[k], x: a.skills[k], y: b.skills[k], lo: 40 })), { l: 'Form', x: a.form, y: b.form, lo: 0 }, { l: 'Enerji', x: Math.round(a.energy), y: Math.round(b.energy), lo: 0 }];
+  const other = powers(b);
+  const own = powers(a);
+  const rows = [...own.map((p, i) => ({ l: p.label, x: p.value, y: other[i].value, lo: 40 })), { l: 'Form', x: a.form, y: b.form, lo: 0 }, { l: 'Enerji', x: Math.round(a.energy), y: Math.round(b.energy), lo: 0 }];
   const share = (n: number, lo: number) => `${Math.max(3, ((n - lo) / (100 - lo)) * 100)}%` as const;
   return (
     <View>
+      <View style={{ flexDirection: 'row', gap: 18, marginBottom: 10 }}>
+        {[a, b].map((d, i) => { const s = STYLE[styleOf(d)]; return <View key={d.id} style={{ flex: 1 }}><T right={i === 1} c={t.ink} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ fontFamily: F.say, fontSize: 20, lineHeight: 24 }}>{s.label}</T><T right={i === 1} c={C.ink2} style={{ fontFamily: F.lean, fontSize: 16, lineHeight: 19 }}>{s.text}</T></View>; })}
+      </View>
       {rows.map((r, i) => (
-        <View key={r.l} accessible accessibilityLabel={`${r.l}: ${r.x} ve ${r.y}`} style={{ flexDirection: 'row', alignItems: 'center', height: 34, marginTop: i === 6 ? 9 : 0, borderTopWidth: i === 6 ? 1 : 0, borderTopColor: C.line }}>
+        <View key={r.l} accessible accessibilityLabel={`${r.l}: ${r.x} ve ${r.y}`} style={{ flexDirection: 'row', alignItems: 'center', height: 34, marginTop: i === own.length ? 9 : 0, borderTopWidth: i === own.length ? 1 : 0, borderTopColor: C.line }}>
           <T tab style={{ width: 30, fontFamily: r.x >= r.y ? F.tightBold : F.tight, fontSize: 17, lineHeight: 21 }}>{r.x}</T>
           <View style={{ flex: 1, height: 10, backgroundColor: '#E4E5DF', alignItems: 'flex-end' }}><View style={{ height: 10, width: share(r.x, r.lo), backgroundColor: r.x >= r.y ? t.ink : '#A9ABAF' }} /></View>
-          <T center style={{ width: 88, fontFamily: F.medium, fontSize: 14.5 }}>{r.l}</T>
+          <T center numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.75} style={{ width: 102, fontFamily: F.medium, fontSize: 14.5 }}>{r.l}</T>
           <View style={{ flex: 1, height: 10, backgroundColor: '#E4E5DF' }}><View style={{ height: 10, width: share(r.y, r.lo), backgroundColor: r.y >= r.x ? t.ink : '#A9ABAF' }} /></View>
           <T tab right style={{ width: 30, fontFamily: r.y >= r.x ? F.tightBold : F.tight, fontSize: 17, lineHeight: 21 }}>{r.y}</T>
         </View>

@@ -8,6 +8,7 @@ import { money, overall } from './economy';
 import { lapTime } from './commentary';
 import { standings, roundNow, seatDrivers } from './league';
 import { COMPOUND_LABEL } from './race';
+import { styleOf } from './style';
 import { BOSSES, lastName } from './people';
 import { mix, rng, pick } from './rng';
 import { teamInfo } from './teams';
@@ -59,6 +60,10 @@ function quali(l: League, at: number): void {
   const out = q.filter((x) => x.crashed);
   const body = [`${a.driver.name} ${lapTime(q[0].time)} ile pole pozisyonunda. ${lastName(b.driver.name)} ${gap.toFixed(3).replace('.', ',')} saniye geride kaldı.`];
   if (shock.up >= 5) body.push(`Sürpriz isim ${ek(lastName(e(shock.x.car).driver.name), 'den')}: ${T(e(shock.x.car).team)} ${shock.x.pos}. sıradan başlayacak.`);
+  // The one who is only quick for a lap, and the one who will come through tomorrow.
+  const comes = q.find((x) => x.pos >= 7 && x.pos <= 14 && l.teams[e(x.car).team].expected <= 5 && styleOf(e(x.car).driver) === 'race');
+  if (styleOf(a.driver) === 'quali') body.push(`${lastName(a.driver.name)} tek turda çok hızlı, ama yarışta aynı hızı bulması zor.`);
+  else if (comes) body.push(`${lastName(e(comes.car).driver.name)} ${comes.pos}. sıradan başlıyor. Yarışlarda hep toparlayan bir sürücü.`);
   if (out.length) body.push(`${out.map((x) => lastName(e(x.car).driver.name)).join(', ')} sıralamada duvarla tanıştı. Mekanikler bu gece uyumayacak.`);
   add(l, { at, kind: 'quali', by: 'p1', title: `${T(a.team)} en önde`, body, teams: [a.team, b.team], drivers: drivers([a.driver.name, b.driver.name]) });
 }
@@ -80,8 +85,11 @@ export function reasons(s: RaceSummary, l: League, key: TeamKey): { good: boolea
     const sc = s.events.find((e) => (e.kind === 'sc' || e.kind === 'vsc') && ev.some((p) => (p.kind === 'pit' || p.kind === 'slowPit') && p.lap >= e.lap && p.lap <= e.lap + 3));
     if (sc) out.push({ good: true, w: 5, text: `${n} güvenlik aracında durdu ve yarı fiyatına lastik değiştirdi.` });
     const up = row.grid - row.pos;
-    if (row.status === 'finished' && up >= 5) out.push({ good: true, w: 4 + up * 0.3, text: `${n} ${numEk(row.grid, 'den')} başlayıp ${row.pos}. bitirdi.` });
-    if (row.status === 'finished' && up <= -5) out.push({ good: false, w: 4 - up * 0.2, text: `${n} ${row.grid}. sıradan ${numEk(row.pos, 'e')} düştü. ${track.passing > 0.55 ? 'Bu pistte geçmek kolay, tempo yetmedi.' : 'Strateji tutmadı.'}` });
+    const who = l.teams[key]?.drivers.find((d) => d.id === row.driverId);
+    const style = who ? styleOf(who) : 'even';
+    if (row.status === 'finished' && (up >= 5 || (up >= 3 && style === 'race'))) out.push({ good: true, w: 4 + up * 0.3, text: `${n} ${numEk(row.grid, 'den')} başlayıp ${row.pos}. bitirdi.${style === 'race' ? ' Yarış hızı sıralama hızından yüksek.' : ''}` });
+    if (row.status === 'finished' && up <= -3 && style === 'quali') out.push({ good: false, w: 4.4 - up * 0.2, text: `${n} sıralamada hızlıydı ama yarış hızı yetmedi: ${row.grid}. sıradan ${numEk(row.pos, 'e')} düştü.` });
+    else if (row.status === 'finished' && up <= -5) out.push({ good: false, w: 4 - up * 0.2, text: `${n} ${row.grid}. sıradan ${numEk(row.pos, 'e')} düştü. ${track.passing > 0.55 ? 'Bu pistte geçmek kolay, tempo yetmedi.' : 'Strateji tutmadı.'}` });
     if (row.pos === 1) out.push({ good: true, w: 8, text: `${n} kazandı: ${row.stops.length - 1} duruş, ${row.stops.map((c) => COMPOUND_LABEL[c].toLocaleLowerCase('tr')).join(' - ')}.` });
   }
   const t = l.teams[key];

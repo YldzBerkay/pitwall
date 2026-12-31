@@ -1,10 +1,10 @@
 import { useMemo, useState } from 'react';
 import { View } from 'react-native';
 import { useLocalSearchParams } from 'expo-router';
-import { MAX_DRIVERS, ROLE_LABEL, ROLE_TEXT, money, overall, saleChance, seatDrivers, teamInfo, valueOfPerson } from '@pitwall/shared';
+import { MAX_DRIVERS, ROLE_LABEL, ROLE_TEXT, STYLE, money, overall, saleChance, seatDrivers, styleOf, teamInfo, valueOfPerson } from '@pitwall/shared';
 import type { Driver } from '@pitwall/shared';
 import { Bust, Face } from '@/scene/portrait';
-import { Skills, mood } from '@/screens/driver';
+import { Skills, Style, mood } from '@/screens/driver';
 import { Mark } from '@/screens/market-strip';
 import type { OnSale } from '@/screens/market-strip';
 import { Offers } from '@/screens/paddock';
@@ -29,7 +29,8 @@ function Row({ x, now, weak, onPress }: { x: OnSale; now: number; weak: number; 
   const power = p.kind === 'driver' ? overall(p) : p.skill;
   const up = p.kind === 'driver' ? power - weak : 0;
   const cheaper = !!x.first && x.first - x.price > 0.05;
-  const line = p.kind === 'driver' ? `${p.age} yaş${x.seller ? `, ${teamInfo(x.seller).short}` : ''}` : ROLE_LABEL[p.role];
+  const style = p.kind === 'driver' ? styleOf(p) : 'even';
+  const line = p.kind === 'driver' ? `${p.age} yaş${style !== 'even' ? `, ${STYLE[style].label.toLocaleLowerCase('tr')}` : x.seller ? `, ${teamInfo(x.seller).short}` : ''}` : ROLE_LABEL[p.role];
   return (
     <Tap accessibilityLabel={`${p.name}, gücü ${power}, ${money(x.price)}${up > 0 ? `, sürücünden ${up} puan güçlü` : ''}${x.wanted ? `, ${x.wanted} takım bakıyor` : ''}`} onPress={onPress} style={{ height: 112, flexDirection: 'row', borderTopWidth: 1, borderTopColor: C.line, backgroundColor: x.star ? '#FFF6DE' : C.card }}>
       <Bust id={p.face} team={x.seller} width={98} height={104} style={{ alignSelf: 'flex-end' }} />
@@ -109,6 +110,7 @@ function Market() {
                 <T c={C.ink2}>{p.kind === 'driver' ? (p.potential > overall(p) ? `En çok ${p.potential} olabilir.` : 'Zirvesinde.') : ROLE_TEXT[p.role]}</T>
               </View>
             </View>
+            {p.kind === 'driver' && <Style d={p} />}
             {p.kind === 'driver' && <Skills d={p} />}
             <View>
               {m.wanted ? <Line label={`${m.wanted} takım daha bakıyor`} value="acele et" tone="bad" /> : null}
