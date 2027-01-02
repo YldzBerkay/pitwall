@@ -24,6 +24,15 @@ export interface Habit {
   pays: boolean;
   /** Picks the part the next circuits want; otherwise the lowest one. The direction is the app's own suggestion for everybody. */
   smart: boolean;
+  // The rest is for measuring one behaviour against another (sim/strategies.ts).
+  /** Replaces the choice of what goes on the benches. */
+  develop?: (l: League, t: TeamState, now: number) => void;
+  /** Runs before the rest of a visit: a habit that spends in its own way. */
+  before?: (l: League, t: TeamState, now: number) => void;
+  /** Things this player never touches. */
+  never?: readonly ('repair' | 'engine' | 'sponsor' | 'practice' | 'plan' | 'build' | 'train' | 'crew')[];
+  /** Races of the first season, first and last, around which the game stays closed. */
+  away?: [number, number];
 }
 export const HABITS: Record<string, Habit> = {
   keen: { name: 'Hırslı (4 giriş, akıllı)', hours: [8.3, 13.2, 18.4, 23], misses: 0.02, trades: true, ads: true, pays: false, smart: true },
@@ -37,17 +46,20 @@ export function visit(l: League, t: TeamState, h: Habit, now: number): void {
     act(l, t.key, { do: 'stay', stay: true }, now);
     return;
   }
+  if (h.away && l.season === 1 && l.now + 1 >= h.away[0] && l.now + 1 <= h.away[1]) return;
   const go = (c: Parameters<typeof act>[2]) => act(l, t.key, c, now).ok;
+  const does = (x: NonNullable<Habit['never']>[number]) => !h.never?.includes(x);
   const left = l.rounds.length - l.now;
   go({ do: 'read' });
   if (t.choice?.pick === null) go({ do: 'choose', pick: ((l.seed + l.now) % 2) as 0 | 1 });
   if (l.vote) go({ do: 'vote', rule: l.vote.options[0] });
-  if (l.step !== 2) for (const car of [0, 1] as const) if (t.condition[car] < 90) go({ do: 'repair', car });
-  if (l.step === 0) {
+  h.before?.(l, t, now);
+  if (does('repair') && l.step !== 2) for (const car of [0, 1] as const) if (t.condition[car] < 90) go({ do: 'repair', car });
+  if (does('engine') && l.step === 0) {
     const here = trackOf(roundNow(l).track);
     for (const car of [0, 1] as const) if (left > 1 && (t.spares[car] > 0 ? wantsEngine(t.engines[car], t.spares[car], l.rounds.length, left, h.smart && here.demand.straight >= 0.4 ? 45 : 28) : h.smart && t.engines[car] < 24 && here.passing > 0.6)) go({ do: 'engine', car });
   }
-  for (const zone of new Set(t.offers.map((o) => o.zone))) {
+  for (const zone of does('sponsor') ? new Set(t.offers.map((o) => o.zone)) : []) {
     const best = t.offers.filter((o) => o.zone === zone).map((o) => {
       const usual = t.history.length ? Math.min(...t.history[t.history.length - 1].pos) : t.expected * 2 - 1;
       const p = o.type === 'points' ? Math.max(0.05, Math.min(0.95, (14 - usual) / 8)) : o.type === 'podium' ? Math.max(0.02, (7 - usual) / 7) : o.type === 'beat' ? 0.5 : 0;
@@ -57,16 +69,16 @@ export function visit(l: League, t: TeamState, h: Habit, now: number): void {
   }
   const round = roundNow(l);
   if (l.step === 0) {
-    for (const s of [0, 1, 2] as const) if (now >= round.practice[s] && !t.knowledge.runs.some((x) => x.session === s)) go({ do: 'practice', session: s, program: h.smart && s > 0 && trustOf(t.car) < 58 ? 'parts' : s === 1 ? 'long' : t.knowledge.setup > 80 ? 'parts' : 'setup' });
+    for (const s of [0, 1, 2] as const) if (does('practice') && now >= round.practice[s] && !t.knowledge.runs.some((x) => x.session === s)) go({ do: 'practice', session: s, program: h.smart && s > 0 && trustOf(t.car) < 58 ? 'parts' : s === 1 ? 'long' : t.knowledge.setup > 80 ? 'parts' : 'setup' });
     const track = trackOf(round.track);
     const [a, b] = seatDrivers(t);
     const ax = axesOf(t.car);
     const ia = threeIdeas(track, ax, a, 0.5);
     const ib = threeIdeas(track, ax, b, 0.5);
-    go({ do: 'plan', quali: 'normal', drivers: [{ stints: ia[0].stints, pace: 'normal', scPit: true, rain: 'normal' }, { stints: ib[h.smart ? 1 : 0].stints, pace: 'normal', scPit: true, rain: 'normal' }] });
+    if (does('plan')) go({ do: 'plan', quali: 'normal', drivers: [{ stints: ia[0].stints, pace: 'normal', scPit: true, rain: 'normal' }, { stints: ib[h.smart ? 1 : 0].stints, pace: 'normal', scPit: true, rain: 'normal' }] });
   }
   // Facilities early, when they still pay back.
-  if (left > 6) {
+  if (does('build') && left > 6) {
     const f = FACILITIES.filter((x) => t.facilities[x] < (x === 'pitHall' ? 1 : 4)).sort((x, y) => buildCost(t.facilities[x] + 1) - buildCost(t.facilities[y] + 1))[0];
     if (f && t.money > buildCost(t.facilities[f] + 1) + 5) go({ do: 'build', facility: f });
   }
@@ -83,12 +95,22 @@ export function visit(l: League, t: TeamState, h: Habit, now: number): void {
     const staff = l.market.filter((m) => m.person.kind === 'staff' && m.price < Math.min(3.2, t.money * 0.25)).map((m) => ({ m, s: m.person.kind === 'staff' ? m.person.skill - (t.staff[m.person.role]?.skill ?? 20) - m.price * 5 : 0 })).sort((x, y) => y.s - x.s)[0];
     if (staff && staff.s > 14) go({ do: 'buy', listing: staff.m.id });
   }
-  for (const d of seatDrivers(t)) {
+  for (const d of does('train') ? seatDrivers(t) : []) {
     if (d.energy < 70) continue;
     const k = SKILLS.map((s) => ({ s, g: trainGain(d, s, t.facilities.simulator, t.staff.coach?.skill ?? 0) * SKILL_WEIGHT[s] })).sort((x, y) => y.g - x.g)[0].s;
     go({ do: 'train', driverId: d.id, skill: k });
   }
-  go({ do: 'crew' });
+  if (does('crew')) go({ do: 'crew' });
+  if (h.develop) h.develop(l, t, now);
+  else develop(l, t, h, now);
+  if (h.smart && t.tests > 0 && standingOf(l, t.key) > 1 && left < 9 && t.money > 4) go({ do: 'test', part: 'floor' });
+  void MIN;
+}
+
+/** What the stand-in puts on its benches when nothing else is asked of it. */
+function develop(l: League, t: TeamState, h: Habit, now: number): void {
+  const go = (c: Parameters<typeof act>[2]) => act(l, t.key, c, now).ok;
+  const left = l.rounds.length - l.now;
   const worth = (p: (typeof PARTS)[number]) => {
     if (!h.smart) return -t.car[p].level;
     let s = 0;
@@ -101,12 +123,10 @@ export function visit(l: League, t: TeamState, h: Habit, now: number): void {
     if (p && t.money > partCost(t.car[p].level, 'normal') + 0.4) go({ do: 'part', part: p, approach: h.hours.length === 1 || new Date(now + 3 * HOUR).getUTCHours() >= 22 ? 'safe' : 'normal', lean: leanFor(l, p) });
   }
   if (t.queue.length === 0) for (const p of PARTS.slice().sort((x, y) => worth(y) - worth(x)).slice(0, 2)) if (t.money > 5) go({ do: 'queue', part: p, approach: 'safe', lean: leanFor(l, p) });
-  if (h.smart && t.tests > 0 && standingOf(l, t.key) > 1 && left < 9 && t.money > 4) go({ do: 'test', part: 'floor' });
-  void MIN;
 }
 
-/** Plays a league to the end of its season (or for `days`), with people in some seats. */
-export function play(l: League, seats: { team: string; habit: Habit }[], onDay?: (l: League) => void, seasons = 1): void {
+/** Plays a league to the end of its season (or for `days`), with people in some seats. `step` moves the clock. */
+export function play(l: League, seats: { team: string; habit: Habit }[], onDay?: (l: League) => void, seasons = 1, step: (l: League, at: number) => unknown = advance): void {
   const off = l.config.utcOffset * 60_000;
   let day = Math.floor((l.at + off) / DAY) * DAY - off;
   let shown = l.now;
@@ -114,7 +134,7 @@ export function play(l: League, seats: { team: string; habit: Habit }[], onDay?:
     const moments = seats.flatMap((s) => (((l.seed + guard * 31 + s.team.length * 7) % 100) / 100 < s.habit.misses ? [] : s.habit.hours.map((h) => ({ at: day + h * HOUR + ((l.seed + s.team.charCodeAt(0)) % 9) * MIN, s })))).sort((a, b) => a.at - b.at);
     for (const m of moments) {
       if (m.at < l.at) continue;
-      advance(l, m.at);
+      step(l, m.at);
       const t = l.teams[m.s.team];
       if (t.userId) {
         visit(l, t, m.s.habit, m.at);
@@ -122,7 +142,7 @@ export function play(l: League, seats: { team: string; habit: Habit }[], onDay?:
       }
     }
     day += DAY;
-    advance(l, day);
+    step(l, day);
     if (l.now !== shown) {
       shown = l.now;
       onDay?.(l);
