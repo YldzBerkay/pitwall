@@ -239,10 +239,13 @@ export default function CarScreen() {
   const [page, setPage] = useState<Page>(sayfa === 'motor' ? 'engine' : 'dev');
   const [asked, setAsked] = useState(sayfa);
   if (sayfa !== asked) { setAsked(sayfa); if (sayfa === 'motor') setPage('engine'); }
-  const [way, setWay] = useState<Approach>('normal');
+  const [picked, setWay] = useState<Approach>();
   const [leans, setLeans] = useState<Partial<Record<PartKey, Lean>>>({});
   const { me } = v;
   const { level } = me.car[part];
+  // Until the player chooses: the long job, which keeps a bench busy for somebody who looks in once a day.
+  // With not enough money for it, normal, so that the button is not dead from the start.
+  const way: Approach = picked ?? (me.money >= partCost(level, 'safe') ? 'safe' : 'normal');
   // Until the player chooses, the job follows what the next circuits ask for.
   const ask = leanWish(part, v.rounds.slice(v.round - 1, v.round + 4).map((r) => trackOf(r.track)));
   const wish: Lean = ask > LEAN_CARE ? 1 : ask < -LEAN_CARE ? -1 : 0;
